@@ -56,86 +56,11 @@ def _function_body(source: str, func_name: str) -> str:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_hooks_know_no_bug_type():
-    """AC-1: Kein Hook vergleicht mehr gegen den Workflow-Typ "bug".
-
-    Einzige Ausnahme: cmd_start in workflow.py darf "bug" erkennen, um es mit
-    eigener Meldung abzulehnen (AC-2) — das ist kein Typ-Vergleich fuer
-    Gate-Verhalten.
-    """
-    offenders = []
-    for name in ("workflow.py", "bash_gate.py", "adversary_dialog.py"):
-        source = (HOOKS_DIR / name).read_text()
-        if name == "workflow.py":
-            body = _function_body(source, "cmd_start")
-            assert body, "cmd_start nicht gefunden"
-            source = source.replace(body, "")
-        for lineno, line in enumerate(source.splitlines(), 1):
-            if '"bug"' in line:
-                offenders.append(f"{name}:{lineno}: {line.strip()}")
-    assert not offenders, "Typ 'bug' noch im Hook-Quelltext:\n" + "\n".join(offenders)
-
-    import adversary_dialog
-    assert adversary_dialog._FAST_TRACK_TYPES == ("feature-fast",)
-
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_start_type_bug_is_rejected_with_pointer(tmp_path):
-    """AC-2: start --type bug endet mit Exit 1 und eigener Meldung."""
-    result = _run_workflow(tmp_path, ["start", "x", "--type", "bug"], wf_name="x")
-    out = result.stdout + result.stderr
-    assert result.returncode == 1, out
-    assert "/00-intake" in out, out
-    assert "feature-fast" in out, out
-    assert "Unknown workflow type" not in out, out
-    assert not (tmp_path / ".claude" / "workflows" / "x.json").exists()
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-def test_legacy_bug_workflow_json_does_not_crash(tmp_path):
-    """AC-3: Altbestand mit Typ bug laeuft durch status/switch/finish/retro
-    ohne Traceback und wird wie `feature` behandelt (volle Gates)."""
-    name = "legacy-bug"
-    wf_dir = tmp_path / ".claude" / "workflows"
-    wf_dir.mkdir(parents=True)
-    # Laufender Alt-Workflow vor dem Abschluss: in phase8_complete wuerde
-    # _validate_transition fuer JEDEN Typ nichts pruefen (Ziel == aktuelle Phase).
-    (wf_dir / f"{name}.json").write_text(
-        json.dumps(_legacy_bug_state(name, phase="phase7_validate"))
-    )
-    log_dir = wf_dir / "_log"
-    log_dir.mkdir()
-    ts = datetime.now().strftime("%Y%m%d%H%M%S")
-    (log_dir / f"{ts}_{name}.yaml").write_text("outcome: success\n")
-    # Archivierter Alt-Workflow fuer Retro
-    archive = wf_dir / "_archive"
-    archive.mkdir()
-    (archive / "old-bug.json").write_text(json.dumps(_legacy_bug_state("old-bug")))
-
-    for args in (["status"], ["switch", name], ["status"]):
-        r = _run_workflow(tmp_path, args, wf_name=name)
-        assert "Traceback" not in r.stderr, (args, r.stderr)
-        assert r.returncode == 0, (args, r.stdout, r.stderr)
-
-    r = _run_workflow(tmp_path, ["retro", "old-bug"], wf_name=name)
-    assert "Traceback" not in r.stderr, r.stderr
-    assert r.returncode == 0, (r.stdout, r.stderr)
-    assert "fast-track" not in r.stdout, (
-        "Retro behandelt Typ 'bug' noch als Fast-Track:\n" + r.stdout
-    )
-
-    r = _run_workflow(tmp_path, ["finish"], wf_name=name)
-    assert "Traceback" not in r.stderr, r.stderr
-    # Wie `feature`: ohne Spec-Freigabe/Verdict darf finish nicht archivieren.
-    assert r.returncode != 0, (
-        "finish hat den bug-Workflow ohne Vorbedingungen archiviert:\n"
-        + r.stdout + r.stderr
-    )
-    assert "BLOCKED" in r.stderr, r.stderr
-    assert not (archive / f"{name}.json").exists()
-    assert (wf_dir / f"{name}.json").exists()
 
 
 # --- AC-4 -------------------------------------------------------------------

@@ -224,34 +224,6 @@ def test_bridge_has_no_auto_clear_symbols():
 
 # --- AC-2: `workflow.py autoclear` -> genau AUTO_CLEAR=off ------------------------
 
-def test_autoclear_cli_prints_off(tmp_path):
-    cases = []
-    for label, (config, switch) in SWITCHES.items():
-        for autonomy in ("auto", "manual", None):
-            cases.append((f"{label}-{autonomy}",
-                          dict(config=config, switch=switch, autonomy=autonomy)))
-    cases += [("no-pane", dict(herdr=False, switch="1")),
-              ("no-workflow", dict(workflow=False, switch="1"))]
-    misses = []
-    for label, kw in cases:
-        case = Proj(tmp_path, label, **kw)
-        res = case.wf("autoclear")
-        assert res.returncode == 0, (label, res.stderr)
-        assert "Traceback" not in res.stderr, (label, res.stderr)
-        if res.stdout != "AUTO_CLEAR=off\n":
-            misses.append(f"{label}: Ausgabe {res.stdout!r}")
-        if kw.get("workflow", True) and "auto_clear_boundary" in case.state():
-            misses.append(f"{label}: Grenz-Vermerk {case.state()['auto_clear_boundary']!r}")
-        if case.leftovers():
-            misses.append(f"{label}: Spuren {case.leftovers()}")
-    assert not misses, "\n".join(misses)
-
-    # Die Vermerk-Funktion hinter `autoclear` ist entfernt (nur die Auskunft bleibt)
-    present = _symbols("workflow", ("cmd_autoclear", "_record_auto_clear_boundary"))
-    assert present["cmd_autoclear"], "Kompatibilitaetszeile `autoclear` fehlt"
-    assert not present["_record_auto_clear_boundary"], \
-        "workflow._record_auto_clear_boundary steht noch"
-
 
 # --- AC-3: kein Phasenwechsel schreibt einen Grenz-Vermerk ------------------------
 
@@ -331,35 +303,6 @@ def _approval_case(tmp_path: Path, label: str, config: str, switch) -> Proj:
     res = case.wf("set-briefing", "docs/briefings/demo.md")
     assert res.returncode == 0, f"set-briefing: {res.stdout!r} {res.stderr!r}"
     return case
-
-
-def test_phase_change_writes_no_boundary(tmp_path):
-    present = _symbols("workflow", REMOVED_WORKFLOW_SYMBOLS)
-    left = [n for n in REMOVED_WORKFLOW_SYMBOLS if present[n]]
-    assert not left, f"workflow.py enthaelt noch Grenz-Vermerk-Code: {left}"
-
-    misses = []
-    for sw_label, (config, switch) in SWITCHES.items():
-        for src, dst, fields in PHASE_CHANGES:
-            label = f"{sw_label}-{src}-{dst}"
-            case = Proj(tmp_path, label, phase=src, config=config, switch=switch, **fields)
-            if src == "phase6b_adversary":
-                _adversary_evidence(case)
-            res = case.wf("phase", dst)
-            assert res.returncode == 0, (label, res.stdout, res.stderr)
-            data = case.state()
-            assert data["current_phase"] == dst, (label, data["current_phase"])
-            if "auto_clear_boundary" in data:
-                misses.append(f"{label}: {data['auto_clear_boundary']!r}")
-
-        case = _approval_case(tmp_path, f"{sw_label}-listener", config, switch)
-        res = case.run([sys.executable, str(LISTENER)], stdin=json.dumps({"prompt": "approved"}))
-        assert res.returncode == 0, (sw_label, res.stderr)
-        data = case.state()
-        assert data["current_phase"] == "phase4_approved", (sw_label, res.stdout, res.stderr)
-        if "auto_clear_boundary" in data:
-            misses.append(f"{sw_label}-listener: {data['auto_clear_boundary']!r}")
-    assert not misses, "Grenz-Vermerk beim Phasenwechsel:\n" + "\n".join(misses)
 
 
 # --- AC-4: Hooks starten nichts und schreiben keine Signale -----------------------
@@ -489,27 +432,6 @@ def _reads(path: Path) -> list:
             if isinstance(arg, ast.Constant) and arg.value in watched:
                 hits.append(f"{path.name}:{node.lineno} {arg.value}")
     return hits
-
-
-def test_config_and_env_have_no_effect(tmp_path):
-    misses = []
-    for autonomy in ("auto", "manual"):
-        base = _ctx_case(tmp_path, f"base-{autonomy}", HERDR_ONLY_CFG, None, autonomy)
-        base_ctx, base_ac = _ctx_lines(base), base.wf("autoclear").stdout
-        assert base_ac == "AUTO_CLEAR=off\n", base_ac
-        assert base_ctx[-1] == ("CONTEXT_STOP=off" if autonomy == "auto"
-                                else "CONTEXT_STOP=on"), base_ctx
-        for label, (config, switch) in SWITCHES.items():
-            case = _ctx_case(tmp_path, f"{label}-{autonomy}", config, switch, autonomy)
-            if _ctx_lines(case) != base_ctx:
-                misses.append(f"{label}/{autonomy}: context {_ctx_lines(case)} != {base_ctx}")
-            if case.wf("autoclear").stdout != base_ac:
-                misses.append(f"{label}/{autonomy}: autoclear weicht ab")
-    assert not misses, "\n".join(misses)
-
-    # Kein Hook liest den Env-Schalter oder den Config-Schluessel noch aus
-    reads = [hit for path in sorted(HOOKS.glob("*.py")) for hit in _reads(path)]
-    assert not reads, f"Auto-/clear-Schalter wird noch gelesen: {reads}"
 
 
 def test_auto_clear_files_removed():

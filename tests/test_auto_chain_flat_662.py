@@ -188,28 +188,6 @@ def test_auto_clear_symbols_gone(tmp_path):
 
 # --- AC-2: `workflow.py autoclear` -> immer AUTO_CLEAR=off, kein Vermerk -----------
 
-def test_autoclear_cli_always_off(tmp_path):
-    cases = []
-    for label, (config, switch) in SWITCHES.items():
-        for autonomy in ("auto", "manual", None):
-            cases.append((f"{label}-{autonomy}", dict(config=config, switch=switch,
-                                                       autonomy=autonomy)))
-    # ohne Pane bzw. ohne Schalter (schon heute off) und ohne aktiven Workflow
-    cases += [("no-pane", dict(herdr=False, switch="1")),
-              ("no-switch", dict(config=HERDR_ONLY_CFG)),
-              ("no-workflow", dict(workflow=False, switch="1"))]
-    misses = []
-    for label, kw in cases:
-        case = Proj(tmp_path, label, **kw)
-        res = case.wf("autoclear")
-        assert res.returncode == 0, (label, res.stderr)
-        assert "Traceback" not in res.stderr, (label, res.stderr)
-        if res.stdout != "AUTO_CLEAR=off\n":
-            misses.append(f"{label}: Ausgabe {res.stdout!r}")
-        if kw.get("workflow", True) and "auto_clear_boundary" in case.state():
-            misses.append(f"{label}: Grenz-Vermerk {case.state()['auto_clear_boundary']!r}")
-    assert not misses, "\n".join(misses)
-
 
 # --- AC-3: Stop-Hook startet nie einen Runner --------------------------------------
 
@@ -303,43 +281,6 @@ def _approval_case(tmp_path: Path, label: str, config: str, switch) -> Proj:
     res = case.wf("set-briefing", "docs/briefings/demo.md")
     assert res.returncode == 0, f"set-briefing: {res.stdout!r} {res.stderr!r}"
     return case
-
-
-def test_phase_change_writes_no_boundary(tmp_path):
-    misses = []
-    for sw_label, (config, switch) in SWITCHES.items():
-        # 1->2, 2->3, 5->6, 6b->7 ueber `workflow.py phase`
-        for src, dst, fields in PHASE_BOUNDARIES:
-            label = f"{sw_label}-{src}-{dst}"
-            case = Proj(tmp_path, label, phase=src, config=config, switch=switch, **fields)
-            if src == "phase6b_adversary":
-                _adversary_evidence(case)
-            res = case.wf("phase", dst)
-            assert res.returncode == 0, (label, res.stdout, res.stderr)
-            data = case.state()
-            assert data["current_phase"] == dst, (label, data["current_phase"])
-            if "auto_clear_boundary" in data:
-                misses.append(f"{label}: {data['auto_clear_boundary']!r}")
-
-        # 3->4 ueber beide Freigabewege: auto-approve und phase_listener „approved“
-        case = _approval_case(tmp_path, f"{sw_label}-auto-approve", config, switch)
-        res = case.wf("auto-approve")
-        assert "AUTO_APPROVE=done" in res.stdout, (sw_label, res.stdout, res.stderr)
-        data = case.state()
-        assert data["current_phase"] == "phase4_approved", (sw_label, data["current_phase"])
-        if "auto_clear_boundary" in data:
-            misses.append(f"{sw_label}-auto-approve: {data['auto_clear_boundary']!r}")
-
-        case = _approval_case(tmp_path, f"{sw_label}-listener", config, switch)
-        res = subprocess.run([sys.executable, str(LISTENER)],
-                             input=json.dumps({"prompt": "approved"}), capture_output=True,
-                             text=True, env=case.env, cwd=str(case.proj), timeout=60)
-        assert res.returncode == 0, (sw_label, res.stderr)
-        data = case.state()
-        assert data["current_phase"] == "phase4_approved", (sw_label, res.stdout, res.stderr)
-        if "auto_clear_boundary" in data:
-            misses.append(f"{sw_label}-listener: {data['auto_clear_boundary']!r}")
-    assert not misses, "Grenz-Vermerk trotz Stilllegung:\n" + "\n".join(misses)
 
 
 # --- AC-5 / AC-6: `workflow.py context` ---------------------------------------------

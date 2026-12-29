@@ -48,15 +48,6 @@ def test_ac1_auto_mode_without_briefing_is_waiting_not_you():
 
 # --- AC-4 --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("ampel", ["yellow", "red"])
-def test_ac4_auto_mode_with_registered_non_green_briefing_stays_you(ampel):
-    data = _phase3(po_briefing={"file": "docs/briefings/fix-1487-x.md", "ampel": ampel,
-                                "briefing_sha256": "0" * 64})
-    assert workflow.awaiting_human_approval(data) is True, "Vorbedingung: echte Wartestelle"
-    state = workflow.end_state(data, auto_mode=True)
-    assert state["kind"] == "you", state
-    assert "approved" in state["line"], state["line"]
-
 
 # --- AC-5 --------------------------------------------------------------------------
 

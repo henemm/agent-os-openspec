@@ -293,7 +293,7 @@ def test_prompt_has_predecessor_result_sentence(tmp_path):
     sentence = lines[0]
     assert "#547" in sentence and "Abschlusskommentar" in sentence, sentence
     assert "einem Satz" in sentence, sentence
-    for needle in ("#548", "00-intake", "queue add", "--autark", "PO-Punkten",
+    for needle in ("#548", "00-intake", "Autarker Auftrag", "PO-Punkten",
                    "AskUserQuestion", "frisch", "#667", "CONTEXT_TOKENS", "workflow.py context"):
         assert needle in prompt, (needle, prompt)
 

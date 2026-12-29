@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff_667 import (  # noqa: E402
     COMMANDS_DIR, HOOKS_DIR, REPO_ROOT, SKILLS_DIR, WF,
     _assert_iso, _auftrag_file, _calls, _env, _git, _handoff, _kv, _of, _parse, _project,
-    _queue_add_tokens,
+    _rest_issues,
 )
 from test_handoff_tab_694 import ENV_KEY, _briefs, _fake  # noqa: E402
 from test_herdr_app_uebergabe_1116 import ICH, App  # noqa: E402
@@ -470,40 +470,13 @@ def test_second_start_same_phase_is_already(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_started_sets_waiting_on_for_hourglass_end_state(tmp_path):
-    """AC-13: STARTED=yes -> waiting_on nennt Fortsetzung durch frische Sitzung, Endzustand ⏳."""
-    app = _app(tmp_path / "p")
-    proj = app.proj
-    env = _app_env(app)
-    res = _same(proj, "--start", env=env)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    waiting = _state(proj).get("waiting_on") or ""
-    assert NEXT in waiting, waiting
-    assert "frisch" in waiting.lower(), waiting
-
-    end = subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / "workflow.py"),
-                          "endstate"], capture_output=True, text=True, env=env, cwd=str(proj),
-                         timeout=60)
-    assert end.returncode == 0, (end.stdout, end.stderr)
-    out = end.stdout.splitlines()
-    assert _kv(out, "ENDSTATE") == "waiting", end.stdout
-    assert (_kv(out, "FOOTER") or "").startswith("⏳"), end.stdout
-
 
 # --- AC-14 ------------------------------------------------------------------
 
-def _expected_queue_add(auftrag: dict, open_issues: list) -> list:
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    ref = workflow.handoff_prompt(open_issues[0], open_issues, auftrag, ".claude/hooks")
-    return _queue_add_tokens(ref)
-
-
 def test_prompt_contains_all_building_blocks(tmp_path):
-    """AC-14: Startauftrag mit Workflow, Issue, queue add (inkl. laufendem Issue), waiting --clear,
+    """AC-14: Startauftrag mit Workflow, Issue, Restzeile (ohne laufendes Issue), Stand am Issue,
     Folgebefehl samt Fallback, #696-Hinweis, autark-Zeile, Bitte um Stand; ohne Auftrag ohne
-    queue add und autark-Zeile."""
+    Restzeile und autark-Zeile. #1712: keine entfernten Befehle (queue, waiting, resume)."""
     note = 'Sag "hallo"; danach $HOME nicht anfassen'
     app = App(tmp_path / "with", issues=((547, "open"), (548, "open"), (549, "done")),
               note=note, spur="kontext")
@@ -516,22 +489,17 @@ def test_prompt_contains_all_building_blocks(tmp_path):
     assert prompt, res.stdout
 
     assert WF in prompt and "#547" in prompt, prompt
-    tokens = _queue_add_tokens(prompt)
-    assert tokens[:5] == [".claude/hooks/workflow.py", "queue", "add", "547", "548"], tokens
-    assert "549" not in tokens and "--autark" in tokens, tokens
-    assert tokens[tokens.index("--note") + 1] == note, tokens
-    assert tokens[tokens.index("--spur") + 1] == "kontext", tokens
-    auftrag = {"issues": [{"n": 547, "status": "open"}, {"n": 548, "status": "open"},
-                          {"n": 549, "status": "done"}], "autark": True, "note": note,
-               "spur": "kontext"}
-    assert tokens == _expected_queue_add(auftrag, [547, 548]), tokens
+    assert _rest_issues(prompt) == [548], prompt
+    assert f"Hinweis zum Auftrag: {note}" in prompt, prompt
+    for dead in ("waiting --clear", "workflow.py resume", "queue add"):
+        assert dead not in prompt, (dead, prompt)
 
-    clear = "python3 .claude/hooks/workflow.py waiting --clear"
+    clear = "Lies den Stand am Issue #547"
     follow = "Kurzbefehl `50-implement` mit Argument `#547`"
     assert clear in prompt, prompt
     assert follow in prompt, prompt
     assert "skills/50-implement/SKILL.md" in prompt, prompt
-    assert prompt.index("queue add") < prompt.index(clear) < prompt.index(follow), prompt
+    assert prompt.index("Danach offen") < prompt.index(clear) < prompt.index(follow), prompt
     assert HANDOFF_NOTE_696 in prompt, prompt
     assert "Autarker Auftrag" in prompt and "PO-Punkten" in prompt, prompt
     assert "AskUserQuestion" in prompt, prompt
@@ -541,14 +509,14 @@ def test_prompt_contains_all_building_blocks(tmp_path):
     assert "einem Satz" in stand[0] and "Stand" in stand[0], stand
     assert "00-intake" not in prompt, prompt
 
-    # Ohne Auftrag: keine queue-add- und keine autark-Zeile
+    # Ohne Auftrag: keine Rest- und keine autark-Zeile
     app = _app(tmp_path / "without")
     proj = app.proj
     res = _same(proj, "--start", env=_app_env(app))
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert prompt, res.stdout
-    assert "queue add" not in prompt and "Autarker Auftrag" not in prompt, prompt
+    assert "Danach offen" not in prompt and "Autarker Auftrag" not in prompt, prompt
     assert "PO-Punkten" not in prompt, prompt
     assert clear in prompt and follow in prompt and HANDOFF_NOTE_696 in prompt, prompt
     assert WF in prompt and "#547" in prompt, prompt

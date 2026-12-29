@@ -22,7 +22,7 @@ def test_prompt_nennt_worktree_pfad_als_erster_schritt(monkeypatch):
     _patch(monkeypatch, WT)
     text = workflow.handoff_clear_prompt()
     assert "EnterWorktree" in text and WT in text
-    assert text.index(WT) < text.index("workflow.py resume")
+    assert text.index(WT) < text.index("Lies den Stand am Issue #9")
     assert text.index("1. ") < text.index(WT) < text.index("2. ")
 
 
@@ -30,4 +30,5 @@ def test_ohne_worktree_unveraendert(monkeypatch):
     _patch(monkeypatch, None)
     text = workflow.handoff_clear_prompt()
     assert "EnterWorktree" not in text
-    assert "1. Hebe dann den Wartevermerk" in text
+    assert "1. Lies den Stand am Issue #9" in text
+    assert "waiting --clear" not in text and "workflow.py resume" not in text

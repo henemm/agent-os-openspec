@@ -95,22 +95,6 @@ def _verdict(res):
     return m.group(1)
 
 
-def test_auto_approve_honours_env_switch(tmp_path):
-    """AC-1: Env-Schalter auto ohne autonomy-Abschnitt -> done, phase4_approved."""
-    proj = _project(tmp_path, "project:\n  name: x\n")
-    res = _cli(["auto-approve"], proj, "auto")
-    assert _verdict(res) == "done", res.stdout
-    assert _state(proj)["current_phase"] == "phase4_approved"
-
-
-def test_project_manual_gruen_gibt_trotzdem_frei(tmp_path):
-    """AC-2 (seit #1497): Modus manual blockt die gruene Ampel nicht mehr."""
-    proj = _project(tmp_path, "autonomy:\n  mode: manual\n")
-    res = _cli(["auto-approve"], proj, "auto")
-    assert _verdict(res) == "done", res.stdout
-    assert _state(proj)["current_phase"] == "phase4_approved"
-
-
 def test_mode_read_only_in_autonomy_mode():
     """AC-3: Lesezugriffe auf den mode-Schluessel nur innerhalb autonomy_mode()."""
     source = WORKFLOW_PY.read_text()

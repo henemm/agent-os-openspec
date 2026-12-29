@@ -100,24 +100,6 @@ def test_full_process_phase4_unchanged():
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_auto_approved_phase4_is_waiting():
-    wf = _wf()
-    for wtype, step in (("feature-fast", "/50-implement"), ("feature", "/40-tdd-red")):
-        cmd = f"{step} #{ISSUE}"
-        # juengster Spec-Eintrag zaehlt: erst po, dann auto
-        for approvals in ([_approval("auto")],
-                          [_approval("po"), _approval("auto")],
-                          [_approval("auto"), _approval("auto", gate="green")]):
-            data = _data(wtype=wtype, approvals=approvals)
-            es = wf.end_state(data)
-            assert es["kind"] == "waiting", (wtype, approvals, es)
-            assert es["cmd"] == cmd, (wtype, es)
-            assert es["line"] == _self_line(cmd), (wtype, es)
-            assert "❗" not in es["line"], es
-            plan = wf.render_plan(data)
-            assert plan.rstrip("\n").splitlines()[-1] == es["line"], plan
-            assert "❗" not in plan, plan
-
 
 # --- AC-4 -------------------------------------------------------------------
 

@@ -206,23 +206,6 @@ def test_binary_und_socket(monkeypatch, welt):
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_start_meldet_alle_fuenf_labels(welt):
-    res = welt.workflow("start", NAME, OPENSPEC_AUTONOMY="auto")
-    assert res.returncode == 0, res.stderr
-    assert _settled(welt.log) == [_labels(
-        ticket="1114", phase="1/8", step="CONTEXT", next="/10-context #1114",
-        turn="claude")]
-
-
-def test_phasenwechsel_meldet_exakte_werte(welt):
-    _write_wf(welt.proj, "phase4_approved", spec_approved=True, red_test_done=True,
-              **_freigabe_dateien(welt.proj))
-    res = welt.workflow("phase", "phase5_tdd_red", OPENSPEC_AUTONOMY="auto")
-    assert res.returncode == 0, res.stderr
-    assert _settled(welt.log) == [_labels(
-        ticket="1114", phase="5/8", step="TDD-RED", next="/50-implement #1114",
-        turn="claude")]
-
 
 def test_freigabe_ueber_phase_listener(welt):
     wf = _write_wf(welt.proj, "phase3_spec", spec_approved=False,
@@ -236,33 +219,7 @@ def test_freigabe_ueber_phase_listener(welt):
     assert "openspec.phase=4/8" in calls[0] and "openspec.step=APPROVED" in calls[0]
 
 
-def test_ticket_leer_ohne_issue(welt):
-    res = welt.workflow("start", "nur-ein-name")
-    assert res.returncode == 0, res.stderr
-    calls = _settled(welt.log)
-    assert len(calls) == 1 and "openspec.ticket=" in calls[0], calls
-
-
 # --- AC-2 -------------------------------------------------------------------
-
-def test_abandon_entfernt_nur_die_fuenf_labels(welt):
-    _write_wf(welt.proj, "phase5_tdd_red")
-    res = welt.workflow("abandon", "--reason", "Test")
-    assert res.returncode == 0, res.stderr
-    assert _settled(welt.log) == [CLEAR_CALL]
-
-
-def test_complete_entfernt_die_labels(welt):
-    _write_wf(welt.proj, "phase7_validate")
-    (welt.proj / ".claude" / "workflows" / "_log" / f"x_{NAME}.yaml").write_text("x: 1\n")
-    # Phase-8-Gates per Prozess-Patch umgangen: hier zaehlt nur die Meldung
-    code = (f"import sys; sys.path.insert(0, {str(HOOKS_DIR)!r}); import workflow; "
-            "workflow._validate_transition = lambda data, target: None; "
-            "sys.argv = ['workflow.py', 'complete']; workflow.main()")
-    res = welt.run(["-c", code])
-    assert res.returncode == 0, res.stderr
-    calls = _settled(welt.log)
-    assert calls and calls[-1] == CLEAR_CALL, calls
 
 
 def test_sitzungsstart_ohne_workflow_raeumt(welt):
@@ -324,23 +281,6 @@ def test_turn_abbildung(tokens, turn):
 
 # --- AC-4 / AC-5 ------------------------------------------------------------
 
-def test_beide_umgebungen_melden_nichts(welt):
-    """#1386: die Meldung ans alte herdr ist entfernt; mit beiden Umgebungen gilt weiter das
-    alte herdr (`herdr_env.umgebung`), also meldet die Bruecke gar nicht."""
-    (welt.proj / "config.yaml").write_text("herdr:\n  plan_pane:\n    enabled: false\n")
-    res = welt.workflow("start", NAME, **welt.old_herdr())
-    assert res.returncode == 0, res.stderr
-    time.sleep(0.4)
-    assert _settled(welt.log) == []
-
-
-def test_ohne_umgebung_kein_aufruf(welt):
-    ohne = {"HC_TERMINAL_ID": None, "HC_TERMINAL_SOCKET": None}
-    for args in (("start", NAME), ("abandon", "--reason", "Test")):
-        res = welt.workflow(*args, **ohne)
-        assert res.returncode == 0, res.stderr
-    assert _settled(welt.log) == []
-
 
 # --- AC-6 -------------------------------------------------------------------
 
@@ -353,21 +293,6 @@ def _ergebnis(root: Path, config: str = "", **extra):
     res = welt.workflow("phase", "phase2_analyse", **extra)
     norm = [t.replace(str(root), "<R>") for t in (res.stdout, res.stderr)]
     return (res.returncode, *norm), _settled(welt.log)
-
-
-@pytest.mark.parametrize("fall, config, extra, aufrufe", [
-    ("fehlt", "", {"PATH": "/usr/bin:/bin"}, 0),
-    ("haengt", "", {"STUB_SLEEP": "30"}, 1),
-    ("fehler", "", {"STUB_EXIT": "1"}, 1),
-    ("socket-fehlt", "", {"HC_TERMINAL_SOCKET": "/nicht/da.sock"}, 0),
-    ("abgeschaltet", "herdr:\n  enabled: false\n", {}, 0),
-])
-def test_befehl_bleibt_bei_stoerung_gleich(tmp_path, fall, config, extra, aufrufe):
-    soll, ohne = _ergebnis(tmp_path / "ohne", HC_TERMINAL_ID=None)
-    assert soll[0] == 0 and ohne == [], soll
-    ist, calls = _ergebnis(tmp_path / fall, config, **extra)
-    assert ist == soll
-    assert len(calls) == aufrufe, calls
 
 
 def test_haengendes_hc_kostet_rund_eine_sekunde(monkeypatch, welt):

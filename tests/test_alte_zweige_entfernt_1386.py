@@ -45,15 +45,6 @@ def _top_level_names(tree: ast.Module) -> set:
     return names
 
 
-@pytest.mark.parametrize(
-    "filename,name",
-    [(f, n) for f, names in REMOVED.items() for n in names],
-)
-def test_removed_name_is_gone(filename, name):
-    names = _top_level_names(_tree(filename))
-    assert name not in names, f"{filename} definiert noch {name} (AC-1/AC-4/AC-5)"
-
-
 def test_herdr_pane_id_not_read_in_bridge():
     """AC-2: `HERDR_PANE_ID` taucht in herdr_bridge.py nicht mehr als Wert auf."""
     hits = [

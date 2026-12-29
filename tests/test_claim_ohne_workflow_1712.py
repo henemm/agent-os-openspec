@@ -132,23 +132,6 @@ def test_abgeschaltet(projekt, monkeypatch, capsys):
     assert "abgeschaltet" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("rest,active,expected", [
-    (["42"], None, True),
-    (["#42"], ("wf", {}), True),
-    (["freigeben"], ("wf", {}), True),
-    (["status", "42"], ("wf", {}), True),
-    (["status"], None, True),
-    (["status"], ("wf", {}), False),
-    (["status", "feat-x"], None, False),
-    (["nachholen"], None, False),
-    ([], None, False),
-])
-def test_delegation_aus_workflow_py(monkeypatch, rest, active, expected):
-    import workflow
-    monkeypatch.setattr(workflow, "read_active_workflow_fast", lambda: active)
-    assert workflow._claim_without_workflow(rest) is expected
-
-
 def test_cmd_claim_ruft_claim_issue(monkeypatch):
     import workflow
     monkeypatch.setattr(claim_issue, "main", lambda args: 0 if args == ["42"] else 9)

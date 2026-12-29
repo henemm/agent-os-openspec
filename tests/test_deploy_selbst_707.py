@@ -299,11 +299,6 @@ def test_origin_revocation_wins(tmp_path):
 # --- AC-7 -------------------------------------------------------------------
 
 # Wortlaut bewusst festgeschrieben (#817): `❗ Du:` und `/70-deploy #` kommen wörtlich beim PO an; `deploy-config`/`autonomous`/`STOP` sind Marker, die der Ablauf liest (#824: Gesamttext statt Abschnitt „Step 0“)
-def test_70_deploy_step0_text():
-    for path in (COMMANDS_DIR / "70-deploy.md", SKILLS_DIR / "70-deploy" / "SKILL.md"):
-        text = path.read_text(encoding="utf-8")
-        for token in ("deploy-config", "autonomous", "❗ Du:", "/70-deploy #", "STOP"):
-            assert token in text, f"{path}: Marker {token!r} fehlt"
 
 
 # --- AC-8 (Regression #550) --------------------------------------------------
@@ -344,21 +339,3 @@ def _wf_data(**fields) -> dict:
     return data
 
 
-def test_endstate_deployed_with_autonomous(tmp_path):
-    proj = _wf_project(tmp_path, CFG_AUTO_TRUE, _wf_data(deploy_status="done"))
-    res = _endstate(proj)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "ENDSTATE") == "done", res.stdout
-    footer = _kv(res.stdout, "FOOTER") or ""
-    assert footer.startswith("✅"), footer
-    assert "fertig und deployt" in footer, footer
-    assert "#707" in footer, footer
-
-
-def test_endstate_you_without_autonomous(tmp_path):
-    proj = _wf_project(tmp_path, CFG_AUTO_MISSING, _wf_data())
-    res = _endstate(proj)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _kv(res.stdout, "ENDSTATE") == "you", res.stdout
-    footer = _kv(res.stdout, "FOOTER") or ""
-    assert "/70-deploy #707" in footer, footer

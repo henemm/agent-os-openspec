@@ -50,42 +50,8 @@ def _phase(proj: Path, target: str, env: dict) -> None:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_phase_change_removes_handoff_same_note(tmp_path):
-    """AC-1: `workflow.py phase <andere Phase>` entfernt den Vermerk `handoff_same`."""
-    note = {"phase": "phase6_implement", "next": NEXT_PHASE6, "at": AT}
-    proj = _wf_project(tmp_path / "p", current_phase="phase6_implement",
-                       handoff_same=note, **GATE_OK)
-    herdr = _fake(tmp_path / "p")
-    env = _full_env(proj, herdr)
-    assert _state(proj).get("handoff_same") == note
-    _phase(proj, "phase6b_adversary", env)
-    assert "handoff_same" not in _state(proj), _state(proj)
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_restart_possible_after_return_to_same_phase(tmp_path):
-    """AC-2: Ruecksprung 6 -> 6b -> 6 mit altem Vermerk -> `--same --start` startet neu."""
-    app = _app(tmp_path / "p", current_phase="phase6_implement", **GATE_OK)
-    proj = app.proj
-    env = _app_env(app)
-
-    probe = _same(proj, env=env)
-    assert probe.returncode == 0, (probe.stdout, probe.stderr)
-    next_cmd = _kv(_parse(probe.stdout)[0], "NEXT")
-    assert next_cmd == NEXT_PHASE6, probe.stdout
-    _set_state(proj, handoff_same={"phase": "phase6_implement", "next": next_cmd, "at": AT})
-
-    _phase(proj, "phase6b_adversary", env)
-    _phase(proj, "phase6_implement", env)
-    assert app.starts() == [], app.calls()
-
-    res = _same(proj, "--start", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "HANDOFF") == "herdr", res.stdout
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(app.starts()) == 1, app.calls()
 
 
 # --- AC-3 -------------------------------------------------------------------
@@ -110,46 +76,6 @@ def test_second_start_without_phase_change_stays_already(tmp_path):
 
 
 # --- AC-4 -------------------------------------------------------------------
-
-def test_approval_transition_and_complete_remove_note(tmp_path):
-    """AC-4: Freigabe-Uebergang nach phase4_approved (record_transition, Trigger approval)
-    und `workflow.py complete` entfernen den Vermerk."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-
-    # (a) Freigabe-Pfad: _apply_spec_approval -> record_transition(..., "phase4_approved")
-    data = {"name": WF, "workflow_type": "feature", "current_phase": "phase3_spec",
-            "spec_file": "docs/specs/feat-547-x.md", "phase_transitions": [],
-            "phase_log": [],
-            "handoff_same": {"phase": "phase3_spec", "next": "approved", "at": AT}}
-    workflow._apply_spec_approval(data, "approval")
-    assert data["current_phase"] == "phase4_approved", data
-    assert data["phase_transitions"][-1]["to"] == "phase4_approved", data
-    approval_kept = data.get("handoff_same")
-
-    # (b) complete: Fast Track in phase7_validate mit Execution-Log (Gates gruen)
-    note = {"phase": "phase7_validate", "next": "/60-validate #547", "at": AT}
-    proj = _wf_project(tmp_path / "c", workflow_type="feature-fast",
-                       current_phase="phase7_validate",
-                       spec_file="docs/specs/feat-547-x.md", spec_approved=True,
-                       handoff_same=note,
-                       config="adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
-    log = proj / ".claude" / "workflows" / "_log" / f"20261127100000_{WF}.yaml"
-    log.write_text("outcome: success\n")
-    spec = proj / "docs" / "specs" / "feat-547-x.md"  # #444 F004: Phase 8 liest die Spec
-    spec.parent.mkdir(parents=True, exist_ok=True)
-    spec.write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
-    herdr = _fake(tmp_path / "c")
-    res = _wf(proj, "complete", env=_full_env(proj, herdr))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    archived = proj / ".claude" / "workflows" / "_archive" / f"{WF}.json"
-    assert archived.exists(), res.stdout
-    assert not _state_file(proj).exists(), res.stdout
-    data = json.loads(archived.read_text())
-    assert data["current_phase"] == "phase8_complete", data
-    complete_kept = data.get("handoff_same")
-    assert approval_kept is None and complete_kept is None, (
-        f"Vermerk nach Freigabe: {approval_kept!r}; nach complete: {complete_kept!r}")
 
 
 # --- AC-5 -------------------------------------------------------------------

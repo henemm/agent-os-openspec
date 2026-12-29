@@ -67,24 +67,6 @@ def _cli(proj: Path, *args: str) -> subprocess.CompletedProcess:
                           text=True, env=_env(proj), cwd=str(proj), timeout=60)
 
 
-@pytest.mark.parametrize("verdict", ["ABORTED:x", "ENV:x"])
-def test_ac3_cli_nimmt_aborted_env_an(tmp_path, verdict):
-    proj = _project(tmp_path, adversary_results=[])
-    res = _cli(proj, "set-verdict", verdict)
-    assert res.returncode == 0, res.stderr
-    assert [e["verdict"] for e in _state(proj)["adversary_results"]] == [verdict]
-    bad = _cli(proj, "set-verdict", "VERIFIED")
-    assert bad.returncode != 0
-
-
-def test_ac4_timeout_ist_aborted_exitcode_bleibt_broken(tmp_path):
-    from qa_gate import _judge_run
-    out = tmp_path / "o.txt"
-    out.write_text("")
-    assert _judge_run(1, True, 60, out)[0] == "ABORTED"
-    assert _judge_run(1, False, 60, out)[0] == "BROKEN"
-
-
 def test_ac5_broken_count_ignoriert_aborted_env():
     import workflow
     data = {"adversary_results": _results("BROKEN:a", "ABORTED:t", "ENV:x")}

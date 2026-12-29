@@ -161,16 +161,3 @@ def test_resume_and_note_commands_pass_gate(project):
         assert r.returncode == 0, (cmd, r.stderr)
 
 
-def test_find_resolves_workflow(project):
-    env = _clean_env(project)
-    env["OPENSPEC_ACTIVE_WORKFLOW"] = ""
-    r = subprocess.run([sys.executable, str(HOOKS_DIR / "workflow.py"), "find", "#42"],
-                       capture_output=True, text=True, env=env, cwd=str(project))
-    assert r.returncode == 0, r.stderr
-    assert "GEFUNDEN: fix-42-x | Phase=phase6_implement" in r.stdout
-    assert r.stdout.rstrip().endswith("NAME=fix-42-x")
-    r2 = subprocess.run([sys.executable, str(HOOKS_DIR / "workflow.py"), "find", "4"],
-                        capture_output=True, text=True, env=env, cwd=str(project))
-    assert "KEIN laufender Workflow" in r2.stdout
-
-

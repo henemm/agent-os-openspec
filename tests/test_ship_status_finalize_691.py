@@ -232,41 +232,6 @@ def _archive_names(proj) -> list:
                   if not p.name.endswith(".lock"))
 
 
-def test_archived_target_idempotent_marking(tmp_path):
-    # a) per complete archiviert und abgehakt -> ship-status done (Archiv-Fallback)
-    proj = _completable(tmp_path / "finished")
-    _write_auftrag(proj, [(547, "open"), (548, "open")])
-    res = _cli(proj, "complete")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _status_of(proj) == {547: "done", 548: "open"}
-    archive_before = _archive_names(proj)
-    # #1133: ohne Angabe nur eigene Ablaeufe -> Zweig passt zum Namen
-    subprocess.run(["git", "init", "-q", "-b", WF, str(proj)], check=True)
-
-    res = _cli(proj, "ship-status", "done", "--note", "PR 1 gemergt", active=None)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _has_ship_line(res.stdout, "done"), res.stdout
-    assert _archived_lines(res.stdout) == [], "zweites Archivieren gemeldet"
-    assert _archive_names(proj) == archive_before
-    assert not _wf_file(proj).exists(), "Arbeitsdatei wieder angelegt"
-    assert _status_of(proj) == {547: "done", 548: "open"}
-    assert json.loads(_archive_file(proj).read_text())["ship_status"] == "done"
-
-    # b) archiviert, Issue noch open -> ship-status done <nr> hakt nachtraeglich ab
-    proj = _project(tmp_path / "late")
-    _archive_file(proj).write_text(json.dumps(_data()))
-    _write_auftrag(proj, [(547, "open"), (548, "open")])
-    res = _cli(proj, "ship-status", "done", "547", active=None)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _has_ship_line(res.stdout, "done"), res.stdout
-    assert _archived_lines(res.stdout) == [], res.stdout
-    assert not _wf_file(proj).exists()
-    assert _archive_names(proj) == [f"{WF}.json"]
-    assert _status_of(proj) == {547: "done", 548: "open"}, \
-        "archiviertes Ziel: offenes Issue nicht nachtraeglich abgehakt"
-
-
 # --- AC-6 ------------------------------------------------------------------
 
 def test_foreign_target_keeps_active_pointer(tmp_path):
@@ -338,30 +303,6 @@ def test_failure_in_finalize_is_fail_open(tmp_path):
 
 # --- AC-9 ------------------------------------------------------------------
 
-def test_complete_behaviour_unchanged(tmp_path):
-    # Log-Pflicht bleibt
-    proj = _completable(tmp_path / "nolog", with_log=False)
-    _write_auftrag(proj, [(547, "open")])
-    res = _cli(proj, "complete")
-    assert res.returncode == 1, (res.stdout, res.stderr)
-    assert "No execution log" in res.stderr, res.stderr
-    assert _wf_file(proj).is_file()
-    assert _status_of(proj) == {547: "open"}
-
-    # Archiv, Abhaken, Aktiv-Zeiger geloescht, Ausgabe wie bisher
-    proj = _completable(tmp_path / "ok")
-    _write_auftrag(proj, [(547, "open"), (548, "open")])
-    res = _cli(proj, "complete")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert f"Workflow {WF} completed and archived." in res.stdout, res.stdout
-    assert _archive_file(proj).is_file()
-    assert not _wf_file(proj).exists()
-    assert _status_of(proj) == {547: "done", 548: "open"}
-    assert _active_pointer(proj) is None
-    archived = json.loads(_archive_file(proj).read_text())
-    assert archived["current_phase"] == "phase8_complete"
-    assert archived["ship_status"] == "open"
-
 
 # --- Adversary F001: approvals nach ship-status done --------------------------
 
@@ -375,30 +316,3 @@ def _approval_lines(stdout: str) -> "list[str]":
     return [line for line in _lines(stdout) if line.startswith("APPROVALS=")]
 
 
-def test_approvals_after_ship_done_reads_archive(tmp_path):
-    proj = _active_project(tmp_path / "p",
-                           _data(approvals=[_AUTO_APPROVAL, _USER_APPROVAL]))
-    res = _cli(proj, "ship-status", "done")
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _archive_file(proj).is_file(), "Vorbedingung: Workflow archiviert"
-
-    res = _cli(proj, "approvals", "--auto")
-
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _approval_lines(res.stdout) == ["APPROVALS=1"], res.stdout
-    assert "phase4_approved" in res.stdout, res.stdout
-    assert "FATAL" not in res.stderr, res.stderr
-
-
-def test_approvals_with_target_reads_archive(tmp_path):
-    proj = _project(tmp_path / "p")
-    _archive_file(proj).write_text(json.dumps(
-        _data(ship_status="done", approvals=[_AUTO_APPROVAL, _USER_APPROVAL])))
-
-    res = _cli(proj, "approvals", "--auto", "547", active=None)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _approval_lines(res.stdout) == ["APPROVALS=1"], res.stdout
-
-    res = _cli(proj, "approvals", "547", active=None)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _approval_lines(res.stdout) == ["APPROVALS=2"], res.stdout

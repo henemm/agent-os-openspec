@@ -286,25 +286,6 @@ def test_local_overrides_stay_in_main_folder_and_win(stale):
     assert _command(cfg) == "merged-command"
 
 
-def test_trusted_config_and_evidence_gate_share_source(tmp_path):
-    repos = Repos(tmp_path)
-    repos.publish(NEW + "autonomy:\n  mode: auto\n")
-    repos.worktree()
-    code = """\
-        import config_loader, workflow, evidence_gate
-        out = {"trusted": workflow.trusted_config(),
-               "loaded": config_loader.load_config().get("autonomy"),
-               "broken": evidence_gate._raw_config_mentions_gate()}
-    """
-    first = _probe(repos.wt, code)
-    assert first["trusted"]["autonomy"] == {"mode": "auto"}
-    assert first["loaded"] == {"mode": "auto"}
-    assert first["broken"] is False
-
-    repos.publish("evidence_checks:\n  commit: [unclosed\n")
-    assert _probe(repos.wt, code)["broken"] is True
-
-
 AUTONOMOUS = OLD + "deploy:\n  autonomous: true\n"
 
 

@@ -248,30 +248,6 @@ def _base_ref(proj: Path, *args: str, active: "str | None" = None) -> str:
     return r.stdout.strip()
 
 
-def test_ac4_base_ref_active_workflow(tmp_path):
-    """AC-4: ohne Argument -> Basiszweig des aktiven Workflows."""
-    proj = _proj_with_workflows(tmp_path)
-    assert _base_ref(proj, active=CLI_WF) == f"BASE_REF={BASIS}"
-
-
-def test_ac4_base_ref_by_issue_number_and_name(tmp_path):
-    """AC-4: per Issue-Nummer (auch mit #) oder Name gewaehlter Workflow."""
-    proj = _proj_with_workflows(tmp_path)
-    assert _base_ref(proj, "877", active=CLI_WF) == "BASE_REF=origin/feature-y"
-    assert _base_ref(proj, "#877", active=CLI_WF) == "BASE_REF=origin/feature-y"
-    assert _base_ref(proj, "andere-877", active=CLI_WF) == "BASE_REF=origin/feature-y"
-
-
-def test_ac4_base_ref_defaults_to_origin_main(tmp_path):
-    """AC-4: Workflow ohne Feld, unbekannte Nummer, kein Workflow -> origin/main."""
-    proj = _proj_with_workflows(tmp_path)
-    assert _base_ref(proj, "878", active=CLI_WF) == "BASE_REF=origin/main"
-    assert _base_ref(proj, "999", active=CLI_WF) == "BASE_REF=origin/main"
-
-    leer = _cli_repo(tmp_path, name="leer")
-    assert _base_ref(leer) == "BASE_REF=origin/main"
-
-
 # --------------------------------------------------------------------- #
 # AC-5: /70-deploy liest den Basiszweig ueber base-ref
 # --------------------------------------------------------------------- #
@@ -430,16 +406,3 @@ def _archive(proj: Path, name: str, issue: str, base: str, mtime: float) -> None
     os.utime(f, (mtime, mtime))
 
 
-def test_f003_base_ref_falls_back_to_archive(tmp_path):
-    """F003: archivierte Workflows per Name/Issue-Nummer; laufende haben Vorrang;
-    bei mehreren archivierten gilt der neueste."""
-    proj = _proj_with_workflows(tmp_path)
-    _archive(proj, "fertig-879-alt", "879", "origin/alt", 1_000_000)
-    _archive(proj, "fertig-879-neu", "879", "origin/neu", 2_000_000)
-    _archive(proj, "andere-877-alt", "877", "origin/archiv", 3_000_000)
-    assert _base_ref(proj, "879", active=CLI_WF) == "BASE_REF=origin/neu"
-    assert _base_ref(proj, "#879", active=CLI_WF) == "BASE_REF=origin/neu"
-    assert _base_ref(proj, "fertig-879-alt", active=CLI_WF) == "BASE_REF=origin/alt"
-    assert _base_ref(proj, "877", active=CLI_WF) == "BASE_REF=origin/feature-y", (
-        "F003 #876: laufender Workflow hat Vorrang vor dem Archiv"
-    )

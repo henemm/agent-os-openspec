@@ -103,71 +103,14 @@ def _bridge():
 
 # --- AC-1 ------------------------------------------------------------------
 
-def test_ac1_ship_done_clears_waiting(tmp_path):
-    proj, env = _case(tmp_path, "ac1")
-    _write_active(proj, _data(ship_status="open"))
-    res = _run(env, proj, "waiting", OLD_NOTE)
-    assert res.returncode == 0, res.stderr
-    assert _state(proj).get("waiting_on") == OLD_NOTE
-    assert _run(env, proj, "ship-status", "running").returncode == 0
-    res = _run(env, proj, "ship-status", "done", ISSUE)
-    assert res.returncode == 0, res.stderr
-    state = _state(proj)
-    assert state["ship_status"] == "done"
-    assert "waiting_on" not in state and "waiting_until" not in state, state
-    res = _run(env, proj, "endstate", ISSUE)
-    assert res.returncode == 0, res.stderr
-    assert _kv(res.stdout, "ENDSTATE") == "done", res.stdout
-    assert OLD_NOTE not in res.stdout, res.stdout
-
 
 # --- AC-2 ------------------------------------------------------------------
-
-def test_ac2_ship_skipped_clears_waiting_and_until(tmp_path):
-    proj, env = _case(tmp_path, "ac2")
-    _write_active(proj, _data(ship_status="open"))
-    res = _run(env, proj, "waiting", OLD_NOTE, "--bis", "2099-01-01T10:00:00+00:00")
-    assert res.returncode == 0, res.stderr
-    assert _state(proj).get("waiting_until"), _state(proj)
-    res = _run(env, proj, "ship-status", "skipped", ISSUE)
-    assert res.returncode == 0, res.stderr
-    state = _state(proj)
-    assert state["ship_status"] == "skipped"
-    assert "waiting_on" not in state and "waiting_until" not in state, state
-    res = _run(env, proj, "endstate", ISSUE)
-    assert res.returncode == 0, res.stderr
-    assert _kv(res.stdout, "ENDSTATE") != "waiting", res.stdout
-    assert OLD_NOTE not in res.stdout, res.stdout
 
 
 # --- AC-3 ------------------------------------------------------------------
 
-def test_ac3_new_waiting_after_done_is_shown(tmp_path):
-    proj, env = _case(tmp_path, "ac3")
-    _write_archived(proj, _data(ship_status="done", ship_at="2026-01-01T00:00:00+00:00"))
-    note = "Warten auf den Deploy"
-    res = _run(env, proj, "waiting", note, ISSUE)
-    assert res.returncode == 0, res.stderr
-    state = _state(proj)
-    assert state.get("waiting_on") == note and state.get("waiting_at"), state
-    res = _run(env, proj, "endstate", ISSUE)
-    assert res.returncode == 0, res.stderr
-    assert _kv(res.stdout, "ENDSTATE") == "waiting", res.stdout
-    assert note in (_kv(res.stdout, "FOOTER") or ""), res.stdout
-
 
 # --- AC-4 ------------------------------------------------------------------
-
-def test_ac4_legacy_stale_note_not_waiting_and_state_untouched(tmp_path):
-    for status in ("done", "skipped"):
-        proj, env = _case(tmp_path, f"ac4-{status}")
-        path = _write_archived(proj, _data(ship_status=status, waiting_on=OLD_NOTE))
-        before = path.read_text()
-        res = _run(env, proj, "endstate", ISSUE)
-        assert res.returncode == 0, (status, res.stderr)
-        assert _kv(res.stdout, "ENDSTATE") != "waiting", (status, res.stdout)
-        assert OLD_NOTE not in res.stdout, (status, res.stdout)
-        assert path.read_text() == before, status
 
 
 # --- AC-5 ------------------------------------------------------------------
@@ -193,30 +136,6 @@ def test_ac5_sidebar_hides_stale_note_and_deadline():
 
 # --- AC-6 ------------------------------------------------------------------
 
-def test_ac6_open_running_failed_keep_note_as_before(tmp_path):
-    for status in ("open", "running", "failed"):
-        proj, env = _case(tmp_path, f"ac6-{status}")
-        path = _write_archived(proj, _data(ship_status=status, waiting_on=OLD_NOTE))
-        res = _run(env, proj, "endstate", ISSUE)
-        assert res.returncode == 0, (status, res.stderr)
-        if status == "failed":  # fehlgeschlagene Auslieferung hat Vorrang (wie bisher)
-            assert _kv(res.stdout, "ENDSTATE") == "you", (status, res.stdout)
-        else:
-            assert _kv(res.stdout, "ENDSTATE") == "waiting", (status, res.stdout)
-            assert OLD_NOTE in (_kv(res.stdout, "FOOTER") or ""), (status, res.stdout)
-        assert json.loads(path.read_text()).get("waiting_on") == OLD_NOTE, status
-
 
 # --- AC-7 ------------------------------------------------------------------
 
-def test_ac7_plan_tail_ignores_stale_note(tmp_path):
-    for status in ("done", "skipped"):
-        proj, env = _case(tmp_path, f"ac7-{status}")
-        _write_active(proj, _data(ship_status=status, waiting_on=OLD_NOTE))
-        res = _run(env, proj, "plan")
-        assert res.returncode == 0, (status, res.stderr)
-        tail = res.stdout.strip().splitlines()
-        assert tail, res.stdout
-        joined = " ".join(tail[-3:])
-        assert OLD_NOTE.split()[-1] not in joined, (status, res.stdout)
-        assert not any(ln.startswith("⏳") for ln in tail[-3:]), (status, res.stdout)

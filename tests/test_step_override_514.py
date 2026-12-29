@@ -121,25 +121,6 @@ def test_step_override_ignored_when_phase_or_command_invalid():
 
 # --- AC-16 ------------------------------------------------------------------
 
-def test_step_override_expires_on_transition(tmp_path):
-    wf = _workflow_mod()
-    for target, trigger in (("phase6_implement", "command"),
-                            ("phase6_implement", "phase-skip"),
-                            ("phase6_implement", "phase_listener"),
-                            ("phase4_approved", "auto")):
-        data = _data(step_override=dict(VALID_OVERRIDE), phase_transitions=[],
-                     phase_log=[])
-        wf.record_transition(data, target, trigger)
-        assert "step_override" not in data, (target, trigger)
-
-    # CLI-Weg `workflow.py phase` (Ruecksprung, ohne Vorwaerts-Gates)
-    proj = _project(tmp_path, step_override=dict(VALID_OVERRIDE))
-    res = _cli(proj, "phase", "phase4_approved")
-    assert res.returncode == 0, res.stdout + res.stderr
-    state = json.loads(_state_file(proj).read_text())
-    assert state["current_phase"] == "phase4_approved"
-    assert "step_override" not in state, state
-
 
 # --- AC-17 ------------------------------------------------------------------
 

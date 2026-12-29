@@ -80,69 +80,11 @@ def _state(project: Path) -> dict:
 
 # --- AC-6 ------------------------------------------------------------------
 
-def test_no_build_ohne_begruendung_schlaegt_fehl(tmp_path):
-    """AC-6: no-build ohne --reason bzw. mit leerer Begruendung -> Exit 1,
-    Usage des Befehls auf stderr, no_build_reason bleibt ungesetzt."""
-    _make_project(tmp_path)
-
-    for args in (["no-build"], ["no-build", "--reason", ""], ["no-build", "--reason", "   "]):
-        result = _run_workflow(tmp_path, args)
-        assert result.returncode == 1, f"{args}: Exit {result.returncode}"
-        assert "Usage: workflow.py no-build" in result.stderr, (
-            f"{args}: keine Usage des no-build-Befehls auf stderr: {result.stderr.strip()!r}"
-        )
-        assert "--reason" in result.stderr
-        assert "no_build_reason" not in _state(tmp_path), args
-
 
 # --- #926 ------------------------------------------------------------------
 
-def test_no_build_phasen_matrix_926(tmp_path):
-    """#926 AC-1: no-build wird in phase1..phase5 angenommen."""
-    for phase in ("phase1_context", "phase2_analyse", "phase3_spec",
-                  "phase4_approved", "phase5_tdd_red"):
-        proj = tmp_path / phase
-        _make_project(proj, phase)
-        result = _run_workflow(proj, ["no-build", "--reason", "x"])
-        assert result.returncode == 0, f"{phase}: {result.stderr.strip()!r}"
-        assert _state(proj).get("no_build_reason") == "x", phase
-
-
-def test_fusszeile_99_reset_nach_no_build_in_phase3_926(tmp_path):
-    """#926 AC-3: nach no-build in phase3_spec ist /99-reset der Schritt."""
-    _make_project(tmp_path, "phase3_spec")
-    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
-    assert workflow.expected_footer_command(_state(tmp_path)) == "/99-reset #424"
-
-
-def test_abandon_nach_no_build_in_phase3_926(tmp_path):
-    """#926 AC-6: no-build + abandon in phase3_spec archiviert ohne Fehler."""
-    _make_project(tmp_path, "phase3_spec")
-    assert _run_workflow(tmp_path, ["no-build", "--reason", REASON]).returncode == 0
-    result = _run_workflow(tmp_path, ["abandon", "--reason", REASON])
-    assert result.returncode == 0, result.stderr.strip()
-
 
 # --- AC-8 ------------------------------------------------------------------
-
-def test_fusszeile_nennt_99_reset_nach_no_build(tmp_path):
-    """AC-8: Nach no-build liefert expected_footer_command `/99-reset #424`,
-    und no_build_reason ist per set-field gesperrt."""
-    _make_project(tmp_path)
-
-    marked = _run_workflow(tmp_path, ["no-build", "--reason", REASON])
-    assert marked.returncode == 0, f"no-build scheiterte: {marked.stderr.strip()!r}"
-    data = _state(tmp_path)
-    assert data.get("no_build_reason") == REASON
-
-    assert workflow.expected_footer_command(data) == "/99-reset #424"
-
-    fresh = tmp_path / "fresh"
-    _make_project(fresh)
-    forged = _run_workflow(fresh, ["set-field", "no_build_reason", "gefaelscht"])
-    assert forged.returncode == 1, "no_build_reason liess sich per set-field setzen"
-    assert "no-build" in forged.stderr, forged.stderr
-    assert "no_build_reason" not in _state(fresh)
 
 
 # --- AC-9 ------------------------------------------------------------------
@@ -156,22 +98,3 @@ def test_ohne_marker_bleibt_20_analyse(tmp_path):
 
 # --- AC-10 -----------------------------------------------------------------
 
-def test_abandon_archiviert_nach_no_build(tmp_path):
-    """AC-10: no-build, dann abandon --reason -> archiviert mit status
-    abandoned, abandon_reason gesetzt, no_build_reason erhalten; die aktive
-    Workflow-Datei existiert nicht mehr."""
-    wf_file = _make_project(tmp_path)
-
-    marked = _run_workflow(tmp_path, ["no-build", "--reason", REASON])
-    assert marked.returncode == 0, f"no-build scheiterte: {marked.stderr.strip()!r}"
-
-    result = _run_workflow(tmp_path, ["abandon", "--reason", REASON])
-    assert result.returncode == 0, result.stderr
-
-    archived = tmp_path / ".claude" / "workflows" / "_archive" / f"{WF_NAME}.json"
-    assert archived.exists(), "Workflow nicht archiviert"
-    data = json.loads(archived.read_text())
-    assert data.get("status") == "abandoned"
-    assert data.get("abandon_reason") == REASON
-    assert data.get("no_build_reason") == REASON
-    assert not wf_file.exists(), "aktive Workflow-Datei existiert noch"

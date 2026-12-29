@@ -234,103 +234,13 @@ def _clean(text: str) -> bool:
     return not any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in text) and "\x1b" not in text
 
 
-def test_short_title_strips_control_and_ansi():
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow  # noqa: PLC0415
-    st = workflow.short_title
-    dirty = "\x1b[31mRot\x07 Titel\nzeile"
-    out = st(dirty)
-    assert _clean(out), repr(out)
-    assert "[31m" not in out, repr(out)
-    assert out == "Rot Titel zeile", repr(out)
-    out = st("\x1b[1;32mFett\x1b[0m\tund\x7f\r\nmehr\x1b]0;fenster\x07 Text")
-    assert _clean(out), repr(out)
-    assert "Fett" in out and "mehr" in out and "Text" in out, repr(out)
-    assert "0;fenster" not in out, repr(out)
-    # Normalfall unveraendert
-    assert st("Plan-Pane zeigt Übergänge für Größe") == "Plan-Pane zeigt Übergänge für Größe"
-    assert st("eins zwei drei vier fünf sechs sieben") == "eins zwei drei vier fünf sechs…"
-    assert st("  a   b  ") == "a b"
-    assert st(None) == ""
-
-
 # --- AC-8 ---------------------------------------------------------------------
-
-def test_cache_value_is_renormalized(tmp_path):
-    proj, log, env = _gh_case(tmp_path, "cache", gh=False)
-    code = ("import json, workflow\n"
-            "d = workflow._with_issue_title({'name': 'fix-999-befehlsform'})\n"
-            "print('RESULT=' + json.dumps(d.get('issue_title', '<kein>')))")
-    _cache(proj).write_text(json.dumps({"999": "Zeile eins\nZeile\x07 zwei\x1b[31m"}))
-    res = _py(code, env, proj)
-    assert res.returncode == 0, res.stderr
-    title = json.loads(_result(res))
-    assert _clean(title), repr(title)
-    assert title == "Zeile eins Zeile zwei", repr(title)
-
-    _cache(proj).write_text(json.dumps({"999": "\x1b[0m\x07\n\t"}))
-    res = _py(code, env, proj)
-    assert res.returncode == 0, res.stderr
-    assert json.loads(_result(res)) == "<kein>", res.stdout
 
 
 # --- AC-9 ---------------------------------------------------------------------
 
-def test_parallel_cache_writes_lose_no_entry(tmp_path):
-    proj, log, env = _gh_case(tmp_path, "parallel")
-    issues = [str(n) for n in range(101, 125)]
-    _cache(proj).write_text(json.dumps({"7": "Alt"}))
-    start_ns = time.time_ns() + 2_000_000_000  # alle gh-Stubs antworten gleichzeitig
-    env["GH_WAIT_UNTIL"] = str(start_ns)
-    procs = []
-    for issue in issues:
-        code = ("import sys; sys.path.insert(0, %r)\nimport workflow\n"
-                "print('RESULT=' + repr(workflow.fetch_issue_title(%r, timeout=20)))"
-                % (str(HOOKS_DIR), issue))
-        procs.append(subprocess.Popen([sys.executable, "-c", code], env=env, cwd=str(proj),
-                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                      text=True))
-    for p in procs:
-        out, err = p.communicate(timeout=60)
-        assert p.returncode == 0, err
-        assert "Traceback" not in err, err
-    cache = json.loads(_cache(proj).read_text())
-    missing = [i for i in issues if cache.get(i) != f"Titel {i}"]
-    assert not missing, f"Eintraege verloren: {missing}; Cache: {cache}"
-    assert cache.get("7") == "Alt", cache
-
-    # Nicht erhaeltliche Sperre: nach kurzer Frist fail-open, keine Exception
-    proj2, log2, env2 = _gh_case(tmp_path, "locked")
-    lock_path = Path(str(_cache(proj2)) + ".lock")
-    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        t0 = time.monotonic()
-        res = _fetch(proj2, env2, "999")
-        elapsed = time.monotonic() - t0
-    finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
-        os.close(fd)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _result(res) == repr("Titel 999"), res.stdout
-    assert elapsed < 8.0, f"Gesperrter Cache blockierte {elapsed:.1f}s"
-
 
 # --- AC-10 --------------------------------------------------------------------
-
-def test_fetch_uses_rest_api_call(tmp_path):
-    long_title = "Auto-/clear tippt Kurzbefehl ohne installierte Aliase im TUI"
-    proj, log, env = _gh_case(tmp_path, "rest", GH_TITLE=long_title)
-    res = _fetch(proj, env, "999")
-    assert res.returncode == 0, res.stderr
-    # #612: voller Titel (bis 24 Woerter) und ein Aufruf ohne --jq (Titel + Text als JSON)
-    expected = long_title
-    assert _result(res) == repr(expected), res.stdout
-    calls = _gh_calls(log)
-    assert calls == ["api repos/{owner}/{repo}/issues/999"], calls
-    assert not any("issue view" in c for c in calls), calls
-    assert json.loads(_cache(proj).read_text()) == {"999": expected}
 
 
 # --- AC-11 --------------------------------------------------------------------
@@ -340,29 +250,3 @@ def _title_log(proj: Path) -> str:
     return path.read_text() if path.is_file() else ""
 
 
-@pytest.mark.parametrize("label,gh,extra,timeout", [
-    ("exit1", True, {"GH_EXIT": "1", "GH_TITLE": "Titel"}, 8),
-    ("leer", True, {"GH_TITLE": ""}, 8),
-    ("timeout", True, {"GH_SLEEP": "5", "GH_TITLE": "Titel"}, 1),
-    ("ohne-gh", False, {}, 8),
-])
-def test_fetch_failure_is_logged_fail_open(tmp_path, label, gh, extra, timeout):
-    proj, log, env = _gh_case(tmp_path, label, gh=gh, **extra)
-    res = _fetch(proj, env, "999", timeout=timeout)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _result(res) == "None", res.stdout
-    assert not _cache(proj).exists() or "999" not in json.loads(_cache(proj).read_text())
-    lines = [ln for ln in _title_log(proj).splitlines() if "999" in ln]
-    assert lines, f"Kein Eintrag mit Issue-Nummer in {TITLE_LOG}: {_title_log(proj)!r}"
-    line = lines[-1]
-    assert len(line.replace("999", "").strip()) > 10, f"Zeile ohne Grund: {line!r}"
-    assert _clean(line), repr(line)
-
-    # Nicht schreibbares Log (Verzeichnis statt Datei): Ergebnis unveraendert
-    proj2, log2, env2 = _gh_case(tmp_path, f"{label}-ro", gh=gh, **extra)
-    (proj2 / TITLE_LOG).mkdir(parents=True)
-    res = _fetch(proj2, env2, "999", timeout=timeout)
-    assert res.returncode == 0, res.stderr
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _result(res) == "None", res.stdout

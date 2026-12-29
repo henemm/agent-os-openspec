@@ -157,190 +157,20 @@ def _isolate_tail(wf, monkeypatch, *, loc=(0, 0), stamp=None, evidence=None, pos
 
 # --- AC-1 ---------------------------------------------------------------------
 
-def test_start_direct_setzt_phase6_und_red(tmp_path):
-    """AC-1.
-    GIVEN ein Git-Projekt ohne Workflow
-    WHEN  `workflow.py start x --type direct --issue 781`
-    THEN  workflow_type direct, phase6_implement, red_test_done, base_commit = HEAD,
-          Ausgabe nennt den Direkt-Weg; `--type bug` bleibt abgelehnt, die Meldung für
-          einen unbekannten Typ nennt `direct`.
-    """
-    proj = _repo(tmp_path)
-    head = _git(["rev-parse", "HEAD"], proj)
-
-    r = _workflow_cli(proj, "start", WF, "--type", "direct", "--issue", "781", "--score", "0")
-
-    assert r.returncode == 0, f"start --type direct abgelehnt:\n{_out(r)}"
-    assert _state_path(proj).exists(), "Workflow-Datei fehlt nach start --type direct"
-    data = _state(proj)
-    assert data.get("workflow_type") == "direct", data.get("workflow_type")
-    assert data.get("current_phase") == "phase6_implement", data.get("current_phase")
-    assert data.get("red_test_done") is True, data.get("red_test_done")
-    assert data.get("base_commit") == head, (data.get("base_commit"), head)
-    assert str(data.get("issue_number")) == "781", data.get("issue_number")
-    assert "DIREKT" in r.stdout, f"Startausgabe nennt den Direkt-Weg nicht:\n{r.stdout}"
-
-    bug = _workflow_cli(proj, "start", "y", "--type", "bug")
-    assert bug.returncode == 1, _out(bug)
-    assert not _state_path(proj, "y").exists()
-
-    unknown = _workflow_cli(proj, "start", "z", "--type", "foo")
-    assert unknown.returncode == 1, _out(unknown)
-    assert "direct" in unknown.stderr, (
-        f"Fehlermeldung für unbekannten Typ nennt 'direct' nicht:\n{unknown.stderr}")
-    assert not _state_path(proj, "z").exists()
-
 
 # --- AC-2 ---------------------------------------------------------------------
-
-def test_direkt_durchlauf_bis_phase8_ohne_spec_briefing_freigabe(tmp_path, monkeypatch):
-    """AC-2.
-    GIVEN Direkt-Workflow ohne spec_file, Briefing, Freigabe, Verdikt; Stempel, Nachweis
-          und Post-Merge gültig, _final_loc = (20, 200)
-    WHEN  Wechsel phase6_implement -> phase8_complete
-    THEN  erlaubt (ein Schritt, keine Zwischenphase); der Direkt-Schritt aus next_step
-          nennt weder `chain` noch `handoff`.
-    """
-    wf = _load_workflow(tmp_path, monkeypatch)
-    _isolate_tail(wf, monkeypatch, loc=(20, 200))
-    data = _direct_state()
-    for key in ("spec_file", "spec_approved", "po_briefing", "adversary_verdict"):
-        assert not data.get(key)
-
-    assert wf._validate_transition(data, "phase8_complete") is None, (
-        "Direkt-Weg: phase6 -> phase8 ohne Spec/Briefing/Freigabe/Adversary abgelehnt: "
-        f"{wf._validate_transition(data, 'phase8_complete')!r}")
-
-    step = wf.next_step(data)
-    assert isinstance(step, str) and step, step
-    assert step != "/50-implement", "next_step liefert für direct noch /50-implement"
-    assert "chain" not in step and "handoff" not in step, (
-        f"Direkt-Schritt verlangt eine Übergabe: {step!r}")
-    assert "phase8_complete" in step, (
-        f"Direkt-Schritt führt nicht in einem Zug nach phase8_complete: {step!r}")
 
 
 # --- AC-3 ---------------------------------------------------------------------
 
-def test_phase8_schwanz_gilt_fuer_direkt(tmp_path, monkeypatch):
-    """AC-3.
-    GIVEN Direkt-Workflow mit fehlendem Testlauf-Stempel bzw. fehlendem Nachweis
-    WHEN  Wechsel nach phase8_complete
-    THEN  abgelehnt mit genau der Meldung aus qa_run_stamp_problem bzw. _evidence_reason
-          (und post_merge_problem als drittes Glied).
-    """
-    wf = _load_workflow(tmp_path, monkeypatch)
-    data = _direct_state()
-
-    _isolate_tail(wf, monkeypatch, loc=(5, 0), stamp="STEMPEL-FEHLT: qa_gate.py --run")
-    assert wf._validate_transition(data, "phase8_complete") == "STEMPEL-FEHLT: qa_gate.py --run"
-
-    _isolate_tail(wf, monkeypatch, loc=(5, 0), evidence="NACHWEIS-FEHLT")
-    assert wf._validate_transition(data, "phase8_complete") == "NACHWEIS-FEHLT"
-
-    _isolate_tail(wf, monkeypatch, loc=(5, 0), post="POST-MERGE-OFFEN")
-    assert wf._validate_transition(data, "phase8_complete") == "POST-MERGE-OFFEN"
-
 
 # --- AC-4 ---------------------------------------------------------------------
-
-def test_grenze_30_zeilen_app_code(tmp_path, monkeypatch):
-    """AC-4.
-    GIVEN Direkt-Workflow mit _final_loc = (31, 0)
-    WHEN  Wechsel nach phase8_complete
-    THEN  abgelehnt; Meldung nennt 31, Grenze 30 und `workflow.py upgrade`.
-          (30, 500) und None (Basis nicht messbar) sind erlaubt: Testzeilen zählen nicht.
-    """
-    wf = _load_workflow(tmp_path, monkeypatch)
-    data = _direct_state()
-
-    _isolate_tail(wf, monkeypatch, loc=(31, 0))
-    msg = wf._validate_transition(data, "phase8_complete")
-    assert msg, "31 Zeilen App-Code im Direkt-Weg nicht abgelehnt"
-    assert re.search(r"\b31\b", msg), msg
-    assert re.search(r"\b30\b", msg), msg
-    assert "workflow.py upgrade" in msg, msg
-
-    _isolate_tail(wf, monkeypatch, loc=(30, 500))
-    assert wf._validate_transition(data, "phase8_complete") is None, (
-        "30 Zeilen App-Code + 500 Testzeilen müssen erlaubt sein")
-
-    _isolate_tail(wf, monkeypatch, loc=None)
-    assert wf._validate_transition(data, "phase8_complete") is None, (
-        "Nicht messbare Grenze (_final_loc None) darf nicht blocken")
 
 
 # --- AC-5 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("target", ["phase3_spec", "phase4_approved", "phase5_tdd_red",
-                                    "phase6b_adversary", "phase7_validate"])
-def test_direkt_kennt_nur_phase6_und_phase8(tmp_path, monkeypatch, target):
-    """AC-5.
-    GIVEN Direkt-Workflow in phase6_implement
-    WHEN  Wechsel nach Spec, Freigabe, TDD-RED, Adversary oder Validierung
-    THEN  abgelehnt mit Hinweis auf `workflow.py upgrade`.
-    """
-    wf = _load_workflow(tmp_path, monkeypatch)
-    _isolate_tail(wf, monkeypatch, loc=(1, 0))
-    msg = wf._validate_transition(_direct_state(), target)
-    assert msg, f"Direkt-Weg: Wechsel nach {target} nicht abgelehnt"
-    assert "workflow.py upgrade" in msg, f"{target}: kein Hinweis auf upgrade: {msg!r}"
-    assert wf._validate_transition(_direct_state(), "phase_gibt_es_nicht").startswith(
-        "Unknown phase")
-
 
 # --- AC-6 ---------------------------------------------------------------------
-
-def test_upgrade_ohne_arbeitsverlust(tmp_path):
-    """AC-6 (Teil 1).
-    GIVEN Direkt-Workflow in phase6_implement, geänderte Datei im Arbeitsbaum
-    WHEN  `workflow.py upgrade`
-    THEN  feature-fast, upgraded_from direct, phase3_spec; base_commit, red_test_done,
-          Issue und Arbeitsbaum unverändert; Ausgabe UPGRADED=feature-fast, NEXT=/30-write-spec.
-    """
-    proj = _repo(tmp_path, branch=TICKET)
-    base = _git(["rev-parse", "HEAD"], proj)
-    _write_state(proj, _direct_state(base_commit=base))
-    (proj / "app.py").write_text("VALUE = 2\n# Direkt-Änderung\n")
-    porcelain_before = _git(["status", "--porcelain"], proj)
-    diff_before = _git(["diff"], proj)
-
-    r = _workflow_cli(proj, "upgrade", active=WF)
-
-    assert r.returncode == 0, f"upgrade fehlgeschlagen:\n{_out(r)}"
-    assert "UPGRADED=feature-fast" in r.stdout, r.stdout
-    assert "NEXT=/30-write-spec" in r.stdout, r.stdout
-    data = _state(proj)
-    assert data.get("workflow_type") == "feature-fast", data.get("workflow_type")
-    assert data.get("upgraded_from") == "direct", data.get("upgraded_from")
-    assert data.get("current_phase") == "phase3_spec", data.get("current_phase")
-    assert data.get("base_commit") == base
-    assert data.get("red_test_done") is True
-    assert str(data.get("issue_number")) == "781"
-    assert (proj / "app.py").read_text() == "VALUE = 2\n# Direkt-Änderung\n"
-    assert _git(["status", "--porcelain"], proj) == porcelain_before
-    assert _git(["diff"], proj) == diff_before
-    assert _git(["rev-parse", "HEAD"], proj) == base
-
-
-@pytest.mark.parametrize("wf_type", ["feature", "feature-fast"])
-def test_upgrade_nur_fuer_direkt(tmp_path, wf_type):
-    """AC-6 (Teil 2).
-    GIVEN Workflow vom Typ feature bzw. feature-fast
-    WHEN  `workflow.py upgrade`
-    THEN  Exit 1 mit Meldung zum Direkt-Weg, Zustand byte-gleich.
-    """
-    proj = _repo(tmp_path)
-    _write_state(proj, _direct_state(workflow_type=wf_type))
-    before = _state_path(proj).read_bytes()
-
-    r = _workflow_cli(proj, "upgrade", active=WF)
-
-    assert r.returncode == 1, _out(r)
-    assert "Unknown command" not in _out(r), f"Befehl upgrade fehlt:\n{_out(r)}"
-    assert re.search(r"direct|Direkt", _out(r)), (
-        f"Meldung erklärt nicht, dass upgrade nur für den Direkt-Weg gilt:\n{_out(r)}")
-    assert _state_path(proj).read_bytes() == before
 
 
 # --- AC-7 (heute schon grün: Regressionsschutz) --------------------------------
@@ -362,35 +192,6 @@ def test_set_field_direct_abgelehnt(tmp_path, wf_type):
 
 
 # --- AC-8 ---------------------------------------------------------------------
-
-def test_next_step_und_plan_fuer_direkt(tmp_path, monkeypatch):
-    """AC-8.
-    GIVEN Direkt-Workflow in phase6_implement
-    WHEN  next_step und Planansicht
-    THEN  next_step ist der Direkt-Schritt (nicht /50-implement), auch als Fußzeilen-Befehl;
-          Plan zeigt Implement und Fertig, nicht Spec/Freigabe/TDD-RED/Adversary/Validierung;
-          die Zeitschätzung wählt dieselben Schritte.
-    """
-    wf = _load_workflow(tmp_path, monkeypatch)
-    data = _direct_state()
-
-    step = wf.next_step(data)
-    assert step and step != "/50-implement", step
-    assert "phase8_complete" in step, step
-    assert wf.expected_footer_command(data) == step
-
-    lines = wf._plan_lines(data, False, None)
-    text = "\n".join(lines)
-    assert "Implement" in text, text
-    assert "Fertig" in text or "fertig" in text, text
-    for label in FORBIDDEN_PLAN:
-        assert not re.search(rf"\b{re.escape(label)}\b", text), (
-            f"Plan für direct zeigt {label!r}:\n{text}")
-    running = [l for l in lines if "läuft" in l]
-    assert running and "Implement" in running[0], text
-
-    phases, _ = wf._estimate_steps(data)
-    assert phases == ["phase6_implement", "phase8_complete"], phases
 
 
 # --- AC-9 ---------------------------------------------------------------------
@@ -529,27 +330,6 @@ def _direct_repo(tmp_path: Path) -> Path:
     return proj
 
 
-def test_f001_grenze_zaehlt_neue_nicht_vorgemerkte_dateien(tmp_path):
-    """F001.
-    GIVEN Direkt-Workflow in echtem Git, neue Datei big.py mit 100 Zeilen ohne `git add`
-    WHEN  `workflow.py phase phase8_complete`
-    THEN  Exit 1 mit Grenz-Meldung; eine neue Testdatei mit 100 Zeilen zählt nicht.
-    """
-    proj = _direct_repo(tmp_path)
-    (proj / "tests").mkdir()
-    (proj / "tests" / "test_big.py").write_text(_lines(100))
-    (proj / "small.py").write_text(_lines(5))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"Neue Testdatei darf nicht zählen:\n{_out(r)}"
-
-    proj = _direct_repo(tmp_path / "b")
-    (proj / "big.py").write_text(_lines(100))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 1, f"Neue, nicht vorgemerkte Datei nicht gezählt:\n{_out(r)}"
-    assert "workflow.py upgrade" in _out(r), _out(r)
-    assert _state(proj).get("current_phase") == "phase6_implement"
-
-
 def test_f001_upgrade_aus_phase8_abgelehnt(tmp_path):
     """F001 (Teil 2).
     GIVEN Direkt-Workflow in phase8_complete
@@ -562,22 +342,6 @@ def test_f001_upgrade_aus_phase8_abgelehnt(tmp_path):
     r = _workflow_cli(proj, "upgrade", active=WF)
     assert r.returncode == 1, _out(r)
     assert _state_path(proj).read_bytes() == before
-
-
-def test_f002_endstate_direkt_phase6_laeuft(tmp_path):
-    """F002.
-    GIVEN Direkt-Workflow in phase6_implement
-    WHEN  `workflow.py endstate`
-    THEN  ENDSTATE=waiting, kein ❗ und kein Befehl für den PO.
-    """
-    proj = _repo(tmp_path)
-    _write_state(proj, _direct_state())
-    r = _workflow_cli(proj, "endstate", active=WF)
-    assert r.returncode == 0, _out(r)
-    assert "ENDSTATE=waiting" in r.stdout, r.stdout
-    footer = next(l for l in r.stdout.splitlines() if l.startswith("FOOTER="))
-    assert "❗" not in footer and "workflow.py" not in footer, footer
-    assert "qa_gate" not in footer, footer
 
 
 def test_f002_herdr_report_direkt_phase6_laeuft(tmp_path, monkeypatch):
@@ -594,27 +358,6 @@ def test_f002_herdr_report_direkt_phase6_laeuft(tmp_path, monkeypatch):
     assert rep is not None
     assert rep["tokens"]["state"] == "läuft", rep
     assert rep["tokens"]["next"] != "approved", rep
-
-
-def test_f003_markdown_zaehlt_nicht_zur_grenze(tmp_path):
-    """F003.
-    GIVEN Direkt-Workflow; 50 Zeilen in CHANGELOG.md (neu, getrackt geändert per README.md)
-          und 10 Zeilen in app.py
-    WHEN  `workflow.py phase phase8_complete`
-    THEN  erlaubt; 31 Zeilen in app.py werden abgelehnt.
-    """
-    proj = _direct_repo(tmp_path)
-    (proj / "CHANGELOG.md").write_text(_lines(50, "- "))
-    (proj / "README.md").write_text("x\n" + _lines(50, "- "))
-    (proj / "app.py").write_text("VALUE = 1\n" + _lines(10))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"Markdown zählt zur Grenze:\n{_out(r)}"
-
-    proj = _direct_repo(tmp_path / "b")
-    (proj / "app.py").write_text("VALUE = 1\n" + _lines(31))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 1, f"31 Zeilen app.py nicht abgelehnt:\n{_out(r)}"
-    assert re.search(r"\b31\b", _out(r)), _out(r)
 
 
 def test_f004_token_report_weg_aus_worktree(tmp_path, monkeypatch, capsys):
@@ -660,66 +403,6 @@ def _repo_claude_not_ignored(tmp_path: Path) -> Path:
     return proj
 
 
-def test_f005_werkzeugdateien_unter_claude_zaehlen_nicht(tmp_path):
-    """F005 (a).
-    GIVEN Direkt-Workflow, `.claude/` nicht ignoriert (Workflow-Zustand ungetrackt)
-    WHEN  app.py +1 Zeile, `workflow.py phase phase8_complete`
-    THEN  Exit 0.
-    """
-    proj = _repo_claude_not_ignored(tmp_path)
-    r = _workflow_cli(proj, "start", WF, "--type", "direct", "--issue", "781")
-    assert r.returncode == 0, _out(r)
-    with (proj / "app.py").open("a") as fh:
-        fh.write("B = 2\n")
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f".claude/ zählt zur Grenze:\n{_out(r)}"
-
-
-def test_f005_test_run_output_in_docs_artifacts_zaehlt_nicht(tmp_path):
-    """F005 (a).
-    GIVEN Direkt-Workflow; docs/artifacts/x/test-run-output.txt mit 60 Zeilen (ungetrackt)
-    WHEN  app.py +1 Zeile, phase8_complete
-    THEN  Exit 0.
-    """
-    proj = _direct_repo(tmp_path)
-    art = proj / "docs" / "artifacts" / WF
-    art.mkdir(parents=True)
-    (art / "test-run-output.txt").write_text(_lines(60, "line"))
-    with (proj / "app.py").open("a") as fh:
-        fh.write("B = 2\n")
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"docs/artifacts/ zählt zur Grenze:\n{_out(r)}"
-
-
-def test_f005_altbestand_vor_start_zaehlt_nicht(tmp_path):
-    """F005 (b).
-    GIVEN ungetrackte old_scratch.py mit 40 Zeilen VOR `start --type direct`
-    WHEN  app.py +1 Zeile, phase8_complete
-    THEN  Exit 0; Liste beim Start im Zustand vermerkt.
-    """
-    proj = _repo(tmp_path, branch=TICKET)
-    (proj / "old_scratch.py").write_text(_lines(40))
-    r = _workflow_cli(proj, "start", WF, "--type", "direct")
-    assert r.returncode == 0, _out(r)
-    assert "old_scratch.py" in _state(proj).get("direct_untracked_at_start", []), _state(proj)
-    with (proj / "app.py").open("a") as fh:
-        fh.write("B = 2\n")
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"Altbestand zählt zur Grenze:\n{_out(r)}"
-
-
-def test_f006_markdown_endung_gross_zaehlt_nicht(tmp_path):
-    """F006.
-    GIVEN Direkt-Workflow; NOTES.MD mit 100 Zeilen (ungetrackt)
-    WHEN  phase8_complete
-    THEN  Exit 0.
-    """
-    proj = _direct_repo(tmp_path)
-    (proj / "NOTES.MD").write_text(_lines(100, "- "))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"NOTES.MD zählt zur Grenze:\n{_out(r)}"
-
-
 # --- Nachprüfung: F007 ------------------------------------------------------------
 
 def _altbestand_repo(tmp_path: Path) -> Path:
@@ -731,42 +414,3 @@ def _altbestand_repo(tmp_path: Path) -> Path:
     return proj
 
 
-def test_f007_zuwachs_ungetrackter_altbestand_zaehlt(tmp_path):
-    """F007.
-    GIVEN old.py (5 Zeilen) beim Start ungetrackt
-    WHEN  old.py um 200 Zeilen verlängert, phase8_complete
-    THEN  Exit 1 (Zuwachs zählt zur Grenze).
-    """
-    proj = _altbestand_repo(tmp_path)
-    with (proj / "old.py").open("a") as fh:
-        fh.write(_lines(200, "y"))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 1, f"Zuwachs am Altbestand zählt nicht:\n{_out(r)}"
-
-
-def test_f007_zuwachs_altbestand_nach_commit_zaehlt(tmp_path):
-    """F007.
-    GIVEN old.py (5 Zeilen) beim Start ungetrackt
-    WHEN  old.py um 200 Zeilen verlängert, `git add old.py && git commit`, phase8_complete
-    THEN  Exit 1.
-    """
-    proj = _altbestand_repo(tmp_path)
-    with (proj / "old.py").open("a") as fh:
-        fh.write(_lines(200, "y"))
-    _git(["add", "old.py"], proj)
-    _git(["commit", "-q", "-m", "old"], proj)
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 1, f"Zuwachs am committeten Altbestand zählt nicht:\n{_out(r)}"
-
-
-def test_f007_kleiner_zuwachs_altbestand_bleibt_unter_grenze(tmp_path):
-    """F007.
-    GIVEN old.py (5 Zeilen) beim Start ungetrackt
-    WHEN  old.py um 5 Zeilen verlängert, phase8_complete
-    THEN  Exit 0 (nur der Zuwachs zählt, nicht der Bestand).
-    """
-    proj = _altbestand_repo(tmp_path)
-    with (proj / "old.py").open("a") as fh:
-        fh.write(_lines(5, "y"))
-    r = _workflow_cli(proj, "phase", "phase8_complete", active=WF)
-    assert r.returncode == 0, f"Altbestand zählt ganz:\n{_out(r)}"

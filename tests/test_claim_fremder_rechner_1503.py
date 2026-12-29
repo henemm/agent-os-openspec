@@ -403,70 +403,10 @@ def test_register_uebernimmt_toten_inhaber_wie_bisher(world, net):
 # Test Plan 4: workflow.py start --uebernehmen
 # --------------------------------------------------------------------------
 
-def test_start_uebernehmen_gegen_lebenden_entfernten_inhaber(world, net):
-    """AC-3: Exit 1, Meldung nennt t162, kein Workflow-File, kein erneutes Angebot."""
-    proj = _project(world)
-    foreign = _seed_foreign(world)
-    net.set(local=[_term(OWN_TERM)], remote={"fern": {"terminals": [_term(FOREIGN_TERM)]}})
-
-    res = _run_wf(world, net, proj, "start", OWN_SESSION, "--uebernehmen")
-    out = _out(res)
-    assert res.returncode == 1, f"Exit 1 erwartet:\n{out}"
-    assert not _wf_file(proj, OWN_SESSION).exists(), "kein Workflow bei lebendem Inhaber"
-    assert FOREIGN_TERM in out, f"Meldung nennt die laufende Sitzung nicht:\n{out}"
-    assert not _OFFER_RE.search(out), f"--uebernehmen darf nicht erneut angeboten werden:\n{out}"
-    assert _status(_comment(world, foreign["id"])["body"]) == "aktiv"
-    assert _taken_edits(world, foreign["id"]) == []
-    own = world.claim_of(OWN_SESSION, "1490")
-    assert own is not None and _status(own["body"]) == "zurückgezogen"
-
-
-def test_start_uebernehmen_bei_unerreichbarem_rechner_nennt_ihn(world, net):
-    """AC-3: `unklar` -> Abbruch, Meldung nennt den nicht erreichbaren Rechner."""
-    proj = _project(world)
-    foreign = _seed_foreign(world)
-    net.set(local=[_term(OWN_TERM)], remote={"fern": {"down": True}})
-
-    res = _run_wf(world, net, proj, "start", OWN_SESSION, "--uebernehmen")
-    out = _out(res)
-    assert res.returncode == 1, out
-    assert not _wf_file(proj, OWN_SESSION).exists()
-    assert "fern" in out, f"Meldung nennt den unerreichbaren Rechner nicht:\n{out}"
-    assert not _OFFER_RE.search(out), out
-    assert _status(_comment(world, foreign["id"])["body"]) == "aktiv"
-
 
 # --------------------------------------------------------------------------
 # Test Plan 7: ungeprueft (Cloud-Eintrag), 12-Stunden-Grenze
 # --------------------------------------------------------------------------
-
-def test_start_uebernehmen_ungeprueft_aelter_12h_uebernimmt(world, net):
-    """Klarstellung: Cloud-Eintrag, 13 h nicht aktualisiert -> Uebernahme."""
-    proj = _project(world)
-    foreign = _seed_foreign(world, reach=CLOUD_REACH, place="Cloud", minutes_ago=13 * 60)
-    net.set(local=[_term(OWN_TERM)], remote={"fern": {"terminals": []}})
-
-    res = _run_wf(world, net, proj, "start", OWN_SESSION, "--uebernehmen")
-    assert res.returncode == 0, _out(res)
-    assert _wf_file(proj, OWN_SESSION).exists()
-    assert _status(_comment(world, foreign["id"])["body"]) == "übernommen"
-
-
-def test_start_uebernehmen_ungeprueft_juenger_12h_lehnt_ab_und_nennt_alter(world, net):
-    """Klarstellung: Cloud-Eintrag, vor 1 h aktualisiert -> `conflict`, Meldung nennt
-    das Alter, kein erneutes Angebot von --uebernehmen."""
-    proj = _project(world)
-    foreign = _seed_foreign(world, reach=CLOUD_REACH, place="Cloud", minutes_ago=65)
-    net.set(local=[_term(OWN_TERM)], remote={"fern": {"terminals": []}})
-
-    res = _run_wf(world, net, proj, "start", OWN_SESSION, "--uebernehmen")
-    out = _out(res)
-    assert res.returncode == 1, out
-    assert not _wf_file(proj, OWN_SESSION).exists()
-    assert "vor 1 Stunde aktualisiert" in out, f"Alter des Eintrags fehlt:\n{out}"
-    assert not _OFFER_RE.search(out), out
-    assert _status(_comment(world, foreign["id"])["body"]) == "aktiv"
-    assert _taken_edits(world, foreign["id"]) == []
 
 
 # --------------------------------------------------------------------------

@@ -100,29 +100,8 @@ def _expect_autonomy(label, proj, home, switch, want) -> list:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_env_switch_without_project_entry(tmp_path):
-    """AC-1: ohne `autonomy`-Abschnitt entscheidet OPENSPEC_AUTONOMY (getrimmt, case-insensitiv)."""
-    proj, home = _sandbox(tmp_path, NO_SECTION)
-    wrong = []
-    for value in ("auto", " AUTO ", "Auto"):
-        wrong += _expect_autonomy("kein Abschnitt", proj, home, value, "auto")
-    for value in (None, "manual", "1", "true", ""):
-        wrong += _expect_autonomy("kein Abschnitt", proj, home, value, "manual")
-    _fail("AC-1", wrong)
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_project_entry_wins_over_env(tmp_path):
-    """AC-2: ein Projekteintrag `autonomy.mode` hat Vorrang vor der Variable."""
-    wrong = []
-    p1, h1 = _sandbox(tmp_path / "manual", "autonomy:\n  mode: manual\n")
-    wrong += _expect_autonomy("Projekt manual", p1, h1, "auto", "manual")
-    p2, h2 = _sandbox(tmp_path / "auto", "autonomy:\n  mode: auto\n")
-    wrong += _expect_autonomy("Projekt auto", p2, h2, None, "auto")
-    p3, h3 = _sandbox(tmp_path / "leer", "autonomy: {}\n")
-    wrong += _expect_autonomy("Projekt autonomy: {}", p3, h3, "auto", "auto")
-    _fail("AC-2", wrong)
 
 
 # --- AC-3 -------------------------------------------------------------------

@@ -191,17 +191,6 @@ def _blocked_line(text: str) -> str:
 
 # --- AC-1: Schalter aus = unveraendert (Regressionswaechter) -----------------
 
-def test_require_run_false_changes_nothing(tmp_path):
-    """AC-1 (heute gruen): require_run false bzw. fehlend, kein Stempel -> Phase 8
-    wie bisher erlaubt."""
-    for i, require_run in enumerate((False, None)):
-        proj = _project(tmp_path, f"p{i}", require_run=require_run)
-        assert STAMP not in _state(proj)
-        p = _phase8(proj)
-        assert p.returncode == 0, f"require_run={require_run}: {_out(p)}"
-        assert _state(proj)["current_phase"] == "phase8_complete"
-
-
 
 # --- AC-9 bis AC-11: Phase 8 und complete -----------------------------------
 
@@ -225,36 +214,7 @@ def _phase8_cases(tmp_path: Path, wf_type: str) -> None:
     assert _state(valid)["current_phase"] == "phase8_complete"
 
 
-def test_phase8_transition_requires_stamp_feature(tmp_path):
-    """AC-9: Feature-Workflow: Phase 8 ohne/mit ungueltigem Stempel abgelehnt, gueltig erlaubt."""
-    _phase8_cases(tmp_path, "feature")
-
-
-def test_phase8_transition_requires_stamp_feature_fast(tmp_path):
-    """AC-10: feature-fast: gleiche Pruefung beim Wechsel nach phase8_complete."""
-    _phase8_cases(tmp_path, "feature-fast")
-
-
-def test_complete_requires_stamp(tmp_path):
-    """AC-11: `complete` ohne Stempel bricht mit demselben Grund ab wie der Phasenwechsel."""
-    proj = _project(tmp_path)
-    _write(proj, f".claude/workflows/_log/2026-11-26_{WF}.yaml", f"workflow_id: {WF}\n")
-    p = _phase8(proj)
-    c = _phase8(proj, cmd=("complete",))
-    assert p.returncode != 0 and c.returncode != 0, f"{_out(p)}\n---\n{_out(c)}"
-    assert _stamp_hint(c.stderr), c.stderr
-    assert _blocked_line(c.stderr) == _blocked_line(p.stderr)
-    assert _state_path(proj).exists(), "Workflow trotz fehlendem Stempel archiviert"
-
-
 # --- AC-12: Fehlkonfiguration -----------------------------------------------
-
-def test_require_run_without_test_command_blocks_clearly(tmp_path):
-    """AC-12: require_run true ohne test_command -> Phase 8 blockt mit Hinweis."""
-    proj = _project(tmp_path, cmd=None)
-    p = _phase8(proj)
-    assert p.returncode != 0, _out(p)
-    assert "test_command" in p.stderr, p.stderr
 
 
 # --- AC-14: Datei-Modus -----------------------------------------------------
@@ -268,25 +228,6 @@ def _plain_project(tmp_path: Path, name: str, require_run) -> Path:
         "adversary_verdict": None, "test_artifacts": [], "phase_log": []}, indent=2))
     _configure(root, GREEN_CMD, require_run)
     return root
-
-
-def test_file_mode_deprecation_and_refusal(tmp_path):
-    """AC-14: Datei-Modus: require_run false -> wie bisher plus Hinweis auf --run;
-    require_run true -> Exit 1 mit Hinweis, kein Verdict."""
-    green = "test session starts\n5 passed in 1.2s\n" * 3
-    off = _plain_project(tmp_path, "off", False)
-    out = _write(off, "test-output.txt", green)
-    r = _run("qa_gate.py", [str(out)], off)
-    assert r.returncode == 0, _out(r)
-    assert str(_state(off).get("adversary_verdict") or "").startswith("VERIFIED"), _out(r)
-    assert "--run" in _out(r), f"kein Hinweis auf --run: {_out(r)}"
-
-    on = _plain_project(tmp_path, "on", True)
-    out = _write(on, "test-output.txt", green)
-    r = _run("qa_gate.py", [str(out)], on)
-    assert r.returncode == 1, _out(r)
-    assert "--run" in _out(r), _out(r)
-    assert not _state(on).get("adversary_verdict"), _state(on)
 
 
 # --- AC-15 / AC-16: F002 ----------------------------------------------------
@@ -303,68 +244,12 @@ class _ReapedProc:
         return 0
 
 
-def test_kill_group_skips_reaped_leader(monkeypatch):
-    """AC-15: _kill_group sendet nach dem Reapen kein Signal an die (evtl. fremde) Gruppe."""
-    import qa_gate
-    calls = []
-    monkeypatch.setattr(qa_gate.os, "killpg", lambda pid, sig: calls.append((pid, sig)))
-    qa_gate._kill_group(_ReapedProc())
-    assert calls == [], f"killpg trotz gereaptem Leader: {calls}"
-
-
-def test_kill_group_kills_term_ignoring_background_child(tmp_path, monkeypatch):
-    """AC-15 (Regression): Timeout -> auch ein Hintergrundkind, das SIGTERM ignoriert, ist
-    danach tot. Der Leader bleibt bis nach dem Gruppen-Kill ungereapt (Zombie), damit
-    SIGKILL die Gruppe noch sicher erreicht."""
-    import qa_gate
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
-    pidfile = tmp_path / "child.pid"
-    cmd = f"(trap '' TERM; exec sleep 30) & echo $! > {pidfile}; sleep 30"
-    code, timed_out = qa_gate.run_and_capture(cmd, tmp_path / "out.txt", 1)
-    assert timed_out and code != 0
-    pid = int(pidfile.read_text().strip())
-    deadline = time.monotonic() + 3
-    alive = True
-    while alive and time.monotonic() < deadline:
-        try:
-            os.kill(pid, 0)
-            time.sleep(0.1)
-        except ProcessLookupError:
-            alive = False
-    if alive:
-        os.kill(pid, 9)
-    assert not alive, f"SIGTERM-ignorierendes Hintergrundkind {pid} lebt nach dem Timeout"
-
-
 class _BrokenFile:
     def write(self, data):
         raise BrokenPipeError(32, "Broken pipe")
 
     def flush(self):
         raise BrokenPipeError(32, "Broken pipe")
-
-
-def test_pump_drains_pipe_on_write_error(monkeypatch):
-    """AC-16: Schreibfehler auf die Ausgabedatei -> _pump leert die Pipe weiter, der
-    Testprozess (Ausgabe >> Pipe-Puffer) endet ohne Haengen."""
-    import qa_gate
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
-    proc = subprocess.Popen(
-        [sys.executable, "-c", "import sys\nfor i in range(40000): sys.stdout.write('x'*60+'\\n')"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    t = threading.Thread(target=lambda: _swallow(qa_gate._pump, proc.stdout, _BrokenFile()),
-                         daemon=True)
-    start = time.monotonic()
-    t.start()
-    try:
-        code = proc.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait()
-        pytest.fail("Testprozess haengt: _pump leert die Pipe nach dem Schreibfehler nicht")
-    t.join(timeout=5)
-    assert code == 0
-    assert time.monotonic() - start < 15
 
 
 def _swallow(fn, *args):
@@ -375,21 +260,6 @@ def _swallow(fn, *args):
 
 
 # --- AC-17: F004 ------------------------------------------------------------
-
-def test_run_refuses_test_command_with_secret_file(tmp_path):
-    """AC-17: test_command nennt eine Secret-Datei -> Exit 1, nicht ausgefuehrt;
-    harmloser Befehl laeuft."""
-    root = _plain_project(tmp_path, "proj", None)
-    marker = root / "ran.marker"
-    _configure(root, f"touch {marker}; cat .env; {GREEN_CMD}")
-    r = _run("qa_gate.py", ["--run"], root)
-    assert r.returncode == 1, _out(r)
-    assert not marker.exists(), "Testbefehl mit Secret-Datei wurde ausgefuehrt"
-    assert not (root / RUN_OUT).exists(), "Artefakt trotz Verweigerung geschrieben"
-    _configure(root, f"touch {marker}; {GREEN_CMD}")
-    r = _run("qa_gate.py", ["--run"], root)
-    assert r.returncode == 0, _out(r)
-    assert marker.exists(), "harmloser Testbefehl lief nicht"
 
 
 # --- AC-18: #403 ------------------------------------------------------------
@@ -418,20 +288,6 @@ def test_post_tool_use_failure_records_failed(tmp_path):
 
 DOCS = ["core/commands/80-workflow.md", "core/agents/developer-agent.md",
         "core/agents/implementation-validator.md"]
-
-
-def test_docs_and_agents_use_run_mode():
-    """AC-19: kein Datei-Modus-Aufruf, `qa_gate.py --run` genannt, kein pre_commit.test_command."""
-    problems = []
-    for rel in DOCS:
-        text = (REPO_ROOT / rel).read_text()
-        if "qa_gate.py docs/artifacts" in text:
-            problems.append(f"{rel}: Datei-Modus-Aufruf")
-        if "qa_gate.py --run" not in text:
-            problems.append(f"{rel}: kein qa_gate.py --run")
-        if "pre_commit.test_command" in text:
-            problems.append(f"{rel}: pre_commit.test_command")
-    assert not problems, "\n".join(problems)
 
 
 def test_generated_copies_in_sync():

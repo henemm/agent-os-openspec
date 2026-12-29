@@ -111,32 +111,8 @@ DEFAULT = ["INTAKE_RULE=risk", "VALIDATE_AGENTS=slim"]
 
 # --- AC-5 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("config_text", [None, "project:\n  name: x\n"],
-                         ids=["ohne-config-datei", "ohne-abschnitte"])
-def test_process_mode_standard_ohne_config(tmp_path, config_text):
-    """AC-5: ohne Einstellung genau `INTAKE_RULE=risk` und `VALIDATE_AGENTS=slim`, Exit 0."""
-    proj = _project(tmp_path, config_text)
-    res = _process_mode(proj)
-    assert res.returncode == 0, res.stderr
-    assert _lines(res) == DEFAULT, res.stdout + res.stderr
-
 
 # --- AC-6 ---------------------------------------------------------------------
-
-@pytest.mark.parametrize("config_text,expected", [
-    ("intake:\n  track_rule: score\nvalidate:\n  agents: full\n",
-     ["INTAKE_RULE=score", "VALIDATE_AGENTS=full"]),
-    ("intake:\n  track_rule: score\n",
-     ["INTAKE_RULE=score", "VALIDATE_AGENTS=slim"]),
-    ("validate:\n  agents: full\n",
-     ["INTAKE_RULE=risk", "VALIDATE_AGENTS=full"]),
-], ids=["beide", "nur-intake", "nur-validate"])
-def test_process_mode_score_und_full(tmp_path, config_text, expected):
-    """AC-6: `score`/`full` schalten um, jeder Schlüssel einzeln."""
-    proj = _project(tmp_path, config_text)
-    res = _process_mode(proj)
-    assert res.returncode == 0, res.stderr
-    assert _lines(res) == expected, res.stdout + res.stderr
 
 
 # --- AC-7 ---------------------------------------------------------------------
@@ -154,63 +130,6 @@ def _load_workflow(tmp_path, monkeypatch):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
-
-
-def test_process_mode_kaputte_werte_ergeben_standard(tmp_path, monkeypatch, capsys):
-    """AC-7: kaputte Werte, Nicht-dict-Abschnitte, unlesbare Config, Fehler in
-    trusted_config() → risk/slim, Exit 0, kein Wurf."""
-    failures = []
-
-    # 1) CLI: kaputte Werte je Schlüssel
-    configs = []
-    for bad, badf in zip(BAD_VALUES, BAD_FULL):
-        configs.append(f"intake:\n  track_rule: {bad}\nvalidate:\n  agents: {badf}\n")
-    # 2) Abschnitte, die kein dict sind
-    configs += ["intake: score\nvalidate: full\n",
-                "intake: [score]\nvalidate: [full]\n",
-                "intake: 5\nvalidate: true\n"]
-    # 3) unlesbare Config
-    configs += ["intake: {track_rule: score\n  :: kaputt ][\n"]
-    for i, cfg in enumerate(configs):
-        proj = _project(tmp_path / f"c{i}", cfg)
-        res = _process_mode(proj)
-        if res.returncode != 0 or _lines(res) != DEFAULT:
-            failures.append((cfg, res.returncode, res.stdout.strip(), res.stderr.strip()[-200:]))
-
-    # 4) In-Process: trusted_config() liefert None bzw. wirft
-    wf = _load_workflow(tmp_path, monkeypatch)
-    for fn_name in ("intake_track_rule", "validate_agents_mode", "cmd_process_mode"):
-        assert hasattr(wf, fn_name), f"workflow.{fn_name} fehlt"
-
-    def boom():
-        raise RuntimeError("config kaputt")
-
-    for name, repl in (("None", lambda: None), ("wirft", boom),
-                       ("liste", lambda: ["intake"])):
-        monkeypatch.setattr(wf, "trusted_config", repl)
-        try:
-            got = (wf.intake_track_rule(), wf.validate_agents_mode())
-        except Exception as exc:  # noqa: BLE001
-            failures.append((name, "wirft", repr(exc)))
-            continue
-        if got != ("risk", "slim"):
-            failures.append((name, got))
-        capsys.readouterr()
-        try:
-            wf.cmd_process_mode([])
-        except BaseException as exc:  # noqa: BLE001 — auch SystemExit ist ein Fehler
-            failures.append((name, "cmd wirft", repr(exc)))
-            continue
-        out = [l for l in capsys.readouterr().out.splitlines() if l.strip()]
-        if out != DEFAULT:
-            failures.append((name, "cmd", out))
-
-    # Gegenprobe: der exakte String wirkt (kein Dauer-Standard)
-    monkeypatch.setattr(wf, "trusted_config",
-                        lambda: {"intake": {"track_rule": "score"},
-                                 "validate": {"agents": "full"}})
-    assert (wf.intake_track_rule(), wf.validate_agents_mode()) == ("score", "full")
-    assert not failures, failures
 
 
 # --- AC-8 ---------------------------------------------------------------------

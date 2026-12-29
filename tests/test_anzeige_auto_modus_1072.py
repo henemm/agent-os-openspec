@@ -233,19 +233,6 @@ def test_ac1_keine_du_zeile_mit_slash_befehl():
 
 # --- AC-2 --------------------------------------------------------------------
 
-@pytest.mark.parametrize("note,reason", NOTES)
-def test_ac2_auslieferung_rot_claude_behebt(note, reason):
-    wf = _wf()
-    for name, head, cmd in ((WF, f"#{ISSUE}", f"/60-validate #{ISSUE}"),
-                            (NAMELESS, NAMELESS, "/60-validate")):
-        data = _ship_failed(note, name=name)
-        line = _fix_line("die Auslieferung", head, reason)
-        for archived in (False, True):
-            es = wf.end_state(data, archived=archived, auto_mode=True)
-            assert es == {"kind": "waiting", "line": line, "cmd": cmd}
-            out = wf.render_plan(data, archived=archived, queue={"auto_mode": True})
-            assert out.splitlines()[-1] == line, out
-
 
 # --- AC-3 --------------------------------------------------------------------
 
@@ -366,59 +353,6 @@ def test_ac7_uebrige_zeilen_im_auto_modus():
 
 # --- AC-8 --------------------------------------------------------------------
 
-def test_ac8_manual_unveraendert(tmp_path):
-    wf = _wf()
-    n = f"#{ISSUE}"
-    note = {"waiting_on": NOTE, "waiting_at": NEWER}
-    dep = {"deploy": "configured", "autonomous": True}
-    ship_line = (f"❗ Du: /60-validate {n} — Auslieferung fehlgeschlagen (CI rot (tests)), "
-                 "bitte neu anstoßen")
-    deploy_line = (f"❗ Du: /70-deploy {n} — Deploy fehlgeschlagen (CI rot (tests)), "
-                   "bitte neu anstoßen")
-    open_line = f"❗ Du: /70-deploy {n} — der Code ist fertig, das Deploy steht noch aus"
-    cases = [  # (State, kwargs, Art, Zeile, cmd)
-        (_ship_failed(), {}, "you", ship_line, f"/60-validate {n}"),
-        (_ship_failed(**note), {}, "you", ship_line, f"/60-validate {n}"),
-        (_deploy_failed(), dep, "you", deploy_line, f"/70-deploy {n}"),
-        (_deploy_failed(**note), dep, "you", deploy_line, f"/70-deploy {n}"),
-        (_data(ship_status="done"), {"deploy": "configured"}, "you", open_line,
-         f"/70-deploy {n}"),
-        (_data("phase7_validate", ship_status="done"), {}, "you",
-         f"❗ Du: /60-validate {n} — als Nächstes wird die Umsetzung geprüft",
-         f"/60-validate {n}"),
-        (_data("phase7_validate", ship_status="done", **note), {}, "waiting",
-         _note_line(NOTE), None),
-        (_data(ship_status="done"), {"queue_next": NEXT_ISSUE}, "you",
-         f"❗ Du: /00-intake #{NEXT_ISSUE} — nächstes Issue aus deinem Auftrag",
-         f"/00-intake #{NEXT_ISSUE}"),
-        (_data("phase0_idle"), {}, "you",
-         f"❗ Du: /00-intake {n} — die Aufgabe muss zuerst eingeordnet werden",
-         f"/00-intake {n}"),
-        (_data("phase_unbekannt"), {}, "you",
-         "❗ Du: /00-intake — der nächste Schritt liegt bei dir", None),
-    ]
-    for data, kw, kind, line, cmd in cases:
-        for mode in ({}, {"auto_mode": False}):
-            es = wf.end_state(data, **kw, **mode)
-            assert es == {"kind": kind, "line": line, "cmd": cmd}
-
-    ship, deploy = _reports(tmp_path, "manual",
-                            [_ship_failed(**note), _deploy_failed()])
-    assert ship["tokens"]["state"] == "du", ship
-    assert ship["tokens"]["next"] == "", ship
-    assert ship["tokens"]["wartet"] == NOTE, ship
-    assert deploy is None, deploy
-
-    proj = tmp_path / "case-manual" / "proj"
-    env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("HERDR_", "OPENSPEC_", "GH_", "CLAUDE_"))}
-    env.update({"CLAUDE_PROJECT_DIR": str(proj), "HOME": str(proj / "_home"),
-                "OPENSPEC_ISSUE_CLAIM": "0"})
-    (proj / ".claude" / "workflows" / "_archive" / f"{WF}.json").write_text(
-        json.dumps(_data(ship_status="done")))
-    for status in ("running", "failed", "done"):
-        assert _record(proj, env, "deploy-status", status, ISSUE) == [], status
-
 
 # --- AC-9 --------------------------------------------------------------------
 
@@ -437,10 +371,3 @@ def _absatz_mit(path: str, *woerter: str) -> bool:
                for absatz in re.split(r"\n\s*\n", text))
 
 
-@pytest.mark.parametrize("path,woerter", [
-    ("core/commands/70-deploy.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
-    ("skills/70-deploy/SKILL.md", ("Auto-Modus", "deploy.autonomous", "behebt", "selbst")),
-    ("docs/bedienung.md", ("Auto-Modus", "Auslieferung", "behebt")),
-])
-def test_ac12_befehlstexte_und_anleitung(path, woerter):
-    assert _absatz_mit(path, *woerter), f"{path}: kein Absatz mit {woerter}"

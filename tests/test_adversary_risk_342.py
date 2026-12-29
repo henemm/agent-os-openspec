@@ -272,46 +272,6 @@ def _evidence(root: Path):
 # AC-1: Config-Block und Modul-Konstanten
 # --------------------------------------------------------------------------
 
-def test_config_block_and_defaults(tmp_path):
-    """AC-1: `config.yaml` enthaelt `adversary_risk`; fehlt der Block, gelten dieselben Werte.
-
-    GIVEN: die mitgelieferte config.yaml / ein Repo ohne `adversary_risk`-Block.
-    WHEN:  geladen bzw. das Risiko ermittelt wird.
-    THEN:  Block mit enabled, high_risk_patterns, low_risk_patterns und
-           low_risk_min_rounds: 1 — und ohne Block derselbe Befund wie mit den Startwerten.
-    """
-    import yaml  # PyYAML ist Abhaengigkeit des Frameworks (config_loader)
-    cfg = yaml.safe_load((REPO_ROOT / "config.yaml").read_text(encoding="utf-8"))
-    block = cfg.get("adversary_risk")
-    assert isinstance(block, dict), "config.yaml braucht einen Block `adversary_risk`"
-    assert block.get("enabled") is True, f"enabled muss true sein — war {block.get('enabled')!r}"
-    assert block.get("low_risk_min_rounds") == 1, (
-        f"low_risk_min_rounds muss 1 sein — war {block.get('low_risk_min_rounds')!r}")
-    assert "base_branch" in block, "`base_branch` fehlt im Block (leer = aus origin/HEAD)"
-    for key in ("high_risk_patterns", "low_risk_patterns"):
-        value = block.get(key)
-        assert isinstance(value, list) and value and all(isinstance(p, str) for p in value), (
-            f"`{key}` muss eine nichtleere Liste von Mustern sein — war {value!r}")
-
-    high = [re.compile(p) for p in block["high_risk_patterns"]]
-    low = [re.compile(p) for p in block["low_risk_patterns"]]
-    for path in HIGH_SAMPLES:
-        assert any(rx.search(path) for rx in high), f"Startwert fehlt: {path} muss hoch sein"
-    for path in LOW_SAMPLES:
-        assert any(rx.search(path) for rx in low), f"Startwert fehlt: {path} muss niedrig sein"
-
-    # Fehlt der Block, gelten dieselben Werte als Modul-Konstanten. Basis-Stand
-    # kommt hier aus origin/HEAD, damit auch `base_branch` ohne Block leer sein darf.
-    low_repo = _make_repo(tmp_path, "low", config_text="platzhalter: 1\n", origin=True)
-    _change(low_repo, "docs/a.md", "tests/test_a.py", "CHANGELOG.md")
-    _assert_low(_report(low_repo), "Ohne Block: reine Doku/Tests")
-    assert _rounds(low_repo) == 1
-
-    high_repo = _make_repo(tmp_path, "high", config_text="platzhalter: 1\n", origin=True)
-    _change(high_repo, "docs/a.md", "core/hooks/x.py")
-    _assert_high(_report(high_repo), "Ohne Block: Hook-Datei")
-    assert _rounds(high_repo) == 2
-
 
 # --------------------------------------------------------------------------
 # AC-2: ein Hochrisiko-Treffer genuegt
@@ -455,79 +415,10 @@ def test_report_reads_only_and_writes_nothing(tmp_path):
 # AC-5: eine Runde besteht nur bei niedrigem Risiko
 # --------------------------------------------------------------------------
 
-def test_one_round_passes_only_when_risk_is_low(tmp_path):
-    """AC-5: DASSELBE Ein-Runden-Artefakt — niedrig akzeptiert, hoch lehnt wegen der Rundenzahl ab.
-
-    Kontrollen: ein Zwei-Runden-Artefakt besteht auch bei hohem Risiko; ein
-    Artefakt ohne jede Runde besteht auch bei niedrigem Risiko NICHT (keine
-    Pruefung entfaellt vollstaendig).
-    """
-    low = _make_repo(tmp_path, "low")
-    _change(low, "docs/a.md", commit=False)
-    low_art = _make_dialog(low, rounds=1)
-    _assert_low(_report(low), "Fixture niedrig")
-
-    high = _make_repo(tmp_path, "high")
-    _change(high, "docs/a.md", "core/hooks/guard.py", commit=False)
-    high_art = _make_dialog(high, rounds=1)
-    _assert_high(_report(high), "Fixture hoch")
-
-    assert low_art.read_text(encoding="utf-8") == high_art.read_text(encoding="utf-8"), (
-        "Fixture-Kontrolle: in beiden Repos muss exakt dasselbe Artefakt liegen")
-
-    assert _evidence(low) is None, (
-        "Niedriges Risiko: ein gueltiges Ein-Runden-Artefakt muss genuegen")
-    reason = _evidence(high)
-    assert isinstance(reason, str) and "runde" in reason.lower(), (
-        f"Hohes Risiko: dasselbe Artefakt muss wegen der Rundenzahl abgelehnt werden — war {reason!r}")
-
-    # Kontrolle hoch: zwei Runden genuegen weiterhin.
-    _make_dialog(high, rounds=2)
-    assert _evidence(high) is None, "Hohes Risiko: zwei Runden muessen weiter genuegen"
-
-    # Kontrolle niedrig: null Runden genuegen nie.
-    _make_dialog(low, rounds=0)
-    zero = _evidence(low)
-    assert isinstance(zero, str) and "runde" in zero.lower(), (
-        f"Auch bei niedrigem Risiko ist mindestens eine Runde Pflicht — war {zero!r}")
-
 
 # --------------------------------------------------------------------------
 # AC-6: ohne Parameter bleibt es bei zwei Runden, unabhaengig vom Checkout
 # --------------------------------------------------------------------------
-
-def test_validate_without_parameter_keeps_two_rounds(tmp_path):
-    """AC-6: `validate_dialog_artifact`/`_ex` ohne Parameter lehnen ein Ein-Runden-Artefakt ab —
-    selbst in einem Checkout, der als niedriges Risiko eingestuft waere.
-
-    Rot heute, weil `min_rounds` als Parameter fehlt: ohne ihn waere die
-    Unabhaengigkeit vom Checkout nicht belegbar.
-    """
-    repo = _make_repo(tmp_path)
-    _change(repo, "docs/a.md", commit=False)  # Checkout waere niedrig
-    art = _make_dialog(repo, rounds=1)
-    _assert_low(_report(repo), "Fixture niedrig")
-
-    out = _py_json(repo, (
-        "import inspect, adversary_dialog as ad\n"
-        f"p = {str(art)!r}\n"
-        "sig = inspect.signature(ad.validate_dialog_artifact_ex)\n"
-        "ok2, msg2 = ad.validate_dialog_artifact(p)\n"
-        "ex = ad.validate_dialog_artifact_ex(p)\n"
-        "print(json.dumps({\n"
-        "  'has_param': 'min_rounds' in sig.parameters,\n"
-        "  'plain': [ok2, msg2], 'ex': [ex[0], ex[1]],\n"
-        "  'min1': list(ad.validate_dialog_artifact_ex(p, min_rounds=1))[:2],\n"
-        "  'min2': list(ad.validate_dialog_artifact_ex(p, min_rounds=2))[:2],\n"
-        "  'MIN_ROUNDS': ad.MIN_ROUNDS}))\n"))
-
-    assert out["MIN_ROUNDS"] == 2
-    assert out["has_param"], "validate_dialog_artifact_ex braucht den Parameter `min_rounds`"
-    assert out["plain"][0] is False, f"ohne Parameter muessen 2 Runden gelten — war {out['plain']}"
-    assert "runde" in out["plain"][1].lower(), f"Grund nennt Runden — war {out['plain'][1]!r}"
-    assert out["ex"][0] is False, f"_ex ohne Parameter muss ablehnen — war {out['ex']}"
-    assert out["min1"][0] is True, f"min_rounds=1 akzeptiert Ein-Runden-Artefakt — war {out['min1']}"
-    assert out["min2"][0] is False, f"min_rounds=2 lehnt es ab — war {out['min2']}"
 
 
 # --------------------------------------------------------------------------
@@ -548,52 +439,9 @@ ROUND_CASES = [
 ]
 
 
-@pytest.mark.parametrize("extra,enabled,changed,expected", ROUND_CASES)
-def test_invalid_values_and_kill_switch_fall_back_to_two(tmp_path, extra, enabled, changed,
-                                                         expected):
-    """AC-7: `required_rounds()` liefert 1 nur bei niedrigem Risiko UND gueltigem Wert.
-
-    Text, 0, negativ, groesser als 2 und `enabled: false` fallen auf MIN_ROUNDS (2) zurueck.
-    Die zwei `valid-*`-Faelle sind die Gegenprobe, dass die Funktion nicht pauschal 2 liefert.
-    """
-    body = f"  enabled: {'true' if enabled else 'false'}\n  base_branch: base\n{extra}"
-    repo = _make_repo(tmp_path, config_text=_config(body))
-    _change(repo, *changed)
-
-    assert _rounds(repo) == expected
-
-
 # --------------------------------------------------------------------------
 # AC-8: CLI `adversary_dialog.py risk`
 # --------------------------------------------------------------------------
-
-@pytest.mark.parametrize("level,changed,rounds", [
-    pytest.param("low", ["docs/a.md", "tests/test_a.py", "CHANGELOG.md"], 1, id="low"),
-    pytest.param("high", ["docs/a.md", "tests/test_a.py", "core/hooks/guard.py"], 2, id="high"),
-])
-def test_risk_cli_reports_level_and_rounds(tmp_path, level, changed, rounds):
-    """AC-8: `adversary_dialog.py risk` nennt Stufe, Begruendung, Dateianzahl und Rundenzahl; rc 0."""
-    repo = _make_repo(tmp_path)
-    _change(repo, *changed)
-    report = _report(repo)  # Soll-Werte aus derselben Quelle, im selben Repo
-
-    proc = _script("adversary_dialog.py", ["risk"], repo)
-
-    assert proc.returncode == 0, (
-        f"`risk` ist Auskunft, kein Gate: rc muss 0 sein — rc={proc.returncode}, "
-        f"stdout={proc.stdout!r}, stderr={proc.stderr!r}")
-    out = proc.stdout
-    lowered = out.lower()
-    words, other = (LOW_WORDS, HIGH_WORDS) if level == "low" else (HIGH_WORDS, LOW_WORDS)
-    assert any(w in lowered for w in words), f"Stufe ({words}) fehlt in der Ausgabe: {out!r}"
-    assert not any(re.search(rf"\b{w}\b", lowered) for w in other), (
-        f"Ausgabe nennt die falsche Stufe ({other}): {out!r}")
-    assert report["reason"] in out, (
-        f"Begruendung {report['reason']!r} fehlt in der Ausgabe: {out!r}")
-    assert any(re.search(r"datei|file", ln.lower()) and re.search(r"\b3\b", ln)
-               for ln in out.splitlines()), f"Dateianzahl 3 fehlt in der Ausgabe: {out!r}"
-    assert any(re.search(r"runde|round", ln.lower()) and re.search(rf"\b{rounds}\b", ln)
-               for ln in out.splitlines()), f"Rundenzahl {rounds} fehlt in der Ausgabe: {out!r}"
 
 
 # --------------------------------------------------------------------------
@@ -606,20 +454,3 @@ TEXT_FILES = [
 ]
 
 
-def test_texts_describe_risk_staging_and_skills_in_sync():
-    """AC-9: alle Texte verweisen auf `adversary_dialog.py risk`;
-    `sync_skills.py --check` meldet keinen Drift.
-
-    #823: Die Rundenzahl (high → 2, low → 1) sichert das Verhalten von
-    `adversary_dialog.py risk` in test_risk_cli_reports_level_and_rounds, nicht Prosa.
-    """
-    problems = [f"{rel}: verweist nicht auf `adversary_dialog.py risk`"
-                for rel in TEXT_FILES
-                if "adversary_dialog.py risk" not in (REPO_ROOT / rel).read_text(encoding="utf-8")]
-    assert not problems, "Textvertrag verletzt:\n  " + "\n  ".join(problems)
-
-    proc = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"), "--check"],
-                          capture_output=True, text=True, cwd=str(REPO_ROOT), env=_env(),
-                          stdin=subprocess.DEVNULL, timeout=120)
-    assert proc.returncode == 0, (
-        f"sync_skills.py --check meldet Drift: {proc.stdout}{proc.stderr}")

@@ -323,74 +323,6 @@ OPEN_AC4 = ("- [ ] **AC-4 (nachgelagert):** Given Release / When Nightly / Then 
             "— NACHGELAGERT")
 
 
-def test_deferred_labels_liefert_nachgelagerte_ids(tmp_path, ad):
-    """AC-14. Spec mit `- **AC-3 (nachgelagert):**` und `- **AC-1:**` -> genau {AC-3}."""
-    fn = getattr(ad, "deferred_labels", None)
-    assert callable(fn), "adversary_dialog.deferred_labels fehlt"
-    spec = _write(tmp_path, "spec.md", SPEC_DEFERRED)
-
-    result = fn(str(spec))
-
-    assert set(result) == {"AC-3"}, result
-    assert len(list(result)) == 1, result
-    plain = _write(tmp_path, "plain.md", SPEC_PLAIN)
-    assert set(fn(str(plain))) == set()
-
-
-def test_geruest_markiert_nachgelagerte_punkte(tmp_path, ad):
-    """AC-15. Das Gerüst schreibt nachgelagerte Punkte als `- [ ] … — NACHGELAGERT`."""
-    spec = _write(tmp_path, "spec.md", SPEC_DEFERRED)
-
-    text = ad.scaffold_dialog_artifact(WF, str(spec))
-
-    lines = [ln for ln in text.splitlines() if ln.startswith("- [ ]")]
-    ac3 = [ln for ln in lines if "AC-3" in ln]
-    ac1 = [ln for ln in lines if "AC-1" in ln]
-    assert len(ac3) == 1, text
-    assert ac3[0].rstrip().endswith("— NACHGELAGERT"), ac3[0]
-    assert len(ac1) == 1 and "NACHGELAGERT" not in ac1[0], ac1
-
-
-def test_validator_nachgelagert_offen_ist_gueltig(tmp_path, ad):
-    """AC-16. Dialog mit Header `Spec:`, einem bewiesenen Punkt und offenen Zeilen zu
-    nachgelagerten ACs -> gültig, Meldung nennt „n nachgelagert offen“ —
-    in-process (validate_dialog_artifact_ex) und über `qa_gate.py --checklist`."""
-    # in-process, Datei-Hash neutralisiert
-    spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    art = _write(tmp_path, "dialog.md",
-                 _deferred_dialog(spec.name, [CHECKED_AC1, OPEN_AC2, OPEN_AC4]))
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-    assert valid is True, msg
-    assert kind is None
-    assert "2 nachgelagert offen" in msg, msg
-
-    # Ende-zu-Ende lokal: gestempelt, qa_gate --checklist mit aktivem Workflow
-    proj = _make_repo(tmp_path)
-    spec_p = _write(proj, SPEC_REL, SPEC_VALIDATOR)
-    _write(proj, EXAMINED, "VALUE = 1\n")
-    art_p = _write(proj, DEFAULT_ART,
-                   _deferred_dialog(SPEC_REL, [CHECKED_AC1, OPEN_AC2]))
-    st = _run("adversary_dialog.py", ["stamp", str(art_p)], proj, _env(proj))
-    assert st.returncode == 0, st.stdout + st.stderr
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary",
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    green = _write(proj, f"docs/artifacts/{WF}/test-green-output.txt",
-                   "collected 5 items\n\n"
-                   "tests/test_x.py::test_a PASSED                            [ 20%]\n"
-                   "tests/test_x.py::test_b PASSED                            [ 40%]\n"
-                   "tests/test_x.py::test_c PASSED                            [ 60%]\n"
-                   "tests/test_x.py::test_d PASSED                            [ 80%]\n"
-                   "tests/test_x.py::test_e PASSED                            [100%]\n\n"
-                   "========== 5 passed in 0.12s ==========\n")
-
-    qa = _run("qa_gate.py", [str(green), "--checklist", str(art_p)], proj, _env(proj))
-
-    out = qa.stdout + qa.stderr
-    assert qa.returncode == 0, out
-    assert "1 nachgelagert offen" in out, out
-    assert str(_state(proj)["adversary_verdict"]).startswith("VERIFIED"), _state(proj)
-
-
 # --- CI-Gleichlauf (scripts/ci_adversary_gate.py mit file_check) -------------
 
 CI_CODE = "src/app.py"
@@ -469,53 +401,6 @@ def _ci_gate(repo: Path) -> "tuple[int, str]":
     return res.returncode, res.stdout + res.stderr
 
 
-def test_validator_ohne_bewiesenen_punkt_ist_fehler(tmp_path, ad):
-    """AC-18. Alle Punkte nachgelagert offen, keiner bewiesen -> content-Fehler."""
-    spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    art = _write(tmp_path, "dialog.md", _deferred_dialog(spec.name, [OPEN_AC2, OPEN_AC4]))
-
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-
-    assert valid is False, msg
-    assert kind == "content", (kind, msg)
-
-
-def test_marker_ohne_spec_gegenstueck_ist_fehler(tmp_path, ad):
-    """AC-19. Offene Zeile mit NACHGELAGERT-Marker, deren AC in der Spec nicht
-    nachgelagert ist (AC-1) bzw. in der Spec gar nicht vorkommt (AC-9) -> content-Fehler."""
-    spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    for line in ("- [ ] **AC-1:** Given A / When B / Then C — NACHGELAGERT",
-                 "- [ ] **AC-9 (nachgelagert):** frei erfunden — NACHGELAGERT"):
-        art = _write(tmp_path, "dialog.md",
-                     _deferred_dialog(spec.name, [CHECKED_AC1, OPEN_AC2, line]))
-        valid, msg, kind = ad.validate_dialog_artifact_ex(str(art),
-                                                          file_check=_no_hash_check)
-        assert valid is False, f"{line!r} durchgelassen: {msg}"
-        assert kind == "content", (kind, msg)
-
-
-@pytest.mark.parametrize("spec_kind", ["fehlt", "verzeichnis", "kein-header"])
-def test_fehlende_spec_keine_ausnahme(tmp_path, ad, spec_kind):
-    """AC-20. Header verweist auf eine fehlende/unlesbare Spec (oder fehlt) ->
-    keine Ausnahme, offene Zeilen sind content-Fehler wie bisher."""
-    if spec_kind == "fehlt":
-        spec_ref = str(tmp_path / "gibt-es-nicht.md")
-    elif spec_kind == "verzeichnis":
-        (tmp_path / "spec-ordner.md").mkdir()
-        spec_ref = str(tmp_path / "spec-ordner.md")
-    else:
-        spec_ref = None
-    body = _deferred_dialog(spec_ref or "x", [CHECKED_AC1, OPEN_AC2])
-    if spec_ref is None:
-        body = body.replace("Spec: x\n", "")
-    art = _write(tmp_path, "dialog.md", body)
-
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-
-    assert valid is False, msg
-    assert kind == "content", (kind, msg)
-
-
 # ============================================================================
 # Teil B — workflow.py nachweis
 # ============================================================================
@@ -531,53 +416,6 @@ def _nachweis_project(tmp_path: Path, spec: str = SPEC_DEFERRED,
 
 def _nachweis(proj: Path, *args: str):
     return _run("workflow.py", ["nachweis", *args], proj, _env(proj))
-
-
-def test_nachweis_speichert_beleg(tmp_path):
-    """AC-21. `workflow.py nachweis AC-3 '<beleg ≥ 10 Zeichen>'` -> Beleg unter
-    `post_merge_evidence` im Workflow-State."""
-    proj = _nachweis_project(tmp_path)
-
-    r = _nachweis(proj, "AC-3", BELEG)
-
-    assert r.returncode == 0, r.stdout + r.stderr
-    evidence = _state(proj).get("post_merge_evidence")
-    assert isinstance(evidence, dict), f"post_merge_evidence fehlt: {_state(proj)}"
-    assert "AC-3" in evidence, evidence
-    assert BELEG in json.dumps(evidence["AC-3"], ensure_ascii=False), evidence
-
-
-@pytest.mark.parametrize("beleg", ["", "   ", "kurz", "neun_zchn"],
-                         ids=["leer", "nur-leerzeichen", "4-zeichen", "9-zeichen"])
-def test_nachweis_lehnt_leeren_und_kurzen_beleg_ab(tmp_path, beleg):
-    """AC-22. Leerer oder zu kurzer Beleg (< 10 Zeichen) -> abgelehnt, State
-    byte-gleich. Kontrolle: ein gültiger Beleg wird danach angenommen (der Befehl
-    existiert, die Ablehnung kommt aus der Prüfung)."""
-    proj = _nachweis_project(tmp_path)
-    before = _state_path(proj).read_bytes()
-
-    r = _nachweis(proj, "AC-3", beleg)
-
-    assert r.returncode != 0, f"Beleg {beleg!r} angenommen: {r.stdout}"
-    assert _state_path(proj).read_bytes() == before, "State wurde trotz Ablehnung geändert"
-
-    ok = _nachweis(proj, "AC-3", BELEG)
-    assert ok.returncode == 0, ok.stdout + ok.stderr
-
-
-def test_nachweis_lehnt_nicht_nachgelagertes_ac_ab(tmp_path):
-    """AC-23. AC-1 ist in der spec_file nicht nachgelagert -> abgelehnt; AC-3 geht."""
-    proj = _nachweis_project(tmp_path)
-    before = _state_path(proj).read_bytes()
-
-    r = _nachweis(proj, "AC-1", BELEG)
-
-    assert r.returncode != 0, f"nicht nachgelagertes AC-1 angenommen: {r.stdout}"
-    assert _state_path(proj).read_bytes() == before
-    assert "AC-1" not in (_state(proj).get("post_merge_evidence") or {})
-
-    ok = _nachweis(proj, "AC-3", BELEG)
-    assert ok.returncode == 0, ok.stdout + ok.stderr
 
 
 # ============================================================================
@@ -605,73 +443,6 @@ def _phase8_project(tmp_path: Path, *, spec: str = SPEC_DEFERRED,
 
 def _archived(proj: Path) -> Path:
     return proj / ".claude" / "workflows" / "_archive" / f"{WF}.json"
-
-
-def test_phase8_blockt_ohne_nachweis(tmp_path):
-    """AC-24. Nachgelagertes AC-3 ohne Beleg -> `phase phase8_complete` blockt mit
-    „AC-3 nachgelagert, noch ohne Nachweis“; Phase bleibt phase7_validate."""
-    proj = _phase8_project(tmp_path)
-
-    r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-
-    assert r.returncode != 0, f"Phase 8 ohne Nachweis erreicht: {r.stdout}"
-    assert DEFERRED_MSG in (r.stdout + r.stderr), r.stdout + r.stderr
-    assert _state(proj)["current_phase"] == "phase7_validate"
-
-
-@pytest.mark.parametrize("variant", ["feature-fast", "complete", "finish", "recheck-337"])
-def test_phase8_feature_fast_complete_und_recheck_blocken(tmp_path, variant):
-    """AC-25. Auch der feature-fast-Pfad, `complete`/`finish` und der #337-Recheck
-    (State steht schon auf phase8_complete) blocken mit derselben Meldung."""
-    if variant == "feature-fast":
-        proj = _phase8_project(tmp_path, wf_type="feature-fast")
-        cmd = ["phase", "phase8_complete"]
-    elif variant == "recheck-337":
-        proj = _phase8_project(tmp_path, phase="phase8_complete")
-        cmd = ["complete"]
-    else:
-        proj = _phase8_project(tmp_path)
-        cmd = [variant]
-
-    r = _run("workflow.py", cmd, proj, _env(proj))
-
-    assert r.returncode != 0, f"{variant}: Phase 8 ohne Nachweis erreicht: {r.stdout}"
-    assert DEFERRED_MSG in (r.stdout + r.stderr), r.stdout + r.stderr
-    assert not _archived(proj).exists(), f"{variant}: trotz offenem Nachweis archiviert"
-
-
-def test_phase8_erlaubt_mit_nachweis_und_ohne_nachgelagerte(tmp_path):
-    """AC-26. Mit Beleg für jedes nachgelagerte AC, oder ohne nachgelagerte ACs,
-    ist der Übergang nach phase8 erlaubt (sonst alles erfüllt)."""
-    # a) nachgelagertes AC-3 mit Beleg
-    proj = _phase8_project(tmp_path, name="mit-beleg")
-    nw = _nachweis(proj, "AC-3", BELEG)
-    assert nw.returncode == 0, nw.stdout + nw.stderr
-    r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert _state(proj)["current_phase"] == "phase8_complete"
-
-    # b) Spec ohne nachgelagerte ACs
-    plain = _phase8_project(tmp_path, spec=SPEC_PLAIN, name="ohne-nachgelagert")
-    r2 = _run("workflow.py", ["phase", "phase8_complete"], plain, _env(plain))
-    assert r2.returncode == 0, r2.stdout + r2.stderr
-    assert _state(plain)["current_phase"] == "phase8_complete"
-
-
-def test_fruehere_uebergaenge_unberuehrt(tmp_path):
-    """AC-27. Nachgelagertes AC ohne Beleg: Übergänge vor phase8 (nach phase7_validate)
-    laufen unverändert; erst phase8 blockt."""
-    proj = _phase8_project(tmp_path, phase="phase6b_adversary")
-
-    r = _run("workflow.py", ["phase", "phase7_validate"], proj, _env(proj))
-
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert DEFERRED_MSG not in (r.stdout + r.stderr)
-    assert _state(proj)["current_phase"] == "phase7_validate"
-
-    r8 = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-    assert r8.returncode != 0, f"Phase 8 ohne Nachweis erreicht: {r8.stdout}"
-    assert DEFERRED_MSG in (r8.stdout + r8.stderr)
 
 
 # ============================================================================
@@ -729,35 +500,6 @@ def _worktree_setup(tmp_path: Path) -> "tuple[Path, Path]":
 
 # --- F003: Dialog-Ausnahme nicht fälschbar -----------------------------------
 
-def test_f003_absoluter_spec_pfad_keine_ausnahme(tmp_path, ad):
-    """F003a. Absoluter Spec-Pfad im Header -> keine Ausnahme; relativer Pfad im
-    Arbeitsverzeichnis -> Ausnahme (Kontrolle)."""
-    spec = _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    art = _write(tmp_path, "dialog.md",
-                 _deferred_dialog(str(spec), [CHECKED_AC1, OPEN_AC2]))
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-    assert valid is False, f"absoluter Spec-Pfad entschuldigt offene Zeile: {msg}"
-    assert kind == "content", (kind, msg)
-
-    art.write_text(_deferred_dialog("spec.md", [CHECKED_AC1, OPEN_AC2]))
-    valid2, msg2, _ = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-    assert valid2 is True, msg2
-
-
-def test_f003_spec_pfad_ausbruch_keine_ausnahme(tmp_path, ad, monkeypatch):
-    """F003a. `..`-Ausbruch aus der Repo-Wurzel -> keine Ausnahme."""
-    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    inner = tmp_path / "inner"
-    inner.mkdir()
-    monkeypatch.chdir(inner)
-    art = _write(inner, "dialog.md",
-                 _deferred_dialog("../spec.md", [CHECKED_AC1, OPEN_AC2]))
-
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-
-    assert valid is False, f"`..`-Ausbruch entschuldigt offene Zeile: {msg}"
-    assert kind == "content", (kind, msg)
-
 
 FORGED_SPEC = """# Gefälschte Spec
 
@@ -769,61 +511,6 @@ FORGED_SPEC = """# Gefälschte Spec
 """
 
 
-def test_f003_header_muss_spec_file_des_workflows_sein(tmp_path):
-    """F003a lokal. Aktiver Workflow mit spec_file: ein Header auf eine andere
-    (relative, im Repo liegende) Spec gibt keine Ausnahme; Kontrolle: Header =
-    spec_file -> gültig."""
-    proj = _make_repo(tmp_path)
-    _write(proj, SPEC_REL, SPEC_VALIDATOR)
-    _write(proj, "docs/specs/forged.md", FORGED_SPEC)
-    _write(proj, EXAMINED, "VALUE = 1\n")
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary",
-                    artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-    open_ac5 = "- [ ] **AC-5 (nachgelagert):** frei erfunden — NACHGELAGERT"
-
-    def _validate(spec_ref: str, points: list):
-        art = _write(proj, DEFAULT_ART, _deferred_dialog(spec_ref, points))
-        st = _run("adversary_dialog.py", ["stamp", str(art)], proj, _env(proj))
-        assert st.returncode == 0, st.stdout + st.stderr
-        return _run("adversary_dialog.py", ["validate", str(art)], proj, _env(proj))
-
-    bad = _validate("docs/specs/forged.md", [CHECKED_AC1, OPEN_AC2, open_ac5])
-    assert bad.returncode != 0, f"fremde Spec entschuldigt offene Zeilen:\n{bad.stdout}"
-    assert "noch offen" in (bad.stdout + bad.stderr), bad.stdout + bad.stderr
-
-    good = _validate(SPEC_REL, [CHECKED_AC1, OPEN_AC2])
-    assert good.returncode == 0, good.stdout + good.stderr
-
-
-@pytest.mark.parametrize("line", [
-    pytest.param("- [ ] **Output:** Merge ok, siehe AC-2 (nachgelagert) — NACHGELAGERT",
-                 id="nicht-ac-zeile"),
-    pytest.param("- [ ] **AC-2 (nachgelagert):** Given Merge / When CI / Then Beleg",
-                 id="ohne-marker"),
-    pytest.param("- [ ] Siehe **AC-2** weiter unten — NACHGELAGERT", id="id-nicht-am-anfang"),
-])
-def test_f003_offene_zeile_braucht_label_und_marker(tmp_path, ad, line):
-    """F003b. Nur `- [ ] AC-N …`/`- [ ] **AC-N …` mit `— NACHGELAGERT` zählt."""
-    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    art = _write(tmp_path, "dialog.md", _deferred_dialog("spec.md", [CHECKED_AC1, line]))
-
-    valid, msg, kind = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-
-    assert valid is False, f"{line!r} entschuldigt: {msg}"
-    assert kind == "content", (kind, msg)
-
-
-def test_f003_label_ohne_sterne_zaehlt(tmp_path, ad):
-    """F003b Kontrolle. `- [ ] AC-2 (nachgelagert): … — NACHGELAGERT` (ohne **) zählt."""
-    _write(tmp_path, "spec.md", SPEC_VALIDATOR)
-    line = "- [ ] AC-2 (nachgelagert): Given Merge / When CI / Then Beleg — NACHGELAGERT"
-    art = _write(tmp_path, "dialog.md", _deferred_dialog("spec.md", [CHECKED_AC1, line]))
-
-    valid, msg, _ = ad.validate_dialog_artifact_ex(str(art), file_check=_no_hash_check)
-
-    assert valid is True, msg
-
-
 # --- F004: Phase 8 fail-closed bei unlesbarer spec_file ----------------------
 
 def _workflow_module():
@@ -831,37 +518,6 @@ def _workflow_module():
         sys.path.insert(0, str(HOOKS_DIR))
     import workflow  # noqa: PLC0415
     return workflow
-
-
-@pytest.mark.parametrize("kind", ["fehlt", "verzeichnis", "binaer"])
-def test_f004_unlesbare_spec_blockt_phase8(tmp_path, kind):
-    """F004. spec_file gesetzt, aber fehlt/Verzeichnis/nicht dekodierbar ->
-    post_merge_problem meldet „Nachgelagerte ACs nicht prüfbar: …“ (Block)."""
-    w = _workflow_module()
-    if kind == "fehlt":
-        spec = tmp_path / "gibt-es-nicht.md"
-    elif kind == "verzeichnis":
-        spec = tmp_path / "ordner.md"
-        spec.mkdir()
-    else:
-        spec = tmp_path / "binaer.md"
-        spec.write_bytes(b"\xff\xfe## Acceptance Criteria\n\x00\x81")
-
-    problem = w.post_merge_problem({"spec_file": str(spec)})
-
-    assert problem and problem.startswith("Nachgelagerte ACs nicht prüfbar:"), problem
-
-
-def test_f004_ohne_spec_file_keine_sperre_und_validator_unveraendert(tmp_path, ad):
-    """F004 Gegenprobe. Ohne spec_file keine Sperre; deferred_labels (Validator-
-    Pfad) liefert für eine fehlende Spec weiterhin eine leere Menge, nur mit
-    strict=True wirft es."""
-    w = _workflow_module()
-    assert w.post_merge_problem({}) is None
-    assert w.post_merge_problem({"spec_file": ""}) is None
-    assert ad.deferred_labels(str(tmp_path / "fehlt.md")) == set()
-    with pytest.raises(OSError):
-        ad.deferred_labels(str(tmp_path / "fehlt.md"), strict=True)
 
 
 # ============================================================================

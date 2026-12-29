@@ -157,9 +157,9 @@ def test_without_herdr_cloud_inline_unchanged(tmp_path):
 
 # --- AC-13 ------------------------------------------------------------------
 
-def test_start_prompt_still_contains_queue_add(tmp_path):
+def test_start_prompt_contains_building_blocks(tmp_path):
     """AC-13 (#1385: Start ueber die neue Herdr-App): Startauftrag der Nachfolgerin enthaelt
-    queue add und alle #667/#694-Bausteine und steht unveraendert im Startbefehl."""
+    alle #667/#694-Bausteine (#1712: ohne `queue add`) und steht unveraendert im Startbefehl."""
     from test_herdr_app_uebergabe_1116 import App  # noqa: PLC0415
     app = App(tmp_path / "p", phase="phase8_complete")
     res = _handoff(app.proj, "--start", env=app.umwelt())
@@ -167,7 +167,7 @@ def test_start_prompt_still_contains_queue_add(tmp_path):
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
     assert prompt, res.stdout
-    for needle in ("#548", "00-intake", "queue add", "--autark", "PO-Punkten",
+    for needle in ("#548", "00-intake", "Autarker Auftrag", "PO-Punkten",
                    "AskUserQuestion", "frisch", "#667", "CONTEXT_TOKENS", "workflow.py context",
                    "#547", "Abschlusskommentar", "einem Satz"):
         assert needle in prompt, (needle, prompt)

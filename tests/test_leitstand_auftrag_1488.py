@@ -21,9 +21,10 @@ def koerper(datei=ROLLE):
 
 
 def abschnitt_freigabe(datei=ROLLE):
-    """„Spec freigeben“ im Wortlaut, bis zur nächsten `## `-Überschrift."""
-    rest = koerper(datei).split("\n## Spec freigeben", 1)[1]
-    return ("## Spec freigeben" + rest.split("\n## ", 1)[0]).strip()
+    """„Ohne Phasen und Freigabewörter“ (#1712) im Wortlaut, bis zur nächsten `## `."""
+    kopf = "## Ohne Phasen und Freigabewörter"
+    rest = koerper(datei).split("\n" + kopf, 1)[1]
+    return (kopf + rest.split("\n## ", 1)[0]).strip()
 
 
 def agenten(prompt):
@@ -111,7 +112,7 @@ def test_ac1_hinweis_bei_abweichendem_startauftrag(u, form):
     assert str(ROLLE) in text
     assert "ersetzt" in text and "Startauftrag" in text
     assert abschnitt_freigabe() in text
-    assert "hc send <Terminal> approved" in text
+    assert "kein `go`" in text
     assert "## Entscheidungen des PO" not in text
     assert u.log.read_text().splitlines() == ["get t42 --json"]
 

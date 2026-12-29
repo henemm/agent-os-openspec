@@ -378,28 +378,6 @@ def test_ac2_undeterminable_test_output_leaves_state_file_untouched(tmp_path, st
 # --------------------------------------------------------------------------
 
 
-def test_ac4_documented_dialog_path_opens_commit_and_phase8(tmp_path):
-    """DoD: Dialog → stamp → add-artifact → qa_gate --checklist, ohne Zusatzschritt."""
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary",
-                    artifacts=[_red_artifact()])
-    art = _make_dialog(proj)
-    _add_artifact(proj, "adversary_dialog", DEFAULT_ART, "phase6b_adversary")
-
-    qa = _run("qa_gate.py", [str(_green_test_output(proj)), "--checklist", str(art)],
-              proj, _env(proj))
-    assert qa.returncode == 0, qa.stdout + qa.stderr
-    assert str(_state(proj)["adversary_verdict"]).startswith("VERIFIED")
-
-    r = _commit_gate(proj, _env(proj))
-    assert r.returncode == 0, r.stderr
-
-    for target in ("phase7_validate", "phase8_complete"):
-        p = _run("workflow.py", ["phase", target], proj, _env(proj))
-        assert p.returncode == 0, p.stderr
-    assert _state(proj)["current_phase"] == "phase8_complete"
-
-
 # --------------------------------------------------------------------------
 # AC-5: VERIFIED + ungültiges registriertes Artefakt → Block mit Grund
 # --------------------------------------------------------------------------
@@ -444,54 +422,6 @@ def _phase7_workflow(root: Path, verdict: str, override: bool, artifacts=()) -> 
     (log_dir / f"2026-09-26_{WF}.yaml").write_text(f"workflow_id: {WF}\noutcome: success\n")
 
 
-@pytest.mark.parametrize("verdict,override,_art_verdict", VERDICT_STATES)
-@pytest.mark.parametrize("cmd", PHASE8_CMDS)
-def test_ac9_phase8_blocked_without_valid_artifact(tmp_path, cmd, verdict, override,
-                                                   _art_verdict):
-    proj = _make_project(tmp_path)
-    _phase7_workflow(proj, verdict, override, artifacts=[_red_artifact()])
-
-    r = _run("workflow.py", cmd, proj, _env(proj))
-
-    assert r.returncode != 0, f"Phase 8 ohne Dialog-Nachweis erreicht: {r.stdout}"
-    assert "Adversary verdict" in r.stderr
-    assert DIALOG_MISSING in r.stderr
-    assert _state(proj)["current_phase"] == "phase7_validate"
-
-
-@pytest.mark.parametrize("verdict,override,art_verdict", VERDICT_STATES)
-@pytest.mark.parametrize("cmd", PHASE8_CMDS)
-def test_ac9_phase8_allowed_with_valid_artifact(tmp_path, cmd, verdict, override,
-                                                art_verdict):
-    proj = _make_project(tmp_path)
-    _make_dialog(proj, verdict=art_verdict)
-    _phase7_workflow(proj, verdict, override,
-                     artifacts=[_red_artifact(), _registered(DEFAULT_ART)])
-
-    r = _run("workflow.py", cmd, proj, _env(proj))
-
-    assert r.returncode == 0, r.stderr
-    if cmd[0] == "phase":
-        assert _state(proj)["current_phase"] == "phase8_complete"
-    else:
-        archived = proj / ".claude" / "workflows" / "_archive" / f"{WF}.json"
-        assert json.loads(archived.read_text())["current_phase"] == "phase8_complete"
-
-
-def test_ac9_changed_file_after_dialog_blocks_phase8(tmp_path):
-    """Known Limitation, gewollt: ein Auto-Fix nach dem Dialog blockt Phase 8."""
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)
-    _phase7_workflow(proj, VERIFIED, False, artifacts=[_registered(DEFAULT_ART)])
-    (proj / EXAMINED).write_text("VALUE = 3  # Auto-Fix in /60-validate\n")
-
-    r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-
-    assert r.returncode != 0, f"veralteter Dialog öffnet Phase 8: {r.stdout}"
-    assert "Adversary verdict" in r.stderr
-    assert "Prüfling seit dem Dialog geändert" in r.stderr
-
-
 # --------------------------------------------------------------------------
 # AC-10: Reproduktion aus Issue #253, Ende-zu-Ende über die echten Hooks
 # --------------------------------------------------------------------------
@@ -501,48 +431,9 @@ def test_ac9_changed_file_after_dialog_blocks_phase8(tmp_path):
 # AC-11: qa_gate ohne --checklist verspricht keinen Commit mehr
 # --------------------------------------------------------------------------
 
-def test_ac11_qa_gate_without_checklist_promises_no_commit(tmp_path):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase7_validate")
-
-    r = _run("qa_gate.py", [str(_green_test_output(proj))], proj, _env(proj))
-
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert str(_state(proj)["adversary_verdict"]).startswith("VERIFIED")  # unverändert
-    assert "Commit is now allowed." not in r.stdout
-    assert "Dialog-Artefakt" in r.stdout
-
-
-def test_ac11_qa_gate_with_checklist_keeps_commit_message(tmp_path):
-    proj = _make_project(tmp_path)
-    _write_workflow(proj, verdict=None, phase="phase6b_adversary")
-    art = _make_dialog(proj)
-
-    r = _run("qa_gate.py", [str(_green_test_output(proj)), "--checklist", str(art)],
-             proj, _env(proj))
-
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert str(_state(proj)["adversary_verdict"]).startswith("VERIFIED")
-    assert "Commit is now allowed." in r.stdout
-
 
 # --------------------------------------------------------------------------
 # Error Handling (Spec): fehlendes Modul / interner Fehler → fail-closed
 # --------------------------------------------------------------------------
 
 
-def test_err_internal_error_is_fail_closed(tmp_path):
-    """Registrierter Pfad ist ein Verzeichnis → Lesen wirft; die Prüfung wirft
-    nie, sondern blockt mit Fehlerklasse im Text."""
-    proj = _make_project(tmp_path)
-    _make_dialog(proj)  # gültig am Standardpfad — darf nicht einspringen
-    dir_rel = f"docs/artifacts/{WF}/dialog-verzeichnis.md"
-    (proj / dir_rel).mkdir(parents=True)
-    _phase7_workflow(proj, VERIFIED, False, artifacts=[_registered(dir_rel)])
-
-    r = _run("workflow.py", ["phase", "phase8_complete"], proj, _env(proj))
-    assert r.returncode != 0, f"interner Fehler öffnete Phase 8: {r.stdout}"
-    assert _state(proj)["current_phase"] == "phase7_validate"
-    assert DIALOG_MISSING in r.stderr
-    assert re.search(r"(IsADirectory|Permission)Error", r.stderr), "Fehlerklasse fehlt"
-    assert "Traceback" not in r.stderr

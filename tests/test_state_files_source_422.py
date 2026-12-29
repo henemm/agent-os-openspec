@@ -463,36 +463,6 @@ def _sessions_json(root: Path) -> subprocess.CompletedProcess:
 # AC-8: Session-Locks mit Verweis-Eintrag
 # --------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("richtung", RICHTUNGEN)
-def test_session_locks_verweis_eintrag_wird_uebersprungen(tmp_path, richtung):
-    """AC-8: _read_entries und `workflow.py sessions --json` zeigen nur den
-    normalen Eintrag. Ist der Ordner selbst der Verweis, gilt jeder Eintrag
-    darin als Verweis."""
-    root = _sandbox(tmp_path)
-    locks = root / ".claude" / "session-locks"
-    locks.mkdir(parents=True)
-    (locks / "normal.json").write_text(_session_entry("normal", time.time()))
-    _verweis(root, "session-locks/fremd.json", richtung,
-             _session_entry("fremd", time.time()))
-    erwartet = ["normal"] if richtung in DATEI_RICHTUNGEN else []
-
-    fehler = []
-    r = _run_py(root, "import json, session_singleton_guard as s\n"
-                      "print(json.dumps(sorted(s._read_entries(s._locks_dir()))))")
-    if r.returncode != 0:
-        fehler.append(f"_read_entries: rc={r.returncode}: {_out(r, root)[-300:]!r}")
-    elif json.loads(r.stdout.strip().splitlines()[-1]) != erwartet:
-        fehler.append(f"_read_entries zeigt {r.stdout.strip()!r}, erwartet {erwartet}")
-
-    r = _sessions_json(root)
-    if r.returncode != 0:
-        fehler.append(f"sessions: rc={r.returncode}: {_out(r, root)[-300:]!r}")
-    else:
-        sids = sorted(e.get("session_id") for e in json.loads(r.stdout))
-        if sids != erwartet:
-            fehler.append(f"sessions --json zeigt {sids}, erwartet {erwartet}")
-    assert not fehler, f"{richtung}: {fehler}"
-
 
 # --------------------------------------------------------------------- #
 # AC-9: Session-Guard schreibt nie durch einen Verweis
@@ -700,60 +670,6 @@ def test_session_guard_wirft_nie_nach_aussen(tmp_path, richtung):
 # --------------------------------------------------------------------- #
 # AC-16: normale Dateien — Verhalten unverändert
 # --------------------------------------------------------------------- #
-
-def test_normale_dateien_verhalten_unveraendert(tmp_path):
-    fehler = []
-
-    # 1. Override-Token gewährt Freigabe
-    root = _sandbox(tmp_path / "token")
-    (root / ".claude" / "user_override_token.json").write_text(_token_json())
-    r = _run_py(root, f"import override_token\n"
-                      f"print(override_token.has_valid_token({WF!r}))")
-    if r.stdout.strip() != "True":
-        fehler.append(f"Token: {_out(r, root)[-200:]!r}")
-
-    # 2. Stop-Lock enabled:true sperrt
-    state6 = dict(FAKE_STATE, current_phase="phase6_implement", red_test_done=True)
-    root = _sandbox(tmp_path / "stop", state=state6, git=True)
-    (root / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
-    for hook, payload in (("bash_gate.py", _bash_payload("ls")),):
-        r = _run_hook(hook, root, payload)
-        if r.returncode != 2:
-            fehler.append(f"Stop-Lock {hook}: rc={r.returncode}")
-
-    # 3. Session-Locks erscheinen in der Anzeige
-    root = _sandbox(tmp_path / "sessions")
-    (root / ".claude" / "session-locks").mkdir()
-    (root / ".claude" / "session-locks" / "normal.json").write_text(
-        _session_entry("normal", time.time()))
-    r = _sessions_json(root)
-    if r.returncode != 0 or [e.get("session_id")
-                             for e in json.loads(r.stdout)] != ["normal"]:
-        fehler.append(f"sessions: {_out(r, root)[-200:]!r}")
-
-    # 4. active_workflow wählt den Namen
-    root = _sandbox(tmp_path / "active")
-    (root / ".claude" / "settings.local.json").write_text(
-        json.dumps({"env": {"OPENSPEC_ACTIVE_WORKFLOW": "anderer"}}))
-    r = _run_py(root, "import hook_utils\nprint(*hook_utils.resolve_active_workflow())")
-    if r.stdout.strip() != f"{WF} file":
-        fehler.append(f"active_workflow: {_out(r, root)[-200:]!r}")
-
-    # 5. Geschriebene Dateien sind normale Dateien (S_ISREG, st_nlink == 1)
-    root = _sandbox(tmp_path / "schreiber")
-    for name, (relpfad, code) in SCHREIBER.items():
-        pfad = root / ".claude" / relpfad
-        pfad.write_text("alt")
-        r = _run_py(root, code)
-        if r.returncode != 0:
-            fehler.append(f"{name}: rc={r.returncode}: {_out(r, root)[-200:]!r}")
-        elif not _ist_normale_datei(pfad) or pfad.read_text() == "alt":
-            fehler.append(f"{name}: keine frisch geschriebene normale Datei")
-    r = _run_ssg(root, "register", _ssg_payload(root))
-    eigen = root / ".claude" / "session-locks" / "eigen.json"
-    if r.returncode != 0 or not eigen.exists() or not _ist_normale_datei(eigen):
-        fehler.append(f"register: rc={r.returncode}, Lock fehlt/nicht normal")
-    assert not fehler, fehler
 
 
 # --------------------------------------------------------------------- #

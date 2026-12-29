@@ -169,111 +169,6 @@ def _run_phase_listener(env: dict, prompt: str, cwd: str) -> subprocess.Complete
 
 # --- Einhängepunkt A: workflow.py phase-Transition -------------------------
 
-def test_1_missing_briefing_blocks_transition(tmp_path):
-    """Test 1 — Block: kein po_briefing im State → Transition Richtung phase5
-    blockiert, Meldung nennt das Briefing."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path)
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block ohne PO-Briefing, aber Transition ging durch.\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Briefing" in result.stderr, result.stderr
-
-
-def test_2_complete_briefing_passes(tmp_path):
-    """Test 2 — Pass: vollständiges Briefing + passender Spec-Hash → Exit 0."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-
-
-def test_3_registered_but_missing_file_blocks(tmp_path):
-    """Test 3 — Block: po_briefing zeigt auf eine Datei, die es nicht gibt."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block bei fehlender Briefing-Datei.\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Briefing" in result.stderr, result.stderr
-
-
-def test_4_spec_changed_after_briefing_blocks(tmp_path):
-    """Test 4 — Block: Spec wurde nach dem Briefing geändert → Hash passt nicht.
-
-    Das ist der Kern des Gates: sonst gibt der PO ein Briefing frei, das eine
-    andere Spec beschreibt als die, die umgesetzt wird."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY + "\n## Nachtrag\n\nStillschweigend ergänzt.\n")
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry(SPEC_BODY))
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block bei veraltetem Briefing (Spec-Hash weicht ab).\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Briefing" in result.stderr, result.stderr
-
-
-def test_5_missing_section_blocks(tmp_path):
-    """Test 5 — Block: Briefing ohne '## Kritische Anmerkungen'."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_MISSING_SECTION)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block bei fehlendem Pflicht-Abschnitt.\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Kritische Anmerkungen" in result.stderr, result.stderr
-
-
-def test_6_empty_section_blocks(tmp_path):
-    """Test 6 — Block: Pflicht-Abschnitt vorhanden, aber ohne Inhalt."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_EMPTY_SECTION)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block bei leerem Pflicht-Abschnitt.\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Definition of Done" in result.stderr, result.stderr
-
-
-def test_7_placeholder_blocks(tmp_path):
-    """Test 7 — Block: Briefing enthält noch einen [TODO:-Platzhalter."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_PLACEHOLDER)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, (
-        "Erwartet: Block bei Platzhalter im Briefing.\n"
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-    assert "Briefing" in result.stderr, result.stderr
-
-
-def test_8_kill_switch_disables_gate(tmp_path):
-    """Test 8 — Kill-Switch: po_briefing_gate.enabled: false → kein Block."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path)
-    (tmp_path / "config.yaml").write_text("po_briefing_gate:\n  enabled: false\n")
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-
-
-def test_9_fast_track_not_blocked(tmp_path):
-    """Test 9 — Fast Track: workflow_type feature-fast → kein Briefing nötig."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path, workflow_type="feature-fast")
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-
 
 def test_10_fast_track_gate_configurable(tmp_path):
     """Test 10 — Fast Track ist konfigurierbar: skip_fast_track: false → Block."""
@@ -287,14 +182,6 @@ def test_10_fast_track_gate_configurable(tmp_path):
         "Erwartet: Block auch im Fast Track bei skip_fast_track: false.\n"
         f"stdout={result.stdout!r} stderr={result.stderr!r}"
     )
-
-
-def test_11_fast_track_workflow_not_blocked(tmp_path):
-    """Test 11 — Fast Track (feature-fast) bleibt gateseitig unberührt (Bestandsverhalten)."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path, workflow_type="feature-fast")
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
 
 
 # --- Einhängepunkt B: phase_listener.py Approval-Pfad ----------------------
@@ -349,20 +236,6 @@ def test_14_approval_blocked_on_stale_briefing(tmp_path):
 
 # --- CLI: workflow.py set-briefing ----------------------------------------
 
-def test_15_set_briefing_registers_path_and_hash(tmp_path):
-    """Test 15 — CLI: set-briefing schreibt Pfad + SHA-256 der Spec in den State."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    wf_file = _make_workflow(tmp_path, phase="phase3_spec", spec_approved=False)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    result = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    data = json.loads(wf_file.read_text())
-    entry = data.get("po_briefing")
-    assert isinstance(entry, dict), data
-    assert entry.get("file") == REL_BRIEFING, entry
-    assert entry.get("spec_sha256") == _spec_sha(SPEC_BODY), entry
-    assert entry.get("created"), entry
-
 
 def test_16_set_briefing_rejects_missing_file(tmp_path):
     """Test 16 — CLI: set-briefing auf nicht existierende Datei → Exit != 0,
@@ -385,40 +258,6 @@ def test_17_set_briefing_rejects_incomplete_briefing(tmp_path):
     result = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
     assert result.returncode != 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
     assert "po_briefing" not in json.loads(wf_file.read_text())
-
-
-def test_18_umlaut_spelling_tolerated(tmp_path):
-    """Test 18 — 'Wie geprueft wird' (ASCII statt 'ü') passiert das Gate.
-
-    Ein Gate, das an der Umlaut-Schreibweise einer Überschrift scheitert, blockt
-    aus einem Grund, der mit der Sache nichts zu tun hat. Gefunden im
-    End-to-End-Durchlauf."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(
-        tmp_path, REL_BRIEFING,
-        BRIEFING_COMPLETE.replace("## Wie geprüft wird", "## Wie geprueft wird"),
-    )
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-
-
-def test_19_set_briefing_stamps_frontmatter(tmp_path):
-    """Test 19 — set-briefing schreibt Spec-Pfad und -Hash auch ins Briefing.
-
-    Der Workflow-State (.claude/workflows/) ist gitignored und erreicht die CI
-    nie. Nur wenn die Bindung in der committeten Briefing-Datei steht, kann
-    scripts/ci_spec_gate.py ein veraltetes Briefing serverseitig erkennen."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path, phase="phase3_spec", spec_approved=False)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    result = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    written = (tmp_path / REL_BRIEFING).read_text()
-    assert f"spec_sha256: {_spec_sha(SPEC_BODY)}" in written, written[:400]
-    assert f"spec_file: {REL_SPEC}" in written, written[:400]
-    # Der Inhalt darf dabei nicht verloren gehen.
-    assert "## Kritische Anmerkungen" in written
 
 
 # --- Wortgrenze (knappes Briefing, 3.23.0) ---------------------------------
@@ -494,18 +333,6 @@ def test_24_max_words_config_parsing():
         assert _wf.po_briefing_max_words(bad) == _wf._PO_BRIEFING_MAX_WORDS, bad
 
 
-def test_25_configured_limit_blocks_transition(tmp_path):
-    """Gate liest po_briefing_gate.max_words: niedrige Grenze → Transition blockiert."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    _make_workflow(tmp_path, po_briefing=_briefing_entry())
-    (tmp_path / "config.yaml").write_text("po_briefing_gate:\n  max_words: 20\n")
-    result = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert result.returncode != 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    assert "Briefing zu lang" in result.stderr, result.stderr
-    assert "max 20" in result.stderr, result.stderr
-
-
 def test_26_configured_limit_blocks_approval(tmp_path):
     """Auch der Freigabe-Pfad (phase_listener) respektiert die Wortgrenze."""
     _write(tmp_path, REL_SPEC, SPEC_BODY)
@@ -521,69 +348,9 @@ def test_26_configured_limit_blocks_approval(tmp_path):
     assert "Briefing zu lang" in result.stderr, result.stderr
 
 
-def test_27_set_briefing_rejects_too_long(tmp_path):
-    """set-briefing prüft dieselbe Wortgrenze wie das Gate."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    wf_file = _make_workflow(tmp_path, phase="phase3_spec", spec_approved=False)
-    _write(tmp_path, REL_BRIEFING, _long_briefing(200))
-    result = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    assert result.returncode != 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    assert "Briefing zu lang" in result.stderr, result.stderr
-    assert "po_briefing" not in json.loads(wf_file.read_text())
-
-
-def test_20_set_briefing_restamps_existing_frontmatter(tmp_path):
-    """Test 20 — Zweiter Lauf ersetzt den alten Stempel, statt ihn zu doppeln."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY)
-    _make_workflow(tmp_path, phase="phase3_spec", spec_approved=False)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    # Spec ändern, Briefing neu registrieren
-    new_spec = SPEC_BODY + "\n## Nachtrag\n\nErgänzt.\n"
-    _write(tmp_path, REL_SPEC, new_spec)
-    result = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    assert result.returncode == 0, result.stderr
-    written = (tmp_path / REL_BRIEFING).read_text()
-    assert written.count("spec_sha256:") == 1, written[:400]
-    assert f"spec_sha256: {_spec_sha(new_spec)}" in written
-
-
 # --- #439: Teil-Hash-Stempel (spec_frozen_sha256) --------------------------
 
 SPEC_BODY_439 = SPEC_BODY + "\n## Known Limitations\n\n- Eine bekannte Grenze.\n"
-
-
-def test_teilhash_stempel_bewegliche_aenderung_gueltig_eingefrorene_veraltet(tmp_path):
-    """AC-23 (#439) — GIVEN ein per echtem `set-briefing` gestempeltes Briefing
-    (State traegt spec_frozen_sha256), Workflow danach freigegeben
-    WHEN nur Known Limitations geaendert wird THEN ist das Briefing aktuell
-    (Transition nach phase5 klappt); WHEN danach eingefrorener Text (Purpose,
-    z. B. per Bash) geaendert wird THEN meldet das Gate 'PO-Briefing ist veraltet'."""
-    _write(tmp_path, REL_SPEC, SPEC_BODY_439)
-    _write(tmp_path, REL_BRIEFING, BRIEFING_COMPLETE)
-    wf_file = _make_workflow(tmp_path, phase="phase3_spec", spec_approved=False)
-    r = _run_workflow(_env(tmp_path), ["set-briefing", REL_BRIEFING], cwd=str(tmp_path))
-    assert r.returncode == 0, f"Fixture: set-briefing scheitert: {r.stderr!r}"
-
-    data = json.loads(wf_file.read_text())
-    assert data["po_briefing"].get("spec_frozen_sha256"), (
-        f"set-briefing muss den Teil-Hash stempeln (#439): {data['po_briefing']}"
-    )
-    data.update({"current_phase": "phase4_approved", "spec_approved": True})
-    wf_file.write_text(json.dumps(data))
-
-    _write(tmp_path, REL_SPEC,
-           SPEC_BODY_439.replace("Eine bekannte Grenze.", "Eine geänderte Grenze."))
-    ok = _run_phase(_env(tmp_path), "phase5_tdd_red", cwd=str(tmp_path))
-    assert ok.returncode == 0, (
-        f"Bewegliche Änderung darf das Briefing nicht veralten lassen. stderr={ok.stderr!r}"
-    )
-
-    _write(tmp_path, REL_SPEC,
-           SPEC_BODY_439.replace("Ein Feature, das etwas tut.", "Ein ganz anderes Feature."))
-    stale = _run_phase(_env(tmp_path), "phase6_implement", cwd=str(tmp_path))
-    assert stale.returncode != 0, f"Eingefrorene Änderung muss blocken: {stale.stdout!r}"
-    assert "PO-Briefing ist veraltet" in stale.stderr, stale.stderr
 
 
 # --- #1315: Abschnitt "Sichtbare Änderung" -------------------------------

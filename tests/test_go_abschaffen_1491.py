@@ -122,57 +122,12 @@ def _lock_path(proj: Path) -> Path:
 
 # --- AC-1 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("mode", ["manual", None, "auto"])
-def test_auto_green_done_in_every_mode(tmp_path, mode):
-    """AC-1: gueltiges GREEN-Artefakt -> done und green_approved, auch in manual."""
-    proj = _project(tmp_path, mode=mode)
-    verdict, reason = _auto_green(proj)
-    assert verdict == "done", reason
-    data = _state(proj)
-    assert data["green_approved"] is True
-    assert data["current_phase"] == "phase6_implement"
-    assert [a["gate"] for a in data["approvals"]] == ["green"]
-
 
 # --- AC-2 -------------------------------------------------------------------
 
 def _stale(proj: Path) -> None:
     old = time.time() - 2 * 3600
     os.utime(proj / REL_GREEN, (old, old))
-
-
-@pytest.mark.parametrize("case", ["missing", "red", "empty", "stale", "stop_lock"])
-def test_invalid_artifact_gives_human_without_green(tmp_path, case):
-    """AC-2: fehlend/rot/leer/zu alt/Stop-Lock -> human mit REASON, kein GREEN."""
-    content = {"missing": None, "red": PYTEST_RED, "empty": ""}.get(case, PYTEST_GREEN)
-    proj = _project(tmp_path, green_content=content)
-    if case == "stale":
-        _stale(proj)
-    if case == "stop_lock":
-        (proj / ".claude" / "stop_lock.json").write_text(json.dumps({"enabled": True}))
-    verdict, reason = _auto_green(proj)
-    assert verdict == "human", reason
-    assert reason.strip() and reason.strip() != "-"
-    assert "manual" not in reason.lower(), reason
-    assert _state(proj)["green_approved"] is False
-
-
-def test_awaiting_human_approval_never_in_phase6():
-    """AC-2: phase6 mit gruenem Lauf ohne GREEN wartet nie auf den PO, in jedem Modus."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow
-    data = {"current_phase": "phase6_implement", "green_approved": False,
-            "last_test_run": {"result": "passed"}}
-    original = workflow.autonomy_mode
-    try:
-        for mode in ("manual", "auto"):
-            workflow.autonomy_mode = lambda m=mode: m
-            assert workflow.awaiting_human_approval(data) is False, mode
-    finally:
-        workflow.autonomy_mode = original
-    # Spec-Freigabe bleibt unveraendert
-    assert workflow.awaiting_human_approval(
-        {"current_phase": "phase3_spec", "po_briefing": {"x": 1}}) in (True, False)
 
 
 # --- AC-3 -------------------------------------------------------------------

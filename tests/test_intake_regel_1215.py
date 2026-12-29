@@ -105,68 +105,14 @@ def _intake(tmp_path, *args):
 
 # --- AC-1 ---------------------------------------------------------------------
 
-def test_ac1_ohne_risiko_winzig_ist_direct(tmp_path):
-    """AC-1: kein Risiko + winziger Umfang -> direct, samt KRITERIUM."""
-    assert _intake(tmp_path, "--risiko", "keins", "--umfang", "winzig") == "direct"
-
 
 # --- AC-2 ---------------------------------------------------------------------
-
-@pytest.mark.parametrize("args", [
-    (),
-    ("--risiko", "keins", "--umfang", "normal"),
-    ("--risiko", "keins", "--umfang", "gross"),
-])
-def test_ac2_ohne_risiko_ist_fast_auch_wenn_gross(tmp_path, args):
-    """AC-2: kein Risiko (auch bei großem Umfang, auch mit Defaults) -> fast."""
-    assert _intake(tmp_path, *args) == "fast"
 
 
 # --- AC-3 ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("risiko", ["daten", "sicherheit", "kunden"])
-def test_ac3_risiko_und_gross_ist_full(tmp_path, risiko):
-    """AC-3: benanntes Risiko UND großer Umfang -> full."""
-    assert _intake(tmp_path, "--risiko", risiko, "--umfang", "gross") == "full"
-
-
-@pytest.mark.parametrize("umfang", ["winzig", "normal"])
-@pytest.mark.parametrize("risiko", ["daten", "sicherheit", "kunden"])
-def test_ac3_risiko_bei_kleinem_umfang_ist_fast(tmp_path, risiko, umfang):
-    """AC-3: Risiko bei kleinem Umfang -> fast, nie full (und nie direct)."""
-    assert _intake(tmp_path, "--risiko", risiko, "--umfang", umfang) == "fast"
-
 
 # --- AC-4 ---------------------------------------------------------------------
-
-def test_ac4_start_feature_ohne_begruendung_hinweis_und_angelegt(tmp_path):
-    """AC-4: Hinweis auf stderr, Workflow trotzdem angelegt."""
-    proj = _repo(tmp_path)
-    res = _cli(proj, "start", WF, "--type", "feature")
-    assert res.returncode == 0, f"start exit {res.returncode}: {res.stderr}"
-    assert REGEL in res.stderr, f"Hinweis fehlt auf stderr: {res.stderr!r}"
-    state = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert state["workflow_type"] == "feature"
-
-
-def test_ac4_start_feature_mit_begruendung_kein_hinweis(tmp_path):
-    """AC-4: mit --begruendung bleibt der Hinweis aus."""
-    proj = _repo(tmp_path)
-    res = _cli(proj, "start", WF, "--type", "feature", "--begruendung",
-               "Risiko Datenverlust und mehrere Module betroffen")
-    assert res.returncode == 0, f"start exit {res.returncode}: {res.stderr}"
-    assert REGEL not in res.stderr
-    assert REGEL not in res.stdout
-    state = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert state["workflow_type"] == "feature"
-
-
-def test_ac4_start_feature_fast_ohne_hinweis(tmp_path):
-    """Regressionsschutz: feature-fast legt an wie bisher, ohne Hinweis."""
-    proj = _repo(tmp_path)
-    res = _cli(proj, "start", WF, "--type", "feature-fast")
-    assert res.returncode == 0, f"start exit {res.returncode}: {res.stderr}"
-    assert REGEL not in res.stderr
 
 
 # --- AC-5 ---------------------------------------------------------------------

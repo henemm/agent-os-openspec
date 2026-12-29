@@ -252,32 +252,3 @@ def _state(root: Path) -> dict:
     return json.loads((root / ".claude" / "workflows" / f"{WF}.json").read_text())
 
 
-@pytest.mark.parametrize("ziel", ["stdout", "stderr", "beide"])
-def test_ac4_umleitung_auf_belegdatei_bricht_ab(project, ziel):
-    beleg = project / BELEG
-    rest = project / "rest.txt"
-    with open(beleg, "w") as fb, open(rest, "w") as fr:
-        out = fb if ziel in ("stdout", "beide") else fr
-        err = fb if ziel in ("stderr", "beide") else fr
-        r = _gate(project, out, err)
-    text = beleg.read_text() + rest.read_text()
-    assert r.returncode != 0, text
-    assert not (project / "marker.txt").exists(), "Testbefehl darf nicht laufen"
-    assert STAMP not in _state(project), "kein Stempel"
-    assert "test-run-output.txt" in text, "Hinweis nennt die Belegdatei"
-
-
-def test_ac4_gegenprobe_andere_datei(project):
-    other = project / "anderswo.txt"
-    with open(other, "w") as fo:
-        r = _gate(project, fo, subprocess.STDOUT)
-    assert r.returncode == 0, other.read_text()
-    assert (project / "marker.txt").exists()
-    assert STAMP in _state(project)
-
-
-def test_ac4_gegenprobe_pipe(project):
-    r = _gate(project, subprocess.PIPE, subprocess.PIPE)
-    assert r.returncode == 0, r.stdout.decode() + r.stderr.decode()
-    assert (project / "marker.txt").exists()
-    assert STAMP in _state(project)

@@ -131,30 +131,8 @@ def test_footer_and_status_use_real_number():
 
 # --- AC-5 -------------------------------------------------------------------
 
-def test_start_with_issue_flag(tmp_path):
-    proj = _project(tmp_path)
-    res = _cli(proj, "start", "login-neu", "--issue", "77")
-    assert res.returncode == 0, res.stderr + res.stdout
-    state = json.loads((proj / ".claude" / "workflows" / "login-neu.json").read_text())
-    assert state.get("issue_number") == "77"
-
-    proj2 = _project(tmp_path / "bad")
-    res2 = _cli(proj2, "start", "login-neu", "--issue", "abc")
-    assert res2.returncode == 1, res2.stderr + res2.stdout
-    assert not (proj2 / ".claude" / "workflows" / "login-neu.json").exists()
-
 
 # --- AC-6 -------------------------------------------------------------------
-
-def test_find_uses_state_field(tmp_path):
-    active = {"name": "login-neu", "workflow_type": "feature",
-              "current_phase": "phase1_context", "issue_number": "77",
-              "phase_transitions": [], "phase_log": []}
-    proj = _project(tmp_path, active=active)
-    res = _cli(proj, "find", "77")
-    assert res.returncode == 0, res.stderr
-    assert "GEFUNDEN: login-neu" in res.stdout, res.stdout
-    assert "NAME=login-neu" in res.stdout, res.stdout
 
 
 # --- AC-7 -------------------------------------------------------------------

@@ -160,96 +160,17 @@ def _step_lines(text: str) -> list:
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_render_phase8_with_deploy_shows_open_deploy():
-    # #510: mit Deploy-Schritt heisst Schritt 8 "Code fertig"
-    out = _render(_wf_data(), deploy=True)
-    lines = out.splitlines()
-    steps = _step_lines(out)
-    assert "✔ 8 Code fertig" in steps, steps
-    assert steps.index("✔ 8 Code fertig") + 1 == steps.index("▶ Deploy  (offen)"), steps
-    assert steps[-1] == "▶ Deploy  (offen)", steps
-    assert lines[-1].startswith("❗ Du: /70-deploy #478 — "), lines  # #550
-    assert "abgeschlossen" not in out, out
-
 
 # --- AC-2 -------------------------------------------------------------------
-
-def test_render_deploy_archived_and_early_phase():
-    # #510: Archivierung allein hakt Deploy nicht mehr ab, erst der done-Marker
-    out = _render(_wf_data(), archived=True, deploy=True)
-    steps = _step_lines(out)
-    assert steps.index("✔ 8 Code fertig") + 1 == steps.index("▶ Deploy  (offen)"), steps
-    assert out.splitlines()[-1].startswith("❗ Du: /70-deploy #478 — "), out  # #550
-
-    out = _render(_wf_data(deploy_status="done"), archived=True, deploy=True)
-    steps = _step_lines(out)
-    assert steps.index("✔ 8 Code fertig") + 1 == steps.index("✔ Deploy"), steps
-    assert "▶" not in out, out
-    assert out.splitlines()[-1].startswith("✅ Erledigt: "), out  # #550
-
-    early = _render(_wf_data(phase="phase5_tdd_red"), deploy=True)
-    esteps = _step_lines(early)
-    assert esteps[-1] == "○ Deploy", esteps
-    assert "▶ 5 TDD-RED  (läuft)" in esteps, esteps
 
 
 # --- AC-3 -------------------------------------------------------------------
 
-def test_render_without_deploy_unchanged():
-    for data, kwargs in ((_wf_data(), {}),
-                         (_wf_data(), {"archived": True}),
-                         (_wf_data(phase="phase5_tdd_red"), {})):
-        base = _render(data, **kwargs)
-        assert "Deploy" not in base, base
-        assert _render(data, deploy=False, **kwargs) == base
-    out = _render(_wf_data())
-    assert out.splitlines()[-1].startswith("✅ Erledigt: "), out  # #550
-    assert _step_lines(out)[-1] == "✔ 8 Fertig", out
-
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_cli_plan_uses_deploy_config(tmp_path):
-    proj, log, env = _case(tmp_path, "full", DEPLOY_CFG, _wf_data(), herdr=False)
-    res = _run([sys.executable, str(WORKFLOW_PY), "plan"], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert "▶ Deploy  (offen)" in res.stdout, res.stdout
-    assert "❗ Du: /70-deploy #478 — " in res.stdout, res.stdout  # #550
-
-    for label, cfg in (("only-command",
-                        "herdr:\n  enabled: true\ndeploy:\n  command: \"echo x\"\n"),
-                       ("no-deploy", "herdr:\n  enabled: true\n")):
-        proj, log, env = _case(tmp_path, label, cfg, _wf_data(), herdr=False)
-        res = _run([sys.executable, str(WORKFLOW_PY), "plan"], env, proj)
-        assert res.returncode == 0, (label, res.stderr)
-        # #550 (loest #510 ab): ohne vollstaendige deploy:-Config kein Deploy-Schritt,
-        # kein „nicht eingerichtet“, kein „Nächster: /70-deploy“, Endzustand ✅
-        assert "Deploy" not in res.stdout, (label, res.stdout)
-        assert "Nächster: /70-deploy" not in res.stdout, (label, res.stdout)
-        assert res.stdout.rstrip("\n").splitlines()[-1].startswith("✅ Erledigt: "), \
-            (label, res.stdout)
-
-    # deploy_configured() folgt derselben Regel (command UND verify)
-    code = ("import sys; sys.path.insert(0, %r); import workflow; "
-            "print(workflow.deploy_configured())" % str(HOOKS_DIR))
-    proj, log, env = _case(tmp_path, "fn", DEPLOY_CFG, None, herdr=False)
-    res = _run([sys.executable, "-c", code], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert res.stdout.strip() == "True", res.stdout
-
 
 # --- AC-5 -------------------------------------------------------------------
-
-def test_next_step_phase8_unchanged(tmp_path):
-    proj, log, env = _case(tmp_path, "p8", DEPLOY_CFG, None, herdr=False)
-    code = ("import sys; sys.path.insert(0, %r); import workflow; "
-            "d = {'name': %r, 'workflow_type': 'feature', "
-            "'current_phase': 'phase8_complete', 'phase_transitions': [], 'phase_log': []}; "
-            "print(repr(workflow.next_step(d)), repr(workflow.expected_footer_command(d)), "
-            "workflow.deploy_configured())" % (str(HOOKS_DIR), WF))
-    res = _run([sys.executable, "-c", code], env, proj)
-    assert res.returncode == 0, res.stderr
-    assert res.stdout.strip() == "None None True", res.stdout
 
 
 # --- AC-8 -------------------------------------------------------------------

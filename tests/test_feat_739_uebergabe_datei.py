@@ -27,7 +27,7 @@ Schnittstellen-Annahmen, gegen die diese Tests prüfen (die Spec lässt sie offe
   false` (nur YAML-Literal false) stellt das 4.35.0-Verhalten her.
 - Kontext-Hinweis im Modus manual (`post_bash`, `hook_utils.context_cut_note(stop=True)`)
   nennt „Übergabe-Datei“ oder den Pfad `_handoff/` sowie `/clear`.
-- Startaufträge: `handoff_same_prompt` enthält `workflow.py resume <workflow>`; der
+- Startaufträge: `handoff_same_prompt` nennt den Stand am Issue (#1712, früher `resume`); der
   Cloud-Startauftrag (`handoff_prompt`, Weg cloud) nennt die Wörter Ziel, Phase und
   nächster Schritt. Beide Startaufträge (`handoff_prompt`, `handoff_same_prompt`) enthalten
   eine Zeile, die sagt, dass die Nachfolgerin die Vorgängerin schließt, mit
@@ -244,89 +244,18 @@ def _write_handoff(proj: Path, data: dict, mode: str = "ok"):
 
 
 def _prompt_hooks(prompt: str) -> str:
-    m = re.search(r"python3 (\S+)/workflow\.py waiting --clear", prompt)
+    m = re.search(r"python3 (\S+)/workflow\.py handoff --close-prev", prompt)
     assert m, prompt
     return m.group(1)
 
 
 # --- AC-1 -------------------------------------------------------------------
 
-def test_phase_writes_handoff_file_with_sections(tmp_path):
-    """AC-1: `phase` schreibt die Übergabe-Datei mit Ziel, Stand, nächstem Schritt, Dateien."""
-    proj = _rich_project(tmp_path / "p")
-    _phase6(proj, _env(proj))
-    text = _read_hf(proj)
-    assert GOAL in _section(text, "ziel"), text
-    stand = _section(text, "stand")
-    assert "phase6_implement" in stand and "freigabe" in stand.lower(), text
-    assert NEXT_PHASE6 in _section(text, *NEXT_KEYS), text
-    files = _section(text, "dateien")
-    for rel in ("docs/specs/feat-547-x.md", "docs/context/feat-547-x.md",
-                "core/hooks/workflow.py", "core/hooks/handoff_file.py"):
-        assert rel in files, (rel, text)
-    assert str(proj) not in text and os.path.realpath(proj) not in text, "Pfade repo-relativ"
-
 
 # --- AC-2 -------------------------------------------------------------------
 
-def test_all_transition_paths_write_handoff_file(tmp_path):
-    """AC-2: Freigabe-Stichwort (phase_listener), phase-skip und auto-approve schreiben die Datei."""
-    # (a) Freigabe-Stichwort ueber den phase_listener
-    proj = _project466(tmp_path / "listener")
-    name = "feat-739-listener"
-    _write_wf(proj, name, "phase3_spec", context_file="docs/context.md",
-              spec_approved=False, **_spec_and_briefing(proj))
-    res = subprocess.run([sys.executable, str(PHASE_LISTENER)],
-                         input=json.dumps({"prompt": "approved"}), capture_output=True,
-                         text=True, env=_env466(proj, tmp_path / "l.log", None, herdr=False,
-                                                active=name),
-                         cwd=str(proj), timeout=60)
-    assert res.returncode == 0, res.stderr
-    state = json.loads((proj / ".claude" / "workflows" / f"{name}.json").read_text())
-    assert state["current_phase"] == "phase4_approved", "Testaufbau: Freigabe ging nicht durch"
-    assert "phase4_approved" in _read_hf(proj, name)
-
-    # (b) phase-skip
-    proj = skip514._project(tmp_path / "skip")
-    res = skip514._skip(proj)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert skip514._state(proj)["current_phase"] == "phase6_implement"
-    assert "phase6_implement" in _read_hf(proj, skip514.WF_NAME)
-
-    # (c) Spec-Freigabe per auto-approve (_apply_spec_approval)
-    proj = aa487._project(tmp_path / "auto", "project:\n  name: x\n")
-    res = aa487._cli(["auto-approve"], proj, "auto")
-    assert aa487._state(proj)["current_phase"] == "phase4_approved", (res.stdout, res.stderr)
-    assert "phase4_approved" in _read_hf(proj, aa487.WF)
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-def test_handoff_file_limit_60_lines_4000_bytes_oldest_notes_dropped(tmp_path):
-    """AC-3: viele Notizen -> höchstens 60 Zeilen/4000 Bytes, die ältesten fallen zuerst weg;
-    lange Dateiliste -> Grenzen halten weiter."""
-    proj = _rich_project(tmp_path / "p")
-    env = _env(proj)
-    total = 65
-    for i in range(1, total + 1):
-        res = _wf(proj, "note", f"Entscheidung Nr {i:03d}: " + "x" * 60, env=env)
-        assert res.returncode == 0, (i, res.stdout, res.stderr)
-    raw = _hf(proj).read_bytes() if _hf(proj).exists() else b""
-    assert raw, "Übergabe-Datei fehlt"
-    text = raw.decode("utf-8")
-    assert len(raw) <= 4000, len(raw)
-    assert len(text.splitlines()) <= 60, len(text.splitlines())
-    kept = sorted(int(n) for n in re.findall(r"Entscheidung Nr (\d{3})", text))
-    assert kept and kept[-1] == total, kept
-    assert 1 not in kept, kept
-    assert kept == list(range(kept[0], total + 1)), ("nur die ältesten fallen weg", kept)
-
-    _set_state(proj, affected_files=[f"src/modul_{i:03d}/ein_recht_langer_dateiname_{i}.py"
-                                     for i in range(150)])
-    res = _wf(proj, "note", "Noch eine Entscheidung", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    raw = _hf(proj).read_bytes()
-    assert len(raw) <= 4000 and len(raw.decode("utf-8").splitlines()) <= 60, len(raw)
 
 
 # --- AC-4 -------------------------------------------------------------------
@@ -342,27 +271,6 @@ handoff_file.write_handoff = boom
 sys.argv = [hooks + "/workflow.py", "phase", sys.argv[2]]
 runpy.run_path(hooks + "/workflow.py", run_name="__main__")
 """
-
-
-def test_write_failure_is_fail_open_phase_still_changes(tmp_path):
-    """AC-4: Zielordner nicht beschreibbar bzw. write_handoff wirft -> Phase wechselt, Exit 0,
-    Warnung auf stderr."""
-    proj = _rich_project(tmp_path / "blocked")
-    blocker = proj / ".claude" / "workflows" / "_handoff"
-    blocker.write_text("kein Ordner")  # Datei statt Ordner: Schreiben muss scheitern
-    res = _phase6(proj, _env(proj))
-    assert re.search(r"(?i)übergabe|handoff", res.stderr), res.stderr
-    assert blocker.is_file() and blocker.read_text() == "kein Ordner"
-
-    proj = _rich_project(tmp_path / "boom")
-    script = tmp_path / "_boom_739.py"
-    script.write_text(BOOM_WRAPPER)
-    res = subprocess.run([sys.executable, str(script), str(proj / ".claude" / "hooks"),
-                          "phase6_implement"], capture_output=True, text=True,
-                         env=_env(proj), cwd=str(proj), timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "Traceback" not in res.stderr, res.stderr
-    assert _state(proj)["current_phase"] == "phase6_implement", _state(proj)
 
 
 # --- AC-5 -------------------------------------------------------------------
@@ -401,83 +309,11 @@ def test_write_only_on_change_and_atomic(tmp_path):
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_complete_removes_handoff_file(tmp_path):
-    """AC-6: `complete` entfernt die Übergabe-Datei; `.claude/workflows/` bleibt ignoriert."""
-    proj = _wf_project(tmp_path / "c", workflow_type="feature-fast",
-                       current_phase="phase7_validate",
-                       spec_file="docs/specs/feat-547-x.md", spec_approved=True,
-                       config="adr_gate:\n  enabled: false\npo_briefing_gate:\n  enabled: false\n")
-    log = proj / ".claude" / "workflows" / "_log" / f"20261205100000_{WF}.yaml"
-    log.write_text("outcome: success\n")
-    spec = proj / "docs" / "specs" / "feat-547-x.md"
-    spec.parent.mkdir(parents=True, exist_ok=True)
-    spec.write_text("# Spec\n\n## Acceptance Criteria\n\n- **AC-1:** a\n")
-    path = _hf(proj)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("# Übergabe\n\n## Ziel\n\nx\n", encoding="utf-8")
-    res = _wf(proj, "complete", env=_env(proj))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert (proj / ".claude" / "workflows" / "_archive" / f"{WF}.json").exists(), res.stdout
-    assert not path.exists(), "Übergabe-Datei muss bei complete verschwinden"
-
-    ignored = subprocess.run(["git", "check-ignore", "-q", f".claude/workflows/_handoff/{WF}.md"],
-                             cwd=str(REPO_ROOT), capture_output=True, timeout=30)
-    assert ignored.returncode == 0, ".claude/workflows/ muss von Git ignoriert bleiben"
-
 
 # --- AC-7 -------------------------------------------------------------------
 
-def test_note_command_sections_and_no_workflow_error(tmp_path):
-    """AC-7: `note` landet unter Entscheidungen / offene Punkte / Dateien; ohne Workflow Exit 1."""
-    proj = _rich_project(tmp_path / "p")
-    env = _env(proj)
-    for args in (("Entscheidung X",), ("Frage Y", "--offen"),
-                 ("Z", "--datei", "core/hooks/workflow.py:10-20")):
-        res = _wf(proj, "note", *args, env=env)
-        assert res.returncode == 0, (args, res.stdout, res.stderr)
-    text = _read_hf(proj)
-    assert "Entscheidung X" in _section(text, "entscheidung"), text
-    assert "Frage Y" in _section(text, "offene punkte"), text
-    assert "Frage Y" not in _section(text, "entscheidung"), text
-    assert "core/hooks/workflow.py:10-20" in _section(text, "dateien"), text
-
-    (proj / ".claude" / "active_workflow").unlink()
-    res = _wf(proj, "note", "ohne Workflow", env=env)
-    assert res.returncode == 1, (res.stdout, res.stderr)
-    assert (res.stdout + res.stderr).strip(), "Fehlermeldung erwartet"
-    assert "Unknown command" not in res.stderr, res.stderr
-
 
 # --- AC-8 -------------------------------------------------------------------
-
-def test_resume_switches_and_prints_handoff(tmp_path):
-    """AC-8: `resume 739` aktiviert den ersten Treffer, gibt Status und Dateiinhalt aus;
-    kein Treffer -> `KEIN laufender Workflow`, Exit 0."""
-    proj = _rich_project(tmp_path / "p")
-    env = _env(proj)
-    base = _state(proj)
-    target, second = "feat-739-uebergabe", "fix-739-zwei"
-    for name in (target, second):
-        data = dict(base, name=name, issue_brief={"problem": "p", "goal": f"Ziel {name}"})
-        (proj / ".claude" / "workflows" / f"{name}.json").write_text(json.dumps(data))
-    assert _wf(proj, "switch", target, env=env).returncode == 0
-    res = _wf(proj, "phase", "phase6_implement", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _wf(proj, "switch", WF, env=env).returncode == 0
-    text = _read_hf(proj, target)
-
-    res = _wf(proj, "resume", "739", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert target in res.stdout and "Phase" in res.stdout, res.stdout
-    for line in _first_lines(text, 3):
-        assert line in res.stdout, (line, res.stdout)
-    status = _wf(proj, "status", env=env)
-    assert f"Workflow: {target}" in status.stdout, status.stdout
-
-    res = _wf(proj, "resume", "999", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "KEIN laufender Workflow" in res.stdout, res.stdout
-    assert f"Workflow: {target}" in _wf(proj, "status", env=env).stdout
 
 
 # --- AC-9 -------------------------------------------------------------------
@@ -501,30 +337,10 @@ def _banner_context(proj: Path, plugin: Path, source: str) -> str:
     return (out.get("hookSpecificOutput") or {}).get("additionalContext") or ""
 
 
-def test_session_banner_embeds_handoff_for_all_sources(tmp_path):
-    """AC-9: aktiver Workflow -> additionalContext enthält den Dateiinhalt (startup, clear,
-    compact); ohne aktiven Workflow nicht."""
-    proj = _rich_project(tmp_path / "p")
-    plugin = _plugin(tmp_path)
-    _phase6(proj, _env(proj))
-    text = _read_hf(proj)
-    head = _first_lines(text, 2)
-    for source in ("startup", "clear", "compact"):
-        ctx = _banner_context(proj, plugin, source)
-        for line in head:
-            assert line in ctx, (source, line, ctx)
-        assert GOAL in ctx, (source, ctx)
-
-    (proj / ".claude" / "active_workflow").unlink()
-    for source in ("startup", "clear", "compact"):
-        ctx = _banner_context(proj, plugin, source)
-        assert GOAL not in ctx, (source, ctx)
-
-
 # --- AC-10 ------------------------------------------------------------------
 
 def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
-    """AC-10: Startauftrag `--same` verweist auf `workflow.py resume <Workflow>`; der
+    """AC-10: Startauftrag `--same` verweist auf den Stand am Issue (#1712: `resume` entfernt); der
     Cloud-Startauftrag nennt Ziel, Phase und nächsten Schritt selbst."""
     proj = _wf_project(tmp_path / "same")
     herdr = _fake(tmp_path / "same")
@@ -532,7 +348,7 @@ def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert _kv(lines, "HANDOFF") == "herdr" and prompt, res.stdout
-    assert re.search(r"workflow\.py resume " + re.escape(WF) + r"\b", prompt), prompt
+    assert "workflow.py resume" not in prompt and "Lies den Stand am Issue #" in prompt, prompt
 
     proj = _project(tmp_path / "cloud")
     res = _handoff(proj, env=_env(proj, remote=True))
@@ -545,16 +361,6 @@ def test_start_prompts_use_resume_and_cloud_prompt_inlines_core(tmp_path):
 
 
 # --- AC-11 ------------------------------------------------------------------
-
-def test_phase_prints_handoff_file_line(tmp_path):
-    """AC-11: `phase` gibt `HANDOFF_FILE=<pfad>` auf die vorhandene Datei aus."""
-    proj = _rich_project(tmp_path / "p")
-    res = _phase6(proj, _env(proj))
-    value = _kv(res.stdout.splitlines(), "HANDOFF_FILE")
-    assert value, res.stdout
-    path = Path(value) if os.path.isabs(value) else proj / value
-    assert path.is_file(), (value, res.stdout)
-    assert os.path.realpath(path) == os.path.realpath(_hf(proj)), value
 
 
 # --- AC-12 ------------------------------------------------------------------

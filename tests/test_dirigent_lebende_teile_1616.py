@@ -110,7 +110,7 @@ def test_ac1_pruefung_laesst_bleibe_module_und_text_zu():
 def test_ac1_kein_lebendes_modul_importiert_alte_dirigent_module():
     dateien = _quelldateien()
     namen = {d.stem for d in dateien}
-    assert BLEIBE | {"nachweis", "herdr_bridge", "lage_uebersicht"} <= namen, "Suche unvollstaendig"
+    assert BLEIBE | {"herdr_bridge", "lage_uebersicht"} <= namen, "Suche unvollstaendig"
     treffer = [f"{d.relative_to(REPO_ROOT)}:{zeile} importiert {modul}" for d in dateien
                for zeile, modul in _verboten(d.read_text(encoding="utf-8"))]
     assert treffer == [], "\n".join(treffer)
@@ -151,62 +151,6 @@ def _c(text, zeit="2027-01-15T09:00:00Z", rolle="OWNER"):
 
 def _k(text, zeit=MERGE + 100, rolle="OWNER"):
     return {"rolle": rolle, "text": text, "zeit": zeit}
-
-
-def test_ac2_issue_daten_liest_stand_und_kommentare(nw, monkeypatch):
-    _gh(monkeypatch, nw, [_c("a", MERGE_ISO), _c("b", "2027-01-15T09:00:00+01:00", "NONE"),
-                          _c("c", None)])
-    offen, kommentare = nw.issue_daten(N)
-    assert offen is True
-    assert kommentare == [_k("a", MERGE), _k("b", MERGE, "NONE"), _k("c", None)]
-    _gh(monkeypatch, nw, [], state="CLOSED")
-    assert nw.issue_daten(N) == (False, [])
-
-
-def test_ac2_merge_zeiten_nur_gemergte_prs(nw, monkeypatch):
-    _gh(monkeypatch, nw, [], prs=[
-        {"number": 1, "merged": True, "mergedAt": MERGE_ISO},
-        {"number": 2, "merged": False, "mergedAt": None},
-        {"number": 3, "merged": True, "mergedAt": "2027-01-15T08:01:00Z"}])
-    assert nw.merge_zeiten(N) == [MERGE, MERGE + 60]
-
-
-@pytest.mark.parametrize("offen,merges,kommentare,weg", [
-    (True, [MERGE], [_k(NUR_NACHWEIS)], "nachweis"),
-    (True, [MERGE], [_k(NUR_CODE)], "bau"),
-    (True, [MERGE], [_k(ERREICHT)], "bau"),
-    (True, [MERGE], [_k("Abnahme: nicht erreicht\n\nOffen.")], "pruefen"),
-    (False, [MERGE], [_k(NUR_NACHWEIS)], "bau"),
-    (True, [], [_k(NUR_NACHWEIS)], "bau"),
-    (True, [MERGE], [], "bau"),
-    # Schreibrecht: nur OWNER, MEMBER, COLLABORATOR
-    (True, [MERGE], [_k(NUR_NACHWEIS, rolle="MEMBER")], "nachweis"),
-    (True, [MERGE], [_k(NUR_NACHWEIS, rolle="collaborator")], "nachweis"),
-    (True, [MERGE], [_k(NUR_NACHWEIS, rolle="CONTRIBUTOR")], "bau"),
-    (True, [MERGE], [_k(NUR_NACHWEIS, rolle=None)], "bau"),
-    # Zeitpunkt: nach dem letzten Merge, juengster Kommentar gilt
-    (True, [MERGE], [_k(NUR_NACHWEIS, MERGE)], "bau"),
-    (True, [MERGE, MERGE + 200], [_k(NUR_NACHWEIS)], "bau"),
-    (True, [MERGE], [_k(NUR_NACHWEIS, None)], "bau"),
-    (True, [MERGE], [_k(NUR_NACHWEIS, MERGE + 200), _k(NUR_CODE)], "nachweis"),
-    (True, [MERGE], [_k(NUR_NACHWEIS), _k(NUR_CODE, MERGE + 200)], "bau"),
-    # Form der ersten Zeile
-    (True, [MERGE], [_k("**Abnahme: Nicht erreicht.**\n\nFehlt: Nachweis")], "nachweis"),
-    (True, [MERGE], [_k("Hinweis\nAbnahme: nicht erreicht\nFehlt: Nachweis")], "bau"),
-])
-def test_ac2_bewertung_wie_bisher(nw, offen, merges, kommentare, weg):
-    assert nw.bewerten(offen, merges, kommentare)[0] == weg
-
-
-def test_ac2_bewertung_liefert_befundtext(nw):
-    assert nw.bewerten(True, [MERGE], [_k(NUR_NACHWEIS)])[2] == NUR_NACHWEIS
-
-
-def test_ac2_gesamter_weg_von_der_abfrage_bis_zum_ergebnis(nw, monkeypatch):
-    _gh(monkeypatch, nw, [_c(ERREICHT, "2027-01-15T07:00:00Z"), _c(NUR_NACHWEIS),
-                          _c(ERREICHT, "2027-01-15T10:00:00Z", "NONE")])
-    weg, grund, text = nw.pruefen(N)
-    assert (weg, text) == ("nachweis", NUR_NACHWEIS), grund
 
 
 # --- AC-3: Rechnerdatei und Ordnerzuordnung ohne dirigent_dienst ----------------------------

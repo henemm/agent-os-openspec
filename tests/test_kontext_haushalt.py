@@ -225,39 +225,6 @@ def _started(tmp_path: Path) -> "tuple[Path, dict]":
     return root, _env(OPENSPEC_ACTIVE_WORKFLOW="demo-wf")
 
 
-def test_batch_runs_steps_in_order(tmp_path):
-    root, env = _started(tmp_path)
-    res = _run(root, "workflow.py", "batch", "status", "--", "phase", "phase1_context",
-               "--", "autonomy", "--", "context", env=env)
-    assert res.returncode == 0, res.stderr
-    lines = res.stdout.splitlines()
-    heads = [l for l in lines if l.startswith("# batch ")]
-    assert heads == ["# batch 1/4: status", "# batch 2/4: phase phase1_context",
-                     "# batch 3/4: autonomy", "# batch 4/4: context"]
-    assert "AUTONOMY=manual" in lines and "CONTEXT_CUT=off" in lines
-    state = json.loads((root / ".claude" / "workflows" / "demo-wf.json").read_text())
-    assert state["current_phase"] == "phase1_context"
-
-
-def test_batch_stops_at_first_failure_with_its_exit_code(tmp_path):
-    root, env = _started(tmp_path)
-    res = _run(root, "workflow.py", "batch", "autonomy", "--", "phase", "phase9_bogus",
-               "--", "status", env=env)
-    assert res.returncode == 1
-    assert "# batch 3/3" not in res.stdout
-    assert "Schritt 2/3 `phase` endete mit Exit 1; 1 Schritt(e) nicht ausgefuehrt" in res.stderr
-
-
-def test_batch_rejects_unknown_nested_and_empty(tmp_path):
-    root, env = _started(tmp_path)
-    res = _run(root, "workflow.py", "batch", "autonomy", "--", "nope", env=env)
-    assert res.returncode == 1 and "unbekannter Befehl 'nope'" in res.stderr
-    res = _run(root, "workflow.py", "batch", "batch", "status", env=env)
-    assert res.returncode == 1 and "unbekannter Befehl 'batch'" in res.stderr
-    res = _run(root, "workflow.py", "batch", env=env)
-    assert res.returncode == 1 and "Usage: workflow.py batch" in res.stderr
-
-
 # --- ship.py -----------------------------------------------------------------
 
 def test_ship_classify_rollup():

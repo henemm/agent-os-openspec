@@ -28,7 +28,6 @@ tmp-Projekt (`.claude/hooks` bzw. `core/hooks`), damit der Hook-Pfad im Startauf
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -235,10 +234,11 @@ def _assert_iso(value) -> None:
     datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _queue_add_tokens(prompt: str) -> list:
-    m = re.search(r"python3 (\S*workflow\.py queue add[^`\n]*)", prompt)
-    assert m, f"`python3 …workflow.py queue add …` fehlt im Startauftrag:\n{prompt}"
-    return shlex.split(m.group(1))
+def _rest_issues(prompt: str) -> list:
+    """#1712: Restzeile statt `queue add`; Nummern der noch offenen Issues."""
+    assert "queue add" not in prompt, prompt
+    m = re.search(r"Danach offen im selben Auftrag: ([#0-9, ]+)", prompt)
+    return [int(n) for n in re.findall(r"#(\d+)", m.group(1))] if m else []
 
 
 # --- AC-1 -------------------------------------------------------------------
@@ -328,7 +328,7 @@ def test_handoff_route_herdr_and_inline(tmp_path):
 # --- AC-4 -------------------------------------------------------------------
 
 def test_prompt_content_numbers_note_spur(tmp_path):
-    """AC-4: Startauftrag mit Issue, 00-intake, queue add (Reihenfolge, note, spur), Regeln."""
+    """AC-4: Startauftrag mit Issue, 00-intake, Restzeile (Reihenfolge, note), Regeln."""
     note = 'Sag "hallo" zu Henning; danach $HOME nicht anfassen'
     proj = _project(tmp_path / "full", issues=((547, "open"), (551, "open"), (548, "open"),
                                                (549, "done")),
@@ -341,28 +341,22 @@ def test_prompt_content_numbers_note_spur(tmp_path):
 
     assert "#551" in prompt, prompt
     assert "00-intake" in prompt and "skills/00-intake/SKILL.md" in prompt, prompt
-    tokens = _queue_add_tokens(prompt)
-    assert tokens[:5] == [".claude/hooks/workflow.py", "queue", "add", "551", "548"], tokens
-    assert "547" not in tokens and "549" not in tokens, tokens
-    assert "--autark" in tokens, tokens
-    assert "--note" in tokens and tokens[tokens.index("--note") + 1] == note, tokens
-    assert "--spur" in tokens and tokens[tokens.index("--spur") + 1] == "kontext", tokens
+    assert _rest_issues(prompt) == [548], prompt
+    assert f"Hinweis zum Auftrag: {note}" in prompt, prompt
     assert "PO-Punkten" in prompt and "AskUserQuestion" in prompt, prompt
     assert "/clear" in prompt, prompt
     assert "frisch" in prompt and "#667" in prompt, prompt
     assert "CONTEXT_TOKENS" in prompt and "workflow.py context" in prompt, prompt
     assert ".claude/hooks/workflow.py context" in prompt, prompt
 
-    # Ohne note/spur: keine --note/--spur; Framework-Repo-Layout: core/hooks
+    # Ohne note: kein Hinweis; Framework-Repo-Layout: core/hooks
     proj = _project(tmp_path / "plain", layout="framework")
     res = _handoff(proj, env=_env(proj, remote=True), layout="framework")
     assert res.returncode == 0, (res.stdout, res.stderr)
     lines, prompt = _parse(res.stdout)
     assert prompt, res.stdout
-    tokens = _queue_add_tokens(prompt)
-    assert tokens[:5] == ["core/hooks/workflow.py", "queue", "add", "548", "549"], tokens
-    assert "--autark" in tokens, tokens
-    assert "--note" not in tokens and "--spur" not in tokens, tokens
+    assert _rest_issues(prompt) == [549], prompt
+    assert "Hinweis zum Auftrag" not in prompt, prompt
     assert "core/hooks/workflow.py context" in prompt, prompt
 
 
@@ -501,39 +495,6 @@ def test_mark_validation_and_normalize(tmp_path):
 
 # --- AC-9 -------------------------------------------------------------------
 
-def test_command_texts_mention_handoff():
-    """AC-9: 70-deploy nennen handoff, create_session, --mark cloud, --start."""
-    for name in ("70-deploy",):
-        for path in (COMMANDS_DIR / f"{name}.md", SKILLS_DIR / name / "SKILL.md"):
-            # #825: Schnittstellen-Token im ganzen Befehlstext, ohne Prosa-Abschnittsschnitt.
-            text = path.read_text(encoding="utf-8")
-            for needle in ("workflow.py handoff", "create_session", "handoff --mark cloud",
-                           "handoff --start", "/00-intake #M"):
-                assert needle in text, (str(path), needle)
-
-    wf_cmd = (COMMANDS_DIR / "80-workflow.md").read_text(encoding="utf-8")
-    assert "handoff" in wf_cmd, "80-workflow.md dokumentiert `handoff` nicht"
-    assert "--mark" in wf_cmd and "--start" in wf_cmd, "80-workflow.md: Optionen fehlen"
-
-    res = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "sync_skills.py"),
-                          "--check"], capture_output=True, text=True, cwd=str(REPO_ROOT),
-                         timeout=60)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-
 
 # --- AC-10 ------------------------------------------------------------------
 
-def test_endstate_unchanged(tmp_path):
-    """AC-10: endstate-Zeile „aus deinem Auftrag“ unveraendert."""
-    for label, autark, kind, line in (("autark", True, "waiting", WAIT_548),
-                                      ("manual", False, "you", YOU_548)):
-        proj = _project(tmp_path / label, issues=((547, "done"), (548, "open")), autark=autark)
-        herdr = _fake_herdr(tmp_path / label)
-        env = _env(proj, remote=True, claude=True, herdr=herdr)
-        res = subprocess.run([sys.executable, str(proj / ".claude" / "hooks" / "workflow.py"),
-                              "endstate"], capture_output=True, text=True, env=env,
-                             cwd=str(proj), timeout=60)
-        assert res.returncode == 0, (label, res.stdout, res.stderr)
-        lines = res.stdout.splitlines()
-        assert _kv(lines, "ENDSTATE") == kind, (label, res.stdout)
-        assert _kv(lines, "FOOTER") == line, (label, res.stdout)

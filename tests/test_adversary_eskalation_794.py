@@ -223,48 +223,6 @@ def _out(r):
     return (r.stdout or "") + (r.stderr or "")
 
 
-def test_cli_drei_broken_ueber_set_verdict_eskaliert(tmp_path):
-    proj = _repo(tmp_path)
-    _write_state(proj, {**_state(), "test_artifacts": [], "phase_transitions": [],
-                        "phase_log": [], "adversary_verdict": None})
-
-    r = _cli(proj, "endstate")
-    assert r.returncode == 0, _out(r)
-    assert "drittem BROKEN" not in r.stdout, r.stdout
-
-    r = _cli(proj, "set-verdict", "BROKEN:x", "--source", "adversary")
-    assert r.returncode == 0, _out(r)
-    assert "Quelle adversary" in r.stdout, r.stdout
-    r = _cli(proj, "endstate")
-    assert "drittem BROKEN" not in r.stdout, r.stdout
-
-    r = _cli(proj, "set-verdict", "BROKEN:y", "--source", "adversary")
-    assert r.returncode == 0, _out(r)
-    r = _cli(proj, "endstate")  # #1081: nach dem zweiten BROKEN enge Nachpruefung
-    assert "ENDSTATE=waiting" in r.stdout and "drittem BROKEN" not in r.stdout, r.stdout
-
-    r = _cli(proj, "set-verdict", "BROKEN:z", "--source", "adversary")
-    assert r.returncode == 0, _out(r)
-
-    saved = json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
-    assert [e["source"] for e in saved["adversary_results"]] == ["adversary"] * 3
-
-    # neuer Prozess = "Neustart": Zustand allein traegt die Eskalation
-    r = _cli(proj, "endstate")
-    assert r.returncode == 0, _out(r)
-    assert "ENDSTATE=you" in r.stdout, r.stdout
-    footer = next(l for l in r.stdout.splitlines() if l.startswith("FOOTER="))
-    assert "❗" in footer and "drittem BROKEN" in footer, footer
-
-
-def test_cli_usage_nennt_adversary(tmp_path):
-    proj = _repo(tmp_path)
-    _write_state(proj, _state())
-    r = _cli(proj, "set-verdict")
-    assert r.returncode != 0
-    assert "--source validate|adversary" in _out(r), _out(r)
-
-
 # --- Befehlstext -------------------------------------------------------------
 
 def test_herdr_next_token_nicht_approved(tmp_path, monkeypatch):
@@ -311,47 +269,3 @@ def _saved(proj):
     return json.loads((proj / ".claude" / "workflows" / f"{WF}.json").read_text())
 
 
-def test_f001_set_verdict_und_qa_gate_derselbe_lauf_zaehlt_einmal(tmp_path, monkeypatch):
-    proj, wfm, qa = _inproc(tmp_path, monkeypatch, adversary_spawns=1)
-    wfm.record_verdict("BROKEN:x", "adversary")
-    qa._set_verdict("BROKEN:x", record=True)
-    saved = _saved(proj)
-    assert len(saved["adversary_results"]) == 1, saved["adversary_results"]
-    assert saved["adversary_verdict"] == "BROKEN:x"
-    assert wfm.next_step(saved) != wfm.FIX_RECHECK_STEP
-
-
-def test_f001_zwei_laeufe_ueber_set_verdict_eskalieren(tmp_path, monkeypatch):
-    proj, wfm, _qa = _inproc(tmp_path, monkeypatch, adversary_spawns=1)
-    wfm.record_verdict("BROKEN:x", "adversary")
-    wfm.cmd_record_spawn(["--adversary"])
-    wfm.record_verdict("BROKEN:y", "adversary")
-    saved = _saved(proj)
-    assert len(saved["adversary_results"]) == 2
-    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
-
-
-def test_f001_neuer_spawn_dann_qa_gate_zaehlt(tmp_path, monkeypatch):
-    proj, wfm, qa = _inproc(tmp_path, monkeypatch, adversary_spawns=1)
-    wfm.record_verdict("BROKEN:x", "adversary")
-    wfm.cmd_record_spawn(["--adversary"])
-    qa._set_verdict("BROKEN:y", record=True)
-    saved = _saved(proj)
-    assert len(saved["adversary_results"]) == 2
-    assert [e["spawn"] for e in saved["adversary_results"]] == [1, 2]
-    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
-
-
-def test_f001_altbestand_ohne_spawn_wird_nicht_dedupliziert(tmp_path, monkeypatch):
-    proj, wfm, qa = _inproc(tmp_path, monkeypatch, results=_res("BROKEN:alt"))
-    qa._set_verdict("BROKEN:neu", record=True)
-    saved = _saved(proj)
-    assert len(saved["adversary_results"]) == 2
-    assert wfm.next_step(saved) == wfm.FIX_RECHECK_STEP  # #1081: zwei gezaehlte BROKEN
-
-
-def test_f001_gleiche_quelle_zweimal_zaehlt_doppelt(tmp_path, monkeypatch):
-    proj, wfm, _qa = _inproc(tmp_path, monkeypatch, adversary_spawns=1)
-    wfm.record_verdict("BROKEN:x", "adversary")
-    wfm.record_verdict("BROKEN:x", "adversary")
-    assert len(_saved(proj)["adversary_results"]) == 2

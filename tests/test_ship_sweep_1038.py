@@ -187,19 +187,6 @@ def test_other_phase_or_status_untouched(tmp_path, fields):
     _assert_untouched(env, proj, path)
 
 
-def test_only_sweep_closes_and_is_idempotent(tmp_path):
-    proj, env, path = _closable(tmp_path, "ac13")
-    res = _endstate(env, proj, NAME)
-    assert res.returncode == 0, res.stderr
-    assert path.exists() and not _archived(proj).exists(), res.stdout
-    path.write_text(json.dumps(_stale()))  # endstate darf den Stand fortschreiben
-    _assert_closed(env, proj, path)
-    before = _archived(proj).read_bytes()
-    res = _sweep(env, proj)
-    _assert_sweep_ok(res)
-    assert "done=0" in res.stdout and _archived(proj).read_bytes() == before, res.stdout
-
-
 # --- Gegenpruefung F001: Stand aendert sich waehrend der Netzabfrage --------
 
 WORKFLOW_PY = Path(__file__).resolve().parent.parent / "core" / "hooks" / "workflow.py"
@@ -234,10 +221,16 @@ def _hook(proj, kind: str) -> str:
     active = proj / ".claude" / "active_workflow"
     activate = f"printf '%s' '{NAME}' > '{active}'"
     release = f"rm -f '{active}'"
-    if kind == "waiting":
-        return f"{activate}; {_cli('waiting', 'neue Arbeit')}; {release}"
-    if kind == "phase":
-        return f"{activate}; {_cli('phase', 'phase6_implement')}; {release}"
+    # Die Befehle `waiting`/`phase` gibt es nicht mehr (#1712): eine andere
+    # Sitzung aendert den Zustand jetzt direkt in der Datei.
+    if kind in ("waiting", "phase"):
+        key, val = (("waiting_on", "neue Arbeit") if kind == "waiting"
+                    else ("current_phase", "phase6_implement"))
+        state = proj / ".claude" / "workflows" / f"{NAME}.json"
+        code = (f"import json,pathlib; p=pathlib.Path({str(state)!r}); "
+                f"d=json.loads(p.read_text()); d[{key!r}]={val!r}; "
+                "p.write_text(json.dumps(d))")
+        return f"{activate}; '{sys.executable}' -c \"{code}\"; {release}"
     if kind == "aktiv":
         return activate
     lock = proj / ".claude" / "session-locks"

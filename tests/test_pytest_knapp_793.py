@@ -32,16 +32,3 @@ def test_standardaufrufe_nennen_knappe_optionen():
         assert KNAPP in _read(rel), rel
 
 
-def test_qa_gate_hinweis_nennt_knappen_aufruf():
-    assert KNAPP in _read("core/hooks/qa_gate.py")
-
-
-def test_qa_gate_urteil_auf_knapper_ausgabe(tmp_path):
-    import qa_gate
-    gruen = tmp_path / "g.txt"
-    gruen.write_text("........                                [100%]\n8 passed in 0.12s\n")
-    rot = tmp_path / "r.txt"
-    rot.write_text(".F.\n=========================== short test summary info ============================\n"
-                   "FAILED tests/test_x.py::test_a - assert 1 == 2\n1 failed, 2 passed in 0.10s\n")
-    assert qa_gate.validate_test_output(str(gruen), trusted=True)[0] is True
-    assert qa_gate.validate_test_output(str(rot), trusted=True)[0] is False

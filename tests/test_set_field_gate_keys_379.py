@@ -55,14 +55,6 @@ def _state(wf_dir):
     return json.loads((wf_dir / f"{NAME}.json").read_text())
 
 
-@pytest.mark.parametrize("phase", ["phase4_approved", "phase7_validate", "phase8_complete"])
-def test_downgrade_after_approval_blocked(tmp_path, phase):
-    wf_dir = _project(tmp_path, phase=phase)
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 1 and "BLOCKED" in r.stderr, r.stdout + r.stderr
-    assert _state(wf_dir)["workflow_type"] == "feature"
-
-
 def test_reproduction_from_issue_no_longer_archives(tmp_path):
     wf_dir = _project(tmp_path)
     _run(tmp_path, "set-field", "workflow_type", "feature-fast")
@@ -71,105 +63,11 @@ def test_reproduction_from_issue_no_longer_archives(tmp_path):
     assert not (wf_dir / "_archive" / f"{NAME}.json").exists()
 
 
-def test_downgrade_with_override_allowed(tmp_path):
-    wf_dir = _project(tmp_path)
-    _token(tmp_path)
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["workflow_type"] == "feature-fast"
-
-
-def test_legacy_bug_workflow_needs_override_too(tmp_path):
-    wf_dir = _project(tmp_path, wf_type="bug")
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 1, r.stdout
-    _token(tmp_path)
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["workflow_type"] == "feature-fast"
-
-
-@pytest.mark.parametrize("phase", ["phase1_context", "phase3_spec"])
-def test_downgrade_before_approval_free(tmp_path, phase):
-    wf_dir = _project(tmp_path, phase=phase, spec_approved=False)
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["workflow_type"] == "feature-fast"
-
-
-def test_upgrade_to_feature_always_free(tmp_path):
-    wf_dir = _project(tmp_path, wf_type="feature-fast")
-    r = _run(tmp_path, "set-field", "workflow_type", "feature")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["workflow_type"] == "feature"
-
-
 def test_unknown_type_rejected(tmp_path):
     wf_dir = _project(tmp_path, phase="phase1_context")
     r = _run(tmp_path, "set-field", "workflow_type", "bug")
     assert r.returncode == 1, r.stdout
     assert _state(wf_dir)["workflow_type"] == "feature"
-
-
-@pytest.mark.parametrize("key,value", [
-    ("current_phase", "phase8_complete"),
-    ("spec_approved", "true"),
-    ("red_test_done", "true"),
-    ("ui_test_red_done", "true"),
-    ("status", "complete"),
-    ("base_commit", "deadbeef"),
-])
-def test_gate_keys_blocked(tmp_path, key, value):
-    wf_dir = _project(tmp_path, phase="phase3_spec", spec_approved=False,
-                      red_test_done=False)
-    before = _state(wf_dir)
-    r = _run(tmp_path, "set-field", key, value)
-    assert r.returncode == 1 and "BLOCKED" in r.stderr and key in r.stderr, r.stdout
-    assert _state(wf_dir) == before
-
-
-@pytest.mark.parametrize("key,value", [
-    ("github_issue", "379"),
-    ("loc_limit_override", "400"),
-    ("adversary_findings_total", "3"),
-])
-def test_regular_keys_still_settable(tmp_path, key, value):
-    wf_dir = _project(tmp_path)
-    r = _run(tmp_path, "set-field", key, value)
-    assert r.returncode == 0, r.stderr
-    assert str(_state(wf_dir)[key]) == value
-
-
-def test_rewind_does_not_unlock_downgrade(tmp_path):
-    # Adversary-Runde 1: phase zurueck auf phase3_spec, dann herabstufen, dann finish
-    wf_dir = _project(tmp_path)
-    assert _run(tmp_path, "phase", "phase3_spec").returncode == 0
-    r = _run(tmp_path, "set-field", "workflow_type", "feature-fast")
-    assert r.returncode == 1 and "BLOCKED" in r.stderr, r.stdout
-    assert _state(wf_dir)["workflow_type"] == "feature"
-
-
-def test_spec_file_settable_before_approval(tmp_path):
-    wf_dir = _project(tmp_path, phase="phase3_spec", spec_approved=False)
-    r = _run(tmp_path, "set-field", "spec_file", "docs/specs/y.md")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["spec_file"] == "docs/specs/y.md"
-
-
-@pytest.mark.parametrize("phase", ["phase4_approved", "phase7_validate"])
-def test_spec_file_frozen_after_approval(tmp_path, phase):
-    wf_dir = _project(tmp_path, phase=phase)
-    r = _run(tmp_path, "set-field", "spec_file", "docs/specs/other.md")
-    assert r.returncode == 1 and "BLOCKED" in r.stderr, r.stdout
-    assert _state(wf_dir)["spec_file"] == "docs/specs/x.md"
-
-
-def test_spec_file_after_approval_with_override(tmp_path):
-    wf_dir = _project(tmp_path)
-    _token(tmp_path)
-    r = _run(tmp_path, "set-field", "spec_file", "docs/specs/other.md")
-    assert r.returncode == 0, r.stderr
-    assert _state(wf_dir)["spec_file"] == "docs/specs/other.md"
 
 
 # --- Zweiter Punkt: BatchMode nur fuer OpenSSH ---

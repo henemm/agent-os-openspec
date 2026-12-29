@@ -156,7 +156,7 @@ Fuer die Validierung nach Implementation (seit 4.39.0, #742): Der Hauptkontext f
 selbst aus, dazu genau ein Pruef-Agent.
 
 ```
-python3 .claude/hooks/qa_gate.py --run   # Tests und Regression, im Hauptkontext
+pytest -n 4   # Tests und Regression, im Hauptkontext (Testbefehl des Projekts)
 Task(model="haiku", prompt="Spec und Scope Check: jedes AC erfuellt? Dateien ausserhalb der Spec?")
 ```
 
