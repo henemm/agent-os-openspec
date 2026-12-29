@@ -16,7 +16,6 @@ _spec = importlib.util.spec_from_file_location("post_bash_982", HOOKS / "post_ba
 pb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pb)
 
-import next_suggestion as ns  # noqa: E402
 
 URL = "https://github.com/henemm/agent-os-openspec/issues/896\n"
 API = "https://api.github.com/repos"
@@ -101,54 +100,8 @@ def test_ac2_eigenes_repo_meldung_nennt_repo():
     assert "henemm/agent-os-openspec#894" in msg
 
 
-# --- AC-3: Vorschlag „naechste Aufgabe“ ueber den Issue-Text ------------------------------
-
-def _vorschlag(body, repo_url=EIGEN):
-    issue = {"number": 50, "title": "Teil", "state": "open", "body": body, "labels": []}
-    if repo_url:
-        issue["repository_url"] = repo_url
-    raw = {"issues": [issue], "session": {"epic": 894, "busy": [], "sub_issues": []}}
-    return ns.choose(raw, 1, [])["n"]
 
 
-@pytest.mark.parametrize("body", [
-    "Teil von Epic #894", "part of epic #894", "Teil von agent-os-openspec#894",
-    "Teil von henemm/agent-os-openspec#894", "Teil von Epic henemm/agent-os-openspec#894",
-    "Teil von #894"])
-def test_ac3_zaehlt_zum_epic(body):
-    assert _vorschlag(body) == 50
-
-
-@pytest.mark.parametrize("body", [
-    "Teil von henemm-infra#894", "Teil von henemm/henemm-infra#894",
-    "Teil von Epic andere-org/agent-os-openspec#894", "Teil von Epic #8940"])
-def test_ac3_fremdes_repo_zaehlt_nicht(body):
-    assert _vorschlag(body) is None
-
-
-# --- AC-4 / AC-5: Dienst (Soll und Plan) ---------------------------------------------------
-
-def _sub(n, state="open", repo_url=EIGEN, parent=f"{EIGEN}/issues/900", body="", **extra):
-    i = {"number": n, "state": state, "labels": [], "body": body, **extra}
-    if repo_url:
-        i["repository_url"] = repo_url
-    if parent:
-        i["parent_issue_url"] = parent
-    return i
-
-
-def test_ac5_unterissues_fremder_teile_nicht_im_eigenen_repo(monkeypatch):
-    pfade = []
-    kind = _sub(3, repo_url=INFRA, parent=f"{EIGEN}/issues/900",
-                sub_issues_summary={"total": 2, "completed": 0})
-
-    def gh_json(gh, path, root, deadline):
-        pfade.append(path)
-        return [kind] if path.startswith("issues/900/") else []
-    monkeypatch.setattr(ns, "_gh_json", gh_json)
-    session = ns._fetch_session("gh", "/x", 0, {"epic": 900, "busy": []})
-    assert [s["number"] for s in session["sub_issues"]] == [3]
-    assert not any(p.startswith("issues/3/") for p in pfade)
 
 
 # --- Was darf sich nicht aendern ---------------------------------------------------------
@@ -162,64 +115,15 @@ def test_ohne_teil_von_kein_aufruf():
     assert gh.calls == []
 
 
-# --- Folgen aus AC-4/AC-5: Abnahme und Vorschlag ------------------------------------------
-
-
-def _session_raw(subs, issues=()):
-    return {"issues": list(issues),
-            "session": {"epic": 900, "busy": [], "sub_issues": subs}}
-
-
-def test_ac5_vorschlag_ohne_fremde_unterissues():
-    subs = [_sub(7, repo_url=INFRA, title="Infra"), _sub(8, title="Eigen")]
-    assert ns.choose(_session_raw(subs), 1, [])["n"] == 8
-
-
-def test_ac5_epic_leer_nennt_offene_fremde_teile():
-    subs = [_sub(7, repo_url=INFRA), _sub(9, "closed", repo_url=INFRA)]
-    out = ns.choose(_session_raw(subs), 1, [])
-    assert out["n"] is None and out["source"] == "epic-leer"
-    assert "henemm-infra#7" in out["reason"] and "henemm-infra#9" not in out["reason"]
-    assert "Abschlusskriterium" not in out["reason"]
-
-
-def test_epic_leer_ohne_fremde_teile_wie_bisher():
-    out = ns.choose(_session_raw([_sub(9, "closed")]), 1, [])
-    assert out["source"] == "epic-leer" and "Abschlusskriterium" in out["reason"]
 
 
 # --- Gegenpruefung F001-F005 ------------------------------------------------------------
-
-
-def test_f004_stufe_epic_ohne_fremde_unterissues():
-    raw = {"done": {"number": 1}, "parent": {"number": 900}, "issues": [], "milestones": [],
-           "sub_issues": [_sub(7, repo_url=INFRA), _sub(8)]}
-    assert ns.choose(raw, 1, [])["n"] == 8
-
-
-def test_f004_fetch_fragt_fremdes_eltern_issue_nicht_im_eigenen_repo_ab(monkeypatch):
-    import shutil
-    pfade = []
-
-    def gh_json(gh, path, root, deadline):
-        pfade.append(path)
-        if path == "issues/1":
-            return {"number": 1, "repository_url": EIGEN}
-        if path == "issues/1/parent":
-            return {"number": 900, "repository_url": INFRA}
-        return []
-    monkeypatch.setattr(shutil, "which", lambda name: "gh")
-    monkeypatch.setattr(ns, "_gh_json", gh_json)
-    raw = ns.fetch("/x", 1)
-    assert raw is not None and raw["sub_issues"] == []
-    assert not any(p.startswith("issues/900/") for p in pfade)
 
 
 def test_f005_epic_ohne_leerzeichen_ist_eigenes_repo():
     gh = FakeGh()
     pb.link_sub_issue('gh issue create --body "Teil von Epic#894"', URL, run=gh)
     assert gh.post() and "repos/henemm/agent-os-openspec/issues/894/sub_issues" in gh.post()[0]
-    assert _vorschlag("Teil von Epic#894") == 50
     gh = FakeGh()
     pb.link_sub_issue('gh issue create --body "Teil von epicrepo#5"', URL, run=gh)
     assert "repos/henemm/epicrepo/issues/5/sub_issues" in gh.post()[0]

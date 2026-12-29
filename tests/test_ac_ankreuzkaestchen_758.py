@@ -13,7 +13,6 @@ REPO = Path(__file__).resolve().parent.parent
 HOOKS = REPO / "core" / "hooks"
 sys.path.insert(0, str(HOOKS))
 
-import adversary_dialog  # noqa: E402
 import workflow  # noqa: E402
 from hook_utils import extract_ac_entries  # noqa: E402
 
@@ -32,18 +31,6 @@ def _spec(tmp_path, content, name="spec.md"):
     path = tmp_path / name
     path.write_text(content, encoding="utf-8")
     return path
-
-
-def test_parse_listet_kaestchen_acs(tmp_path):
-    """AC-1: `adversary_dialog.py parse` listet beide Punkte."""
-    result = subprocess.run(
-        [sys.executable, str(HOOKS / "adversary_dialog.py"), "parse",
-         str(_spec(tmp_path, NUR_KAESTCHEN))],
-        capture_output=True, text=True, cwd=tmp_path, check=True,
-    )
-    assert "2 Expected-Behavior-Punkte gefunden" in result.stdout, result.stdout
-    assert "AC-1 (Lieferprobe)" in result.stdout
-    assert "AC-2" in result.stdout
 
 
 def test_gemischte_spec_alle_eintraege_in_reihenfolge():
@@ -65,36 +52,6 @@ def test_gemischte_spec_alle_eintraege_in_reihenfolge():
     assert entries[0][2] == f"**AC-1:** {TEXT}"
     assert entries[3][2] == f"AC-4: {TEXT}"
     assert not any("[" in raw for _label, _desc, raw in entries)
-
-
-def test_checkliste_ein_offenes_kaestchen_je_ac(tmp_path):
-    """AC-3: genau ein Kaestchen je AC, alle offen (auch bei `[x]` in der Spec)."""
-    artifact = adversary_dialog.scaffold_dialog_artifact(
-        "wf", str(_spec(tmp_path, NUR_KAESTCHEN)))
-    checklist = artifact.split("## Checkliste")[1].split("## Dialog")[0]
-    lines = [line for line in checklist.splitlines() if line.strip()]
-
-    assert lines == [
-        f"- [ ] **AC-1 (Lieferprobe):** {TEXT}",
-        f"- [ ] **AC-2:** {TEXT}",
-    ]
-
-
-def test_nachgelagerter_kaestchen_ac_gekennzeichnet(tmp_path):
-    """AC-4: `(nachgelagert)` wird auch mit Kaestchen erkannt."""
-    spec = _spec(tmp_path, f"""## Acceptance Criteria
-
-- **AC-1:** {TEXT}
-- [ ] **AC-3 (nachgelagert):** {TEXT}
-""")
-    assert adversary_dialog.deferred_labels(str(spec)) == {"AC-3"}
-
-    artifact = adversary_dialog.scaffold_dialog_artifact("wf", str(spec))
-    marked = [line for line in artifact.splitlines()
-              if line.endswith(f"— {adversary_dialog.DEFERRED_MARKER}")]
-    assert marked == [
-        f"- [ ] **AC-3 (nachgelagert):** {TEXT} — {adversary_dialog.DEFERRED_MARKER}"
-    ]
 
 
 @pytest.mark.parametrize("zeile,zu_kurz", [

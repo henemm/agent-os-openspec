@@ -88,7 +88,6 @@ B_FILES = [
 
 # Dateien, die die verbotenen Muster bewusst enthalten duerfen.
 AC1_EXEMPT = {
-    "test_plan_pane_lifecycle_496.py",   # #818, nie anfassen
     "test_changelog_helper_817.py",      # Helfer-Selbsttest
     "test_wortlaut_proben_817.py",       # diese Datei (Musterdefinitionen)
     "_changelog.py",                     # der Helfer selbst

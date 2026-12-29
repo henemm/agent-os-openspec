@@ -10,9 +10,10 @@ def _t(p):
 
 def test_ac1_adversary_prompt_klarstellung_statt_ambiguous():
     s = _t("core/agents/implementation-validator.md")
-    assert "Spec-Klarstellung nötig" in s
-    assert "Auslegung der Spec ist kein AMBIGUOUS" in s
-    assert "AMBIGUOUS nur bei Produktumfang oder sichtbarem Verhalten" in s
+    # #1712: ohne Spec gilt die Regel fuer das Ticket.
+    assert "Klarstellung nötig" in s
+    assert "A merely interpretable ticket is not AMBIGUOUS" in s
+    assert "Produktumfang oder sichtbares Verhalten" in s
     assert "User should review F003" not in s
 
 

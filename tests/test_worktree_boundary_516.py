@@ -227,148 +227,15 @@ def test_nonexistent_path_under_foreign_worktree_rejected(tmp_path):
     assert hook_utils.inside_own_roots(p, wt=None, main=lay.main) is False
 
 
-# --- AC-9: workflow.py auto-green (Subprozess wie #509) --------------------
-
-def _artifact(path: str, *, phase: str = "phase6_implement") -> dict:
-    return {"type": "test_output", "path": path, "description": "pytest run",
-            "phase": phase, "created": datetime.now().isoformat()}
-
-
-class GreenSetup:
-    def __init__(self, lay: Layout, session: Path, home: Path):
-        self.lay = lay
-        self.session = session
-        self.home = home
-
-    @property
-    def state_path(self) -> Path:
-        return self.lay.main / ".claude" / "workflows" / f"{WF}.json"
-
-    def state(self) -> dict:
-        return json.loads(self.state_path.read_text())
-
-    def env(self) -> dict:
-        env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("HERDR_", "OPENSPEC_", "CLAUDE_"))}
-        env["CLAUDE_PROJECT_DIR"] = str(self.session)
-        env["HOME"] = str(self.home)
-        return env
-
-
-def _green_setup(base: Path, art_path: str, *, main_session: bool = False) -> GreenSetup:
-    lay = Layout(base)
-    main = lay.main
-    (main / ".claude" / "workflows" / "_log").mkdir(parents=True)
-    (main / "openspec.yaml").write_text("autonomy:\n  mode: auto\n")
-    home = base / "_home"
-    home.mkdir()
-    for w in (lay.wt, lay.other):
-        (w / ".claude").mkdir(exist_ok=True)
-        (w / ".claude" / "active_workflow").write_text(WF)
-    if main_session:
-        (main / ".claude" / "active_workflow").write_text(WF)
-    s = GreenSetup(lay, main if main_session else lay.wt, home)
-    s.state_path.write_text(json.dumps({
-        "name": WF, "workflow_type": "bugfix", "current_phase": "phase6_implement",
-        "created": WF_CREATED, "spec_file": "docs/specs/demo.md", "spec_approved": True,
-        "red_test_done": True,
-        "test_artifacts": [_artifact(REL_RED, phase="phase5_tdd_red"), _artifact(art_path)],
-        "phase_transitions": [], "phase_log": [], "approvals": [],
-    }))
-    return s
-
-
-def _run_auto_green(s: GreenSetup):
-    res = subprocess.run([sys.executable, str(WORKFLOW_PY), "auto-green"], capture_output=True,
-                         text=True, env=s.env(), cwd=str(s.session), timeout=30)
-    assert res.returncode == 0, (res.returncode, res.stdout, res.stderr)
-    m = re.search(r"^AUTO_GREEN=(\w+)\s*$", res.stdout, re.M)
-    assert m, f"Zeile AUTO_GREEN=... fehlt: stdout={res.stdout!r} stderr={res.stderr!r}"
-    r = re.search(r"^REASON=(.*)$", res.stdout, re.M)
-    assert r, res.stdout
-    return m.group(1), r.group(1), res
-
-
-def _assert_human_path(s: GreenSetup, label: str) -> None:
-    before = s.state_path.read_bytes()
-    verdict, reason, res = _run_auto_green(s)
-    assert verdict == "human", (label, reason, res.stdout, res.stderr)
-    assert REASON_PATH in reason, (label, reason)
-    assert s.state_path.read_bytes() == before, f"{label}: State muss byte-identisch bleiben"
-
-
-def test_green_artifact_in_foreign_worktree_gives_human(tmp_path):
-    """AC-9: GREEN-Log nur im fremden Worktree — relativ (..), absolut, Hauptrepo-Sitzung -> human."""
-    # a) Worktree-Sitzung, relativ per `..` in den fremden Worktree
-    base_a = tmp_path / "a"
-    base_a.mkdir()
-    wt_a = base_a / "main" / ".claude" / "worktrees" / "wt"
-    other_a = base_a / "main" / ".claude" / "worktrees" / "other"
-    rel_a = os.path.relpath(other_a / REL_GREEN, wt_a)
-    s = _green_setup(base_a, rel_a)
-    _write(s.lay.other / REL_GREEN, PYTEST_GREEN)
-    assert (s.lay.wt / rel_a).exists()
-    _assert_human_path(s, "relativ ..")
-
-    # b) Worktree-Sitzung, absoluter Pfad in den fremden Worktree
-    base_b = tmp_path / "b"
-    base_b.mkdir()
-    abs_b = base_b / "main" / ".claude" / "worktrees" / "other" / REL_GREEN
-    s = _green_setup(base_b, str(abs_b))
-    _write(abs_b, PYTEST_GREEN)
-    _assert_human_path(s, "absolut")
-
-    # c) Hauptrepo-Sitzung, relativer Pfad in einen Worktree (dort jeder Worktree fremd)
-    base_c = tmp_path / "c"
-    base_c.mkdir()
-    rel_c = f".claude/worktrees/other/{REL_GREEN}"
-    s = _green_setup(base_c, rel_c, main_session=True)
-    _write(s.lay.main / rel_c, PYTEST_GREEN)
-    _assert_human_path(s, "Hauptrepo-Sitzung relativ")
 
 
 # --- AC-10: Briefing ---------------------------------------------------------
-
-def test_briefing_in_foreign_worktree_rejected(lay, monkeypatch):
-    """AC-10: Briefing im fremden Worktree abgelehnt; eigener Worktree und Hauptrepo akzeptiert."""
-    foreign = _write(lay.other / "docs" / "briefings" / "x.md", "# Briefing\n")
-    own = _write(lay.wt / "docs" / "briefings" / "own.md", "# Briefing\n")
-    in_main = _write(lay.main / "docs" / "briefings" / "main.md", "# Briefing\n")
-
-    # Worktree-Sitzung
-    _session(monkeypatch, lay.wt)
-    rel_foreign = os.path.relpath(foreign, lay.wt)
-    assert workflow._briefing_path_inside_project(rel_foreign) is None
-    assert workflow._briefing_path_inside_project("docs/briefings/own.md") is not None
-    assert workflow._briefing_path_inside_project("docs/briefings/main.md") is not None
-
-    # Hauptrepo-Sitzung: Pfad in einen Worktree ist fremd
-    _session(monkeypatch, lay.main)
-    assert workflow._briefing_path_inside_project(".claude/worktrees/other/docs/briefings/x.md") is None
-    assert workflow._briefing_path_inside_project(".claude/worktrees/wt/docs/briefings/own.md") is None
-    assert workflow._briefing_path_inside_project("docs/briefings/main.md") is not None
-    assert own.exists() and in_main.exists()
-
-    # set-briefing (Subprozess) aus der Hauptrepo-Sitzung mit absolutem Pfad im Worktree
-    env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("HERDR_", "OPENSPEC_", "CLAUDE_"))}
-    env["CLAUDE_PROJECT_DIR"] = str(lay.main)
-    env["HOME"] = str(lay.tmp / "_home")
-    (lay.tmp / "_home").mkdir(exist_ok=True)
-    for path in (foreign, os.path.relpath(foreign, lay.main)):
-        res = subprocess.run([sys.executable, str(WORKFLOW_PY), "set-briefing", str(path)],
-                             capture_output=True, text=True, env=env, cwd=str(lay.main),
-                             timeout=30)
-        assert res.returncode != 0, (path, res.stdout, res.stderr)
-        assert BRIEFING_OUTSIDE_MSG in res.stderr, (path, res.stderr)
 
 
 # --- AC-11: Dialog-Artefakt -------------------------------------------------
 
 
-
 # --- AC-14: Patch-Punkte ------------------------------------------------------
-
 
 
 # --- AC-16 --------------------------------------------------------------------

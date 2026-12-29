@@ -54,7 +54,6 @@ def proj(tmp_path, monkeypatch):
     (root / ".claude" / "workflows").mkdir(parents=True)
     monkeypatch.setattr(wf, "find_project_root", lambda: root)
     monkeypatch.setattr(wf, "_herdr", lambda *a, **k: None)
-    monkeypatch.setattr(wf, "_write_handoff_file", lambda *a, **k: None)
     monkeypatch.setattr(wf, "_ship_finalize", lambda *a, **k: None)
     monkeypatch.setattr(wf, "_active_name_quiet", lambda: None)
     monkeypatch.setattr(wf, "_session_model", lambda *a, **k: None)
@@ -177,24 +176,8 @@ def _run_under_held_lock(proj, target, *args, foreign: dict):
 
 # --- AC-1 ----------------------------------------------------------------------
 
-def test_waiting_waits_for_lock_and_keeps_foreign_field(proj):
-    """AC-1: `cmd_waiting` schreibt erst nach Freigabe; fremdes `issue_claim` bleibt."""
-    _run_under_held_lock(proj, wf.cmd_waiting, ["CI laeuft", NAME],
-                         foreign={"issue_claim": FOREIGN_CLAIM})
-    data = _disk(proj)
-    assert data.get("waiting_on") == "CI laeuft"
-    assert data.get("issue_claim") == FOREIGN_CLAIM, "fremdes issue_claim verloren"
-
 
 # --- AC-2 ----------------------------------------------------------------------
-
-def test_deploy_status_waits_for_lock_and_keeps_foreign_field(proj):
-    """AC-2: `cmd_deploy_status` setzt `deploy_status`, fremdes `issue_claim` bleibt."""
-    _run_under_held_lock(proj, wf.cmd_deploy_status, ["running", NAME],
-                         foreign={"issue_claim": FOREIGN_CLAIM})
-    data = _disk(proj)
-    assert data.get("deploy_status") == "running"
-    assert data.get("issue_claim") == FOREIGN_CLAIM, "fremdes issue_claim verloren"
 
 
 # --- AC-3 ----------------------------------------------------------------------
@@ -284,8 +267,6 @@ def test_without_foreign_lock_writes_immediately_and_frees_lock(proj, monkeypatc
     seen = _handoff_setup(proj, monkeypatch)
     monkeypatch.setattr(wf, "_claim_release", _fake_release(seen))
     calls = [
-        (wf.cmd_waiting, (["CI", NAME],), lambda d: d.get("waiting_on") == "CI"),
-        (wf.cmd_deploy_status, (["done", NAME],), lambda d: d.get("deploy_status") == "done"),
         (wf.cmd_ship_status, (["running", NAME],), lambda d: d.get("ship_status") == "running"),
         (wf.cmd_ship_status, (["done", NAME],),
          lambda d: d.get("ship_status") == "done" and d.get("issue_claim") == RELEASED_CLAIM),

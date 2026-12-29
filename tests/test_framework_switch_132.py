@@ -253,25 +253,14 @@ def _abschnitt(text: str, titel: str) -> "str | None":
 
 def test_1710_leitstand_md_projekte_ohne_ablauf():
     text = (REPO_ROOT / "core" / "agents" / "leitstand.md").read_text(encoding="utf-8")
-    teil = _abschnitt(text, "Projekte ohne Ablauf")
-    assert teil is not None, "Abschnitt '## Projekte ohne Ablauf' fehlt"
+    # #1712: gilt jetzt fuer alle Projekte (Abschnitt "Ohne Phasen und Freigabewoerter").
+    teil = _abschnitt(text, "Ohne Phasen und Freigabewörter (Epic #1709)")
+    assert teil is not None, "Abschnitt '## Ohne Phasen und Freigabewörter' fehlt"
     flach = " ".join(teil.split())
-    assert "enabled: false" in flach, flach
     for wort in ("`approved`", "`go`", "`auto-approve`"):
         assert wort in flach, (wort, flach)
     assert "keine Spec-Freigabe" in flach, flach
     assert "keine Freigabew" in flach, flach
+    assert "## Spec freigeben" not in text
 
 
-def test_1710_leitstand_md_spec_freigeben_unveraendert():
-    """Fuer Projekte mit Ablauf bleibt die Freigabe-Regel, wie sie war."""
-    text = (REPO_ROOT / "core" / "agents" / "leitstand.md").read_text(encoding="utf-8")
-    teil = _abschnitt(text, "Spec freigeben (#1368)")
-    assert teil is not None
-    flach = " ".join(teil.split())
-    assert "workflow.py auto-approve" in flach
-    assert "`hc send <Terminal> approved`" in flach
-    assert "enabled: false" not in flach and "ohne Ablauf" not in flach
-    # "direkt nach Spec freigeben"
-    assert text.index("## Spec freigeben (#1368)") < text.index("## Projekte ohne Ablauf") \
-        < text.index("## Meldungen an Sitzungen auf anderen Rechnern (#1593)")

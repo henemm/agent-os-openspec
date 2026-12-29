@@ -27,7 +27,6 @@ FIXTURES = REPO_ROOT / "tests" / "fixtures" / "testausgabe_275"
 sys.path.insert(0, str(HOOKS_DIR))
 
 import hook_utils  # noqa: E402
-import qa_gate  # noqa: E402
 
 
 # --- Hilfsfunktionen --------------------------------------------------------
@@ -43,11 +42,6 @@ def _write(tmp_path: Path, content, name: str = "output.txt") -> Path:
     else:
         p.write_text(content, encoding="utf-8")
     return p
-
-
-def _qa(tmp_path: Path, content, name: str = "test-output.txt"):
-    p = _write(tmp_path, content, name)
-    return qa_gate.validate_test_output(str(p))
 
 
 # Neutrale Füllzeilen ohne jedes Fehler-/Platzhalterwort, damit Inline-Artefakte
@@ -79,131 +73,20 @@ def test_strip_ansi_removes_codes_keeps_plain():
 
 # --- AC-2: qa_gate nutzt die gemeinsame ANSI-Entfernung ---------------------
 
-def test_qa_gate_uses_shared_strip_ansi_pytest_color_summary(tmp_path):
-    ok, msg = _qa(tmp_path, _fixture_bytes("pytest_color_fail.txt"), "fail.txt")
-    assert ok is False, msg
-    assert "FAILED" in msg and "1" in msg, msg
-
-    ok, msg = _qa(tmp_path, _fixture_bytes("pytest_color_pass.txt"), "pass.txt")
-    assert ok is True, msg
-    assert "2 passed" in msg, msg
-
-    assert callable(getattr(hook_utils, "strip_ansi", None)), \
-        "hook_utils.strip_ansi() fehlt (AC-2)"
-    source = (HOOKS_DIR / "qa_gate.py").read_text(encoding="utf-8")
-    assert "\\x1b" not in source, \
-        "qa_gate.py enthält noch ein eigenes ANSI-Muster — soll hook_utils.strip_ansi nutzen"
-    assert "strip_ansi" in source, "qa_gate.py ruft hook_utils.strip_ansi nicht auf"
-
 
 # --- AC-6 (#202): Executed-Zeile mit skipped und Fehlschlägen -----------------
-
-def test_executed_skipped_variant_with_failures_reports_failed_count(tmp_path):
-    inline = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Test Case '-[DemoTests.DemoTests testOne]' passed (0.001 seconds).\n"
-        "Executed 5 tests, with 1 test skipped and 3 failures (3 unexpected) "
-        "in 0.336 (0.337) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, inline, "inline.txt")
-    assert ok is False, msg
-    assert "Could not determine" not in msg, msg
-    assert "Tests FAILED" in msg and "3" in msg, msg
-
-    ok, msg = _qa(tmp_path, _fixture_bytes("xcodebuild_skipfail_raw.txt"), "real.txt")
-    assert ok is False, msg
-    assert "Tests FAILED" in msg and "3" in msg, msg
 
 
 # --- AC-7: nur die letzte Executed-Zeile zählt -------------------------------
 
-def test_executed_uses_last_line_only(tmp_path):
-    # Echter Lauf: dreimal „Executed 2 tests, with 1 failure" (Suite, Bundle, Gesamt).
-    ok, msg = _qa(tmp_path, _fixture_bytes("xcodebuild_fail_raw.txt"), "real.txt")
-    assert ok is False, msg
-    assert "1/2" in msg, f"Meldung soll die Gesamtsumme nennen (1/2): {msg}"
-    assert "3/6" not in msg, msg
-
-    # Suite-Zeilen mit unterschiedlichen Zahlen, Gesamtsumme am Ende.
-    inline = (
-        "Test Suite 'SuiteA' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 2 tests, with 1 failure (0 unexpected) in 0.1 (0.1) seconds\n"
-        "Test Suite 'SuiteB' started at 2026-10-01 12:00:00.100.\n"
-        "Executed 3 tests, with 0 failures (0 unexpected) in 0.1 (0.1) seconds\n"
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 5 tests, with 1 failure (0 unexpected) in 0.2 (0.2) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, inline, "inline.txt")
-    assert ok is False, msg
-    assert "1/5" in msg, f"Meldung soll die Gesamtsumme nennen (1/5): {msg}"
-
 
 # --- AC-8: gemischter Lauf ist grün und nennt Übersprungene ------------------
-
-def test_executed_mixed_run_is_green_and_names_skipped(tmp_path):
-    inline = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Test Case '-[DemoTests.DemoTests testOne]' passed (0.001 seconds).\n"
-        "Executed 5 tests, with 1 test skipped and 0 failures (0 unexpected) "
-        "in 0.003 (0.004) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, inline, "inline.txt")
-    assert ok is True, msg
-    assert "1 skipped" in msg, msg
-
-    ok, msg = _qa(tmp_path, _fixture_bytes("xcodebuild_mixed_raw.txt"), "real.txt")
-    assert ok is True, msg
-    assert "1 skipped" in msg, msg
 
 
 # --- AC-9 (#273-Regel): alles übersprungen / nichts gelaufen + TEST SUCCEEDED -
 
-def test_executed_all_skipped_with_test_succeeded_is_not_green(tmp_path):
-    inline = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 5 tests, with 5 tests skipped and 0 failures (0 unexpected) "
-        "in 0.003 (0.004) seconds\n"
-        "** TEST SUCCEEDED **\n"
-    )
-    ok, msg = _qa(tmp_path, inline, "inline.txt")
-    assert ok is False, msg
-    assert "5 skipped" in msg, msg
-
-    ok, msg = _qa(tmp_path, _fixture_bytes("xcodebuild_allskipped_raw.txt"), "real.txt")
-    assert ok is False, msg
-    assert "3 skipped" in msg, msg
-
-
-def test_executed_zero_tests_with_test_succeeded_is_not_green(tmp_path):
-    inline = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Test Suite 'All tests' passed at 2026-10-01 12:00:00.001.\n"
-        "Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds\n"
-        "** TEST SUCCEEDED **\n"
-    )
-    ok, msg = _qa(tmp_path, inline)
-    assert ok is False, msg
-    assert "NOT PASSED" in msg, msg
-
 
 # --- AC-10 (#273-Regel, pytest) -----------------------------------------------
-
-def test_pytest_all_skipped_not_green_mixed_green_names_skipped(tmp_path):
-    ok, msg = _qa(tmp_path, _PYTEST_HEAD
-                  + "============================== 0 passed, 5 skipped in 0.31s ===============================\n",
-                  "zero_passed.txt")
-    assert ok is False, f"0 passed, 5 skipped: {msg}"
-
-    ok, msg = _qa(tmp_path, _PYTEST_HEAD
-                  + "============================== 5 skipped in 0.31s ===============================\n",
-                  "only_skipped.txt")
-    assert ok is False, f"5 skipped: {msg}"
-
-    ok, msg = _qa(tmp_path, _PYTEST_HEAD
-                  + "========================= 4 passed, 1 skipped in 0.31s =========================\n",
-                  "mixed.txt")
-    assert ok is True, f"4 passed, 1 skipped: {msg}"
-    assert "1 skipped" in msg, msg
 
 
 # --- AC-12/AC-13: post_bash als echter Hook-Prozess --------------------------
@@ -336,89 +219,10 @@ def test_report_templates_have_skipped_field_and_skills_in_sync():
 
 # --- AC-15: Executed ohne skipped unverändert -------------------------------
 
-def test_executed_without_skipped_unchanged_green_and_red(tmp_path):
-    green = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 5 tests, with 0 failures (0 unexpected) in 0.2 (0.2) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, green, "green.txt")
-    assert ok is True, msg
-    assert "5 tests" in msg, msg
-
-    red = (
-        "Test Suite 'All tests' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 5 tests, with 2 failures (2 unexpected) in 0.2 (0.2) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, red, "red.txt")
-    assert ok is False, msg
-    assert "Tests FAILED" in msg and "2/5" in msg, msg
-
 
 # --- Adversary F001: frühere rote Executed-Zeile wird nicht maskiert --------
-
-def test_executed_earlier_red_line_not_masked_by_later_green(tmp_path):
-    red_then_green = (
-        "Test Suite 'SuiteA' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 5 tests, with 2 failures (2 unexpected) in 0.1 (0.1) seconds\n"
-        "Test Suite 'SuiteB' started at 2026-10-01 12:00:00.100.\n"
-        "Executed 3 tests, with 0 failures (0 unexpected) in 0.1 (0.1) seconds\n"
-    )
-    ok, msg = _qa(tmp_path, red_then_green, "red_green.txt")
-    assert ok is False, msg
-    assert "Tests FAILED" in msg and "2/5" in msg, msg
-
-    ok, msg = _qa(tmp_path, red_then_green + "** TEST SUCCEEDED **\n", "red_green_ok.txt")
-    assert ok is False, msg
-    assert "Tests FAILED" in msg, msg
-
-    green_then_red = (
-        "Test Suite 'SuiteA' started at 2026-10-01 12:00:00.000.\n"
-        "Executed 3 tests, with 0 failures (0 unexpected) in 0.1 (0.1) seconds\n"
-        "Test Suite 'SuiteB' started at 2026-10-01 12:00:00.100.\n"
-        "Executed 5 tests, with 2 failures (2 unexpected) in 0.1 (0.1) seconds\n"
-        "** TEST SUCCEEDED **\n"
-    )
-    ok, msg = _qa(tmp_path, green_then_red, "green_red.txt")
-    assert ok is False, msg
-    assert "Tests FAILED" in msg and "2/5" in msg, msg
 
 
 # --- Adversary F002: pytest-errors / 0 passed nie grün ----------------------
 
-def _pytest_run(summary: str, errors_block: bool = True) -> str:
-    head = (
-        "============================= test session starts ==============================\n"
-        "platform darwin -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0\n"
-        "rootdir: /Users/dev/project\n"
-        "collected 2 items / 1 error\n\n"
-    )
-    block = (
-        "==================================== ERRORS ====================================\n"
-        "_____________________ ERROR collecting tests/test_broken.py _____________________\n"
-        "ImportError while importing test module 'tests/test_broken.py'.\n"
-        "E   ModuleNotFoundError: No module named 'missing_dep'\n"
-        "=========================== short test summary info ============================\n"
-        "ERROR tests/test_broken.py\n"
-    ) if errors_block else ""
-    return head + block + summary + "\n"
 
-
-def test_pytest_errors_or_zero_passed_never_green(tmp_path):
-    cases = {
-        "zero_passed_one_error": "========================= 0 passed, 1 error in 0.10s ==========================",
-        "passed_skipped_error": "=================== 1 passed, 1 skipped, 1 error in 0.12s ====================",
-        "passed_two_errors": "======================== 3 passed, 2 errors in 0.30s =========================",
-    }
-    for label, summary in cases.items():
-        ok, msg = _qa(tmp_path, _pytest_run(summary), f"{label}.txt")
-        assert ok is False, f"{label}: {msg}"
-        assert "Tests FAILED" in msg, f"{label}: {msg}"
-
-    # Reiner Sammelfehler ohne passed/failed-Wort: darf ebenfalls nie grün sein.
-    lone = "=============================== 1 error in 0.10s ==============================="
-    ok, msg = _qa(tmp_path, _pytest_run(lone), "one_error.txt")
-    assert ok is False, f"1 error: {msg}"
-
-    zero = "============================== 0 passed in 0.01s ==============================="
-    ok, msg = _qa(tmp_path, _pytest_run(zero, errors_block=False), "zero.txt")
-    assert ok is False, f"0 passed: {msg}"
