@@ -307,7 +307,7 @@ python3 .claude/hooks/workflow.py set-field github_issue 42
 |------|---------|--------|
 | `bash_gate.py` | Bash | Stop-lock, state integrity, secrets, commit gates (VERIFIED/AMBIGUOUS) *(core gate)* |
 | `post_bash.py` | Bash (post) | Test output detection, recorded as a hint in `last_test_run` (never sets the adversary verdict) |
-| `phase_listener.py` | UserPromptSubmit | Approval keyword, stop-lock, override token, GREEN signal |
+| `phase_listener.py` | UserPromptSubmit | Stop-lock (`stop`/`weiter`), override token |
 | `session_singleton_guard.py` | SessionStart / all tools (pre) / SessionEnd | Registers the session, blocks writes outside a worktree (unless the project sets `worktree: required: false`, #1048), and records active minutes per phase for the time estimate (#628) |
 | `worktree_write_guard.py` | Edit/Write/MultiEdit | Blocks writes to the main repo while running in a worktree (split-brain prevention) |
 | `claude_md_protection.py` | Edit/Write/MultiEdit | Blocks disallowed patterns / doc bloat in CLAUDE.md |
@@ -415,7 +415,7 @@ covers the main checkout, every worktree and every fresh clone.
 | Off | Still on |
 |---|---|
 | (`edit_gate`, `tdd_enforcement`, `post_implementation_gate` removed, #1712) | `secrets_guard`, `secret_egress_guard` |
-| `phase_listener` (approval phrases, stop-lock) | `bash_gate` secrets + credential checks |
+| `phase_listener` (stop-lock, override) | `bash_gate` secrets + credential checks |
 | `post_bash` (test-run detection) | `claude_md_protection`, `worktree_write_guard` |
 | `bash_gate` stop-lock, config protection, required files before commit | `session_singleton_guard`, `edit_verify` |
 

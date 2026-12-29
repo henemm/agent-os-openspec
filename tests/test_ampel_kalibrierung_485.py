@@ -22,28 +22,4 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).lower()
 
 
-def test_green_briefing_without_question_passes_gate():
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow
-
-    briefing = (
-        "# PO-Briefing: demo\n\n"
-        "- **Spec:** docs/specs/demo.md\n\n"
-        "## Was gebaut wird\n\n"
-        "Nutzer koennen kuenftig mit einem Klick etwas ausloesen, das heute fehlt.\n\n"
-        "## Definition of Done\n\n"
-        "Fertig ist es, wenn der Klick sichtbar etwas ausloest und das automatisch geprueft wird.\n\n"
-        "## Wie geprueft wird\n\n"
-        "Ein automatischer Test klickt stellvertretend und prueft das sichtbare Ergebnis.\n\n"
-        "## Kritische Anmerkungen\n\n"
-        "- Keine offene Entscheidung fuer den PO.\n\n"
-        "## Freigabe-Frage\n\n"
-        "Keine – Ampel gruen.\n\n"
-        "## Ampel\n\n"
-        "Ampel: gruen\n"
-    )
-    assert workflow.check_briefing_content(briefing) is None
-    assert workflow.parse_ampel(briefing) == "green"
-
-
 # Wortlaut bewusst festgeschrieben (#817): Freigabe-Regel kommt beim PO an; per Auswahldialog sieht der phase_listener die Freigabe nicht

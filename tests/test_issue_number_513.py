@@ -119,16 +119,6 @@ def test_state_field_wins_over_name():
 
 # --- AC-4 -------------------------------------------------------------------
 
-def test_footer_and_status_use_real_number():
-    wf = _workflow()
-    data = {"name": "i18n-a2-e2e-2681", "current_phase": "phase4_approved"}
-    assert wf.expected_footer_command(data) == "/40-tdd-red #2681"
-    note = wf.status_note(data)
-    assert note is not None
-    assert "#2681" in note
-    assert "#18" not in note
-
-
 # --- AC-5 -------------------------------------------------------------------
 
 

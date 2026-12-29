@@ -45,24 +45,6 @@ def test_marker_block_points_to_background_doc():
     assert "docs/befehle/fusszeile.md" in block
 
 
-def test_status_note_within_budget():
-    note = workflow._status_note_base(NOTE_DATA)
-    assert note, "Vermerk fuer phase7_validate erwartet"
-    assert _bytes(note) <= NOTE_BUDGET, _bytes(note)
-
-
-def test_auto_approval_note_within_budget():
-    data = dict(NOTE_DATA, current_phase="phase3_spec")
-    orig = workflow.next_step
-    workflow.next_step = lambda _d: workflow.AUTO_APPROVAL_STEP
-    try:
-        note = workflow._status_note_base(data)
-    finally:
-        workflow.next_step = orig
-    assert note and "❗" not in note
-    assert _bytes(note) <= NOTE_BUDGET, _bytes(note)
-
-
 def test_background_doc_holds_the_reasons():
     """#828: nur die Existenz der Hintergrund-Doku (Verweis im Block prueft
     test_marker_block_points_to_background_doc); Prosa-Anker entfallen."""

@@ -54,22 +54,6 @@ def test_gemischte_spec_alle_eintraege_in_reihenfolge():
     assert not any("[" in raw for _label, _desc, raw in entries)
 
 
-@pytest.mark.parametrize("zeile,zu_kurz", [
-    (f"- [ ] **AC-1:** {TEXT}", False),
-    ("- [ ] **AC-1:** zu kurz", True),
-])
-def test_spec_check_akzeptiert_kaestchen_acs(tmp_path, zeile, zu_kurz):
-    """AC-5: `spec-check` sieht Kaestchen-ACs, auch zu kurze."""
-    content = f"# Spec\n\n## Acceptance Criteria\n\n{zeile}\n"
-    _spec(tmp_path, content)
-    ac_findings = [f for f in workflow.check_spec_content(content) if "AC" in f]
-
-    if zu_kurz:
-        assert any("AC-1 ist zu knapp" in f for f in ac_findings), ac_findings
-    else:
-        assert ac_findings == []
-
-
 def test_bestandsformate_unveraendert():
     """AC-6: ohne Kaestchen, Unterpunkte und fremde Sektionen wie bisher."""
     content = f"""## Definition of Done

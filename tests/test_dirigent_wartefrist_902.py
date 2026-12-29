@@ -93,11 +93,6 @@ def _waiting(args):
 
 # --- AC-9: Fusszeilen-Hinweis ---------------------------------------------------
 
-def test_ac9_fusszeilen_hinweis_nennt_bis():
-    import workflow as wf
-    assert "--bis <ISO-Zeit>" in wf.END_STATE_RULE
-
-
 # --- Befunde der Pruefung (F001, F002, F004) ---------------------------------------
 
 

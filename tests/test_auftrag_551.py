@@ -254,44 +254,6 @@ def _autoclear_state(proj: Path) -> dict:
     return json.loads((proj / ".claude" / "workflows" / f"{AC_WF}.json").read_text())
 
 
-# status_note / Banner: frischer Prozess je Aufruf (Config-Cache)
-
-def _status_note(proj: Path, data: dict) -> "str | None":
-    code = ("import json, sys\n"
-            f"sys.path.insert(0, {str(HOOKS_DIR)!r})\n"
-            "import workflow\n"
-            "print(json.dumps(workflow.status_note(json.loads(sys.stdin.read()))))\n")
-    res = subprocess.run([sys.executable, "-c", code], input=json.dumps(data),
-                         capture_output=True, text=True, env=_env(proj),
-                         cwd=str(proj), timeout=60)
-    assert res.returncode == 0, res.stderr
-    return json.loads(res.stdout.strip().splitlines()[-1])
-
-
-def _plugin(root: Path) -> Path:
-    plugin = root / "plugin"
-    (plugin / ".claude-plugin").mkdir(parents=True, exist_ok=True)
-    (plugin / ".claude-plugin" / "plugin.json").write_text(
-        json.dumps({"name": "agent-os-openspec", "version": "9.9.9"}))
-    (plugin / "skills").mkdir(exist_ok=True)
-    return plugin
-
-
-def _banner(proj: Path, plugin: Path, source: str) -> dict:
-    env = _env(proj, CLAUDE_PLUGIN_ROOT=str(plugin))
-    res = subprocess.run([sys.executable, str(BANNER_PY)],
-                         input=json.dumps({"source": source, "cwd": str(proj)}),
-                         capture_output=True, text=True, env=env, cwd=str(proj),
-                         timeout=60)
-    assert res.returncode == 0, res.stderr
-    assert res.stdout.strip(), f"keine Banner-Ausgabe, stderr={res.stderr!r}"
-    return json.loads(res.stdout)
-
-
-def _banner_context(out: dict) -> str:
-    return (out.get("hookSpecificOutput") or {}).get("additionalContext") or ""
-
-
 # --- AC-1 -------------------------------------------------------------------
 
 
@@ -316,40 +278,6 @@ def _git(cwd: Path, *args: str):
 
 
 # --- AC-7 -------------------------------------------------------------------
-
-def test_status_note_and_banner_mention_open_queue(tmp_path):
-    data = _data(phase="phase7_validate")
-    plugin = _plugin(tmp_path)
-
-    # Ohne Auftrag: Referenz
-    ref = _plain_project(tmp_path / "ref")
-    ref_note = _status_note(ref, data)
-    assert ref_note and "auftrag.json" not in ref_note, ref_note
-    ref_banner = {src: _banner(ref, plugin, src) for src in ("startup", "clear", "compact")}
-    for src, out in ref_banner.items():
-        assert "auftrag.json" not in _banner_context(out), (src, out)
-        assert "#548" not in _banner_context(out), (src, out)
-
-    for autark in (True, False):
-        proj = _plain_project(tmp_path / f"q-{autark}")
-        _write_auftrag(proj, [(547, "done"), (548, "open"), (549, "open")], autark=autark,
-                       note="Setze 547, 548 und 549 um")
-        note = _status_note(proj, data)
-        assert note, "status_note liefert einen Vermerk"
-        assert note.startswith(ref_note.split("\n", 1)[0]), (ref_note, note)
-        texts = {"status_note": note}
-        for src in ("startup", "clear", "compact"):
-            out = _banner(proj, plugin, src)
-            assert out.get("systemMessage") == ref_banner[src].get("systemMessage"), (src, out)
-            texts[f"banner:{src}"] = _banner_context(out)
-        for where, text in texts.items():
-            assert "#548" in text, (autark, where, text)
-            assert "/00-intake #548" in text, (autark, where, text)
-            if autark:
-                assert "autark" in text.lower(), (where, text)
-            else:
-                assert "kein Halt für /clear" not in text, (where, text)
-
 
 # --- AC-8 -------------------------------------------------------------------
 

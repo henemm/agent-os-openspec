@@ -169,6 +169,8 @@ def test_root_config_unveraendert():
         (cfg_.get("qa_gate") or {}).pop("test_command", None)  # #1589: gewollt
         (cfg_.get("stop_lock") or {}).pop("resume_keywords", None)  # #754: gewollt
         cfg_.pop("main_folder", None)  # #1069: gewollt
+        for key in ("approval_phrases", "green_phrases"):  # #1712: Freigabewoerter entfernt
+            (cfg_.get("workflow") or {}).pop(key, None)
         if not cfg_.get("autonomy"):
             cfg_["autonomy"] = None
     assert now == old, "config.yaml weicht von origin/main ab"

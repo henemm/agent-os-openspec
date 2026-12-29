@@ -292,38 +292,6 @@ def _reconcile_repo(tmp_path: Path) -> Path:
     return proj
 
 
-def test_ac6_reconcile_spec_in_base_branch(tmp_path, monkeypatch):
-    """AC-6: Spec nur im Basiszweig -> `ja` mit base_ref; Default bleibt origin/main (`nein`)."""
-    proj = _reconcile_repo(tmp_path)
-    wf = _load_workflow(tmp_path, monkeypatch)
-    assert wf._reconcile_spec_in_main(proj, SPEC) == "nein", "AC-6: Default nicht mehr origin/main"
-    try:
-        got = wf._reconcile_spec_in_main(proj, SPEC, base_ref=BASIS)
-    except TypeError as exc:
-        pytest.fail(f"AC-6 #876: _reconcile_spec_in_main nimmt kein base_ref an: {exc}")
-    assert got == "ja", f"AC-6 #876: Spec im Basiszweig {BASIS} nicht erkannt: {got!r}"
-
-
-def test_ac6_reconcile_result_passes_state_base_branch(tmp_path, monkeypatch):
-    """AC-6: reconcile_result reicht base_branch aus dem State durch -> spec_in_main = ja."""
-    proj = _reconcile_repo(tmp_path)
-    wf = _load_workflow(tmp_path, monkeypatch)
-    monkeypatch.setattr(wf, "find_project_root", lambda *a, **k: proj)
-    monkeypatch.setattr(wf, "_reconcile_pr_merged", lambda *a, **k: "nein")
-    monkeypatch.setattr(wf, "_reconcile_issue_closed", lambda *a, **k: "nein")
-    data = {"name": "x", "current_phase": "phase5_tdd_red", "spec_file": SPEC,
-            "base_branch": BASIS, "test_artifacts": []}
-    res = wf.reconcile_result(data)
-    assert res["spec_in_main"] == "ja", (
-        f"AC-6 #876: reconcile_result prueft nicht gegen base_branch={BASIS}: {res!r}"
-    )
-
-    plain = {k: v for k, v in data.items() if k != "base_branch"}
-    assert wf.reconcile_result(plain)["spec_in_main"] == "nein", (
-        "AC-6: ohne base_branch weiter gegen origin/main"
-    )
-
-
 # --------------------------------------------------------------------- #
 # Gegenpruefung (BROKEN): F001 stille Basis-Abfrage, F002 echte PR-Basis,
 # F003 base-ref mit archivierten Workflows

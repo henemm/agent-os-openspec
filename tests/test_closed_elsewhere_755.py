@@ -58,7 +58,7 @@ def proj(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "_home"))
     monkeypatch.chdir(root)
     wf = _wf()
-    monkeypatch.setattr(wf, "_reconcile_spec_in_main", lambda *a, **k: "nein")
+    monkeypatch.setattr(wf, "_reconcile_spec_in_main", lambda *a, **k: "nein", raising=False)
     monkeypatch.setattr(wf, "_herdr", lambda *a, **k: None)
     released = []
     monkeypatch.setattr(wf, "_claim_release",

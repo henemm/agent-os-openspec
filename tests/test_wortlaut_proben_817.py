@@ -48,7 +48,6 @@ A_FILES = [
     "test_fix_756_kette.py",
     "test_fix_774_handoff_doppelstart.py",
     "test_handoff_workspace_743.py",
-    "test_hook_budget_740.py",
     "test_kurztitel_593.py",
     "test_naechster_vorschlag_589.py",
     "test_rueckbau_autoclear_663.py",

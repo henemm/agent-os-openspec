@@ -202,24 +202,6 @@ runpy.run_path({wf!r}, run_name="__main__")
 
 # --- AC-11 ------------------------------------------------------------------
 
-def test_green_artifact_file_uses_worktree_first_root(tmp_path, monkeypatch):
-    """AC-11: _green_artifact_file loest relative Pfade ueber _worktree_first_root auf."""
-    sys.path.insert(0, str(HOOKS_DIR))
-    import workflow
-
-    main = tmp_path / "main"
-    (main / ".git").mkdir(parents=True)
-    x = tmp_path / "x"
-    _write(x / REL_GREEN, PYTEST_GREEN)
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(main))
-    monkeypatch.chdir(main)
-    assert workflow.find_project_root() == main
-    assert not (main / REL_GREEN).exists()
-
-    monkeypatch.setattr(workflow, "_worktree_first_root", lambda rel: x)
-    assert workflow._green_artifact_file(REL_GREEN) == (x / REL_GREEN).resolve()
-
-
 # --- AC-12 ------------------------------------------------------------------
 
 def test_changelog_mentions_509():

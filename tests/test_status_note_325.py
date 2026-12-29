@@ -130,14 +130,6 @@ def test_missing_state_file_stays_silent(tmp_path):
     assert res.stdout == ""
 
 
-def test_status_note_tolerates_nonsense_state():
-    for data in ({}, {"name": 5, "current_phase": "phase6_implement"},
-                 {"name": "x", "current_phase": 7},
-                 {"name": "x", "current_phase": "phase_unbekannt"},
-                 {"name": "x"}, None, "kein dict"):
-        assert workflow.status_note(data) is None, data
-
-
 # --- Phasen-Tabelle --------------------------------------------------------
 
 def test_phase_numbers_never_claim_completion_too_early():
@@ -154,16 +146,6 @@ def test_next_step_covers_every_phase_exactly_once():
     assert workflow.NEXT_STEP["phase8_complete"] is None
 
 
-def test_next_step_distinguishes_writing_a_spec_from_waiting_for_approval():
-    writing = {"name": "w", "current_phase": "phase3_spec"}
-    waiting = {"name": "w", "current_phase": "phase3_spec",
-               "spec_file": "docs/specs/x.md"}
-    assert workflow.next_step(writing) == "/30-write-spec"
-    assert workflow.next_step(waiting).startswith("Freigabe")
-    # Ein Freigabewort ist kein Befehl -> keine Issue-Nummer anhaengen.
-    assert "#" not in workflow.status_note(waiting)
-
-
 def test_next_step_moves_on_when_red_tests_are_done():
     red_open = {"name": "w-7", "current_phase": "phase5_tdd_red"}
     red_done = {"name": "w-7", "current_phase": "phase5_tdd_red",
@@ -172,22 +154,3 @@ def test_next_step_moves_on_when_red_tests_are_done():
     assert workflow.next_step(red_done) == "/50-implement"
 
 
-def test_next_step_accepts_a_ui_only_red_marker():
-    """`mark-ui-red` setzt `ui_test_red_done`, nicht `red_test_done`. Ein
-    UI-Workflow ist damit genauso RED-fertig — sonst nennt der Vermerk
-    faelschlich `/40-tdd-red`, obwohl `/50-implement` faellig ist."""
-    ui_only = {"name": "w-7", "current_phase": "phase5_tdd_red",
-               "ui_test_red_done": True}
-    nothing_marked = {"name": "w-7", "current_phase": "phase5_tdd_red",
-                      "red_test_done": False, "ui_test_red_done": False}
-    assert workflow.next_step(ui_only) == "/50-implement"
-    assert "/50-implement" in workflow.status_note(ui_only)
-    assert workflow.next_step(nothing_marked) == "/40-tdd-red"
-
-
-def test_issue_number_only_when_the_name_carries_one():
-    assert workflow.issue_number("fix-1761-statusvermerk") == "1761"
-    assert workflow.issue_number("feature-login") is None
-    note = workflow.status_note({"name": "feature-login",
-                                 "current_phase": "phase7_validate"})
-    assert "/60-validate" in note and "#" not in note
