@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.130.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.131.0 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -274,16 +274,6 @@ Template: `templates/spec_template.md`
 
 ---
 
-## CI Spec Gate
-
-Local hooks can be disabled, edited, or bypassed with Bash, and `.claude/workflows/` — where the phase state lives — is gitignored, so none of that state reaches CI. `scripts/ci_spec_gate.py` runs server-side on every pull request instead, checking only what's actually committed: a spec exists for the code change and is complete (scope, DoD, acceptance criteria, test plan), and — for a full-process spec — a matching PO-briefing exists and is still current, bound to the spec by a SHA-256 stamp. `setup.py` installs the script and its workflow (`.github/workflows/spec-gate.yml`) into consumer projects.
-
-Skip a single PR with a `Spec-Gate: skip <reason>` commit trailer (visible in the history); skip the whole project with `ci_spec_gate.enabled: false` in `config.yaml`.
-
-A sibling job, `scripts/ci_adversary_gate.py` (#325), checks that every changed code file is bound by a valid, stamped adversary dialog committed in the PR (file hash or a rebase-stable change fingerprint). Exempt: docs-only changes, fast-track specs, a `Adversary-Gate: skip <reason>` commit trailer, `ci_adversary_gate.enabled: false`, or `mode: warn` (report only). The config is read from the PR's base, not the PR itself. `setup.py` installs `.github/workflows/adversary-gate.yml` into consumer projects with the default `warn`.
-
----
-
 ## GitHub Issues as Backlog
 
 All features and bugs are tracked as GitHub Issues. Agents search for existing issues before creating new ones.
@@ -421,7 +411,7 @@ covers the main checkout, every worktree and every fresh clone.
 | (`edit_gate`, `tdd_enforcement`, `post_implementation_gate` removed, #1712) | `secrets_guard`, `secret_egress_guard` |
 | `phase_listener` (approval phrases, stop-lock) | `bash_gate` secrets + credential checks |
 | `post_bash` (test-run detection) | `claude_md_protection`, `worktree_write_guard` |
-| `bash_gate` stop-lock, state-integrity, commit gates | `session_singleton_guard`, `edit_verify` |
+| `bash_gate` stop-lock, config protection, required files before commit | `session_singleton_guard`, `edit_verify` |
 
 Only an explicit `enabled: false` disables anything. A missing key, an empty
 section or a misspelling leaves every gate on, and an unreadable config file
@@ -489,7 +479,6 @@ agent-os-openspec/
 - LoC delta enforcement (default 250 lines/workflow)
 - Acceptance Criteria format enforcement
 - GitHub Issues as backlog
-- CI Spec Gate — server-side check that a PR has a spec (and PO-briefing), independent of local hooks
 - Gate-Event-Log — every block is logged, so false alarms become measurable
 - Override token for emergency bypass
 - Stop-lock for immediate pause

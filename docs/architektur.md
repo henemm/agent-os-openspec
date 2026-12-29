@@ -93,9 +93,8 @@ startet in `phase6_implement` und kennt nur den Übergang nach `phase8_complete`
 Freigabe und Adversary, aber mit Testlauf-Stempel, Nachweis und einer Grenze von 30 hinzugefügten Zeilen
 App-Code (Tests, Markdown, `.claude/`, `docs/artifacts/` zählen nicht). `workflow.py upgrade` stuft vor
 Phase 8 ohne Arbeitsverlust auf `feature-fast` hoch (weiter mit `/30-write-spec`). Weil es keine Spec
-gibt, setzt `scripts/ship.py` (`ensure_direct_trailer`, #789) vor dem Push einen leeren Commit mit dem
-Trailer `Spec-Gate: skip Direkt-Weg #<N>`, damit die CI-Prüfung `spec-gate` nicht rot wird; nur wenn der
-Workflow eindeutig zum Branch passt und eigene Commits existieren, sonst fail-open ohne Vermerk.
+gibt, braucht es keinen CI-Vermerk: der frühere leere Commit `Spec-Gate: skip Direkt-Weg #<N>` aus
+`scripts/ship.py` entfällt mit #1712, ebenso die CI-Prüfungen Spec-Gate und Adversary-Gate.
 
 ## Parallele Workflows (v3 — Isolierter State)
 
@@ -272,57 +271,6 @@ Wirkt die Freigabe und besteht die Nachricht nur aus dem Freigabe-Wort, startet
 und hält die Nachricht von der alten Sitzung fern (kein Cache-Neuaufbau nach langer
 Pause, #835); jeder Fehlschlag fällt auf den bisherigen Weg zurück (fail-open).
 
-## CI-Spec-Gate (serverseitig)
-
-Lokale Hooks sind abschaltbar, umschreibbar und per Bash umgehbar — und
-`.claude/workflows/` ist gitignored, der Workflow-State erreicht die CI nie.
-`scripts/ci_spec_gate.py` prüft im Pull Request deshalb nur **committete**
-Dateien: Spec zum Code-Change vorhanden und vollständig (Scope/DoD/AC-N/Test
-Plan/ADR, keine Platzhalter), PO-Briefing vorhanden, vollständig und aktuell.
-Die Aktualität hängt am `spec_sha256`-Stempel, den `set-briefing` in den
-Briefing-Frontmatter schreibt.
-
-Das Gate dupliziert keine Regeln: Es ruft `workflow.check_briefing_content`,
-`workflow.check_spec_content`, `workflow.check_adr_content` und `hook_utils.extract_ac_entries` auf.
-Dieselbe Spec-Prüfung läuft lokal schon bei der Freigabe (Kill-Switch gilt für beide).
-
-- Einzelner PR raus: Commit-Trailer `Spec-Gate: skip <Grund>` (sichtbar in der Historie); im Direkt-Weg setzt ihn `scripts/ship.py` automatisch (#789)
-- Projekt raus: `config.yaml` → `ci_spec_gate.enabled: false`
-- `setup.py` installiert Script + `.github/workflows/spec-gate.yml` in Konsumenten-Projekte
-
-## CI-Adversary-Gate (serverseitig, #325)
-
-Der Adversary-Dialog (`implementation-validator`) ist lokal erzwungen, die CI
-sah ihn bisher nicht. `scripts/ci_adversary_gate.py` prüft im Pull Request, dass
-jede geänderte Code-Datei durch einen gültigen, **gestempelten** Adversary-Dialog
-im PR gebunden ist. Der Stempel (`adversary_dialog.py`) enthält je Datei einen
-Datei-Hash oder einen rebase-stabilen Änderungs-Fingerabdruck
-(`change_fingerprint`, `fp`-Zeilen), sodass ein Rebase den Nachweis nicht
-entwertet. Dazu verlangt das Commit-Gate 5c in `bash_gate.py`, dass der Dialog
-versioniert (committet) ist; `ship.py` stagt ihn mit. Wird ein AMBIGUOUS-Verdict
-per `workflow.py override-ambiguous` freigegeben, schreibt das den Abschnitt
-`## Freigabe trotz AMBIGUOUS` in den Dialog (`append_ambiguous_release`).
-
-CI-Nachweis ohne `override` (#444): In `phase6_implement`/`phase6b_adversary`
-erlaubt 5c einen Commit ohne Verdict, wenn das Worktree-Wurzelverzeichnis auf
-einem Ticket-Zweig steht (nicht `main`/`master`/Default-Branch aus
-`refs/remotes/origin/HEAD`; detached HEAD oder fehlendes `origin/HEAD` blocken).
-Im Gegenzug sperrt der Merge-Riegel 4d `gh pr merge` und `ship.py … --merge` in
-Phase 6/6b/7 ohne VERIFIED. ACs mit Label `(nachgelagert)` gelten im Dialog-
-Validator (lokal wie CI) offen als zulässig; Phase 8 blockt, bis
-`workflow.py nachweis AC-<n> '<beleg>'` den Beleg eingetragen hat.
-
-Ausnahmen: nur Doku geändert, Fast-Spec, Commit-Trailer
-`Adversary-Gate: skip <Grund>`, `ci_adversary_gate.enabled: false`, oder
-`mode: warn` (meldet, blockt nicht). Die Config wird vom **Basis-Stand** des PR
-gelesen, nicht vom PR selbst, damit ein PR das Gate nicht per Config-Änderung
-abschalten kann.
-
-- `setup.py` installiert `.github/workflows/adversary-gate.yml` (Vorlage
-  `templates/ci_adversary_gate.yml`) in Konsumenten-Projekte, Default `warn`;
-  dieses Repo selbst läuft im Job `adversary-gate` in `ci.yml` mit `block`.
-- `setup.py` ergänzt die `.gitignore`-Dreierregel, damit der Dialog nicht ignoriert wird.
-
 ## Stop Lock
 
 Sofort-Pause fuer Claude:
@@ -388,7 +336,7 @@ Registrierung zentral in `hooks/hooks.json` (Plugin-Modus) bzw. `.claude/setting
 **PreToolUse Edit|Write|MultiEdit** (in dieser Reihenfolge): `worktree_write_guard.py` → `claude_md_protection.py` → [module hooks] (Phasen-, TDD- und Review-Gates entfernt, #1712)
 
 **PreToolUse Bash:** `secrets_guard.py` → `bash_gate.py` → [module hooks]
-  Intern (bash_gate.py, das Kern-Gate): Stop-Lock → Config-Schutz (Schreibzugriff auf wirksame Gate-Config, Ausweg "override") → Git Fast-Path → State-Integrity → Secrets → Commit-Gates
+  Intern (bash_gate.py, das Kern-Gate): Stop-Lock → Config-Schutz (Schreibzugriff auf wirksame Gate-Config, Ausweg "override") → Git Fast-Path → Secrets → Pflicht-Dateien vor Commit (die Commit-Gates 5b/5c/5d, Merge-Riegel, State-Integrity u. a. entfielen mit #1712)
 
 **PreToolUse Read:** `secrets_guard.py`
 
@@ -526,7 +474,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `setup.py` | Installations- und Update-Tool (v3.0) |
 | `config.yaml` | Template fuer Projektkonfiguration |
 | `CHANGELOG.md` | Versionshistorie |
-| `core/hooks/bash_gate.py` | Kern-Gate Bash (Stop-Lock/State-Integrity/Secrets/Commit-Gates) |
+| `core/hooks/bash_gate.py` | Kern-Gate Bash (Stop-Lock/Config-Schutz/Secrets/Pflicht-Dateien vor Commit) |
 | `core/hooks/post_bash.py` | PostToolUse Bash (Testlauf-Hinweis `last_test_run`, kein Verdict) |
 | `core/hooks/phase_listener.py` | UserPromptSubmit Listener (Approval/Stop-Lock/Override/ADR-Gate) |
 | `core/hooks/session_singleton_guard.py` | SessionStart/PreToolUse/SessionEnd: Worktree-Pflicht + Session-Register; CLI-Modus `claim --issue` |
@@ -555,8 +503,6 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/plugin_refresh.py` | Eigenständiges Modul (#746, Unterbefehle `update`, `reload`, `run`, `hook`): aktualisiert nach jeder neuen Plugin-Version alle Installationen, räumt verwaiste Einträge auf, sendet ruhenden herdr-Sitzungen mit leerer Eingabezeile einmal `/reload-plugins --force`; Config `plugin_refresh`, Abschalter `OPENSPEC_PLUGIN_REFRESH=0`; siehe Abschnitt „Plugin-Aktualisierung aller Sitzungen“ |
 | `core/agents/fresh-eyes-inspector.md` | Unabhaengiger UI-Beobachter ohne Bug-Kontext |
 | `core/agents/po-briefer.md` | Unabhaengiges PO-Freigabe-Briefing (Spec vs. Ursprungsanfrage) |
-| `scripts/ci_spec_gate.py` | CI-Gate: prueft Spec + Briefing serverseitig im Pull Request |
-| `scripts/ci_adversary_gate.py` | CI-Gate: prueft im Pull Request den gestempelten Adversary-Dialog je geaenderter Code-Datei (#325) |
 | `scripts/sync_cloud_agents.py` | Erzeugt markierte Kopien `.claude/agents/` aus `core/agents` (Cloud ohne Plugin, #577); `--check` blockt Drift im Release-Check |
 | `core/herdr-app/openspec-tickets/` | Mod für die neue Herdr-App (#1117): Ticket-Spalte rechts. `modell.js` ordnet und beschriftet (reine Funktionen, über `node` getestet), `main.js` zeichnet nur. Liest die Labels `openspec.*` live aus der App, schreibt nichts. Den früheren Abschnitt „Lagebild“ gibt es seit #1618 nicht mehr. |
 | `scripts/herdr_app_leiste.py` | Eigenständiges Werkzeug, KEIN Hook (#1117): `einrichten`, `entfernen`, `status` der Ticket-Spalte. Leitet `layouts/openspec.json` aus dem `main.json` der App ab, kopiert den Mod nach `mods/openspec-tickets`, schaltet um; `--dirigent <Maschine>` stellt den Rechner der Rechnerliste ein (#1118, #1618, ohne Option bleibt der frühere Wert, sonst der eigene Rechner); fasst `main.json`, `settings.json` und fremde Dateien nie an. Claude ruft es auf die Bitte „Richte die Ticket-Spalte in der Herdr-App ein“ bzw. „Entferne …“ auf: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/herdr_app_leiste.py einrichten` |

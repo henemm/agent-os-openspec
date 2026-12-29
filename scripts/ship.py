@@ -6,7 +6,7 @@ Jeder Einzelschritt (Branch pruefen, `git push`, `gh pr create`, `gh pr checks`,
 kostet als eigener Tool-Aufruf das Wiederlesen des ganzen Kontexts. Dieses Skript
 buendelt die Kette und gibt nur wenige Zeilen `KEY=value` zurueck. Nur
 Standardbibliothek plus `git` und `gh` auf dem PATH. `setup.py` kopiert es in
-Konsumenten-Projekte nach `.claude/scripts/ship.py` (neben `ci_spec_gate.py`).
+Konsumenten-Projekte nach `.claude/scripts/ship.py`.
 
     python3 .claude/scripts/ship.py [--title T] [--body-file F] [--base BRANCH] [--draft]
                                     [--merge squash|merge|rebase] [--branch NAME]
@@ -116,35 +116,6 @@ def ship_status(value: str, note: "str | None" = None) -> None:
         pass
 
 
-def _active_dialog() -> "str | None":
-    """Dialog-Artefakt des aktiven Workflows (registriert oder Standardpfad), fail-open.
-
-    Gleiche Aufloesung wie Commit-Gate 5c (`adversary_dialog.find_dialog_artifact`);
-    ohne Hooks, aktiven Workflow oder lesbaren State: None.
-    """
-    wf_py = _workflow_py()
-    if not wf_py:
-        return None
-    from pathlib import Path
-    hooks = str(Path(wf_py).parent)
-    if hooks not in sys.path:
-        sys.path.insert(0, hooks)
-    try:
-        from adversary_dialog import find_dialog_artifact
-        from hook_utils import find_project_root, read_state_json, resolve_active_workflow
-        name = resolve_active_workflow()[0]
-        if not name:
-            return None
-        root = find_project_root()
-        wf = read_state_json(root / ".claude" / "workflows" / f"{name}.json", root)
-        if not isinstance(wf, dict):
-            return None
-        path = find_dialog_artifact({**wf, "name": wf.get("name") or name})
-    except Exception:
-        return None
-    return str(path) if path is not None and path.is_file() else None
-
-
 def _state_issue(wf: dict) -> "int | None":
     """Issue-Nummer aus dem State: `issue_number`, sonst `issue`, sonst `issue_claim.issue`
     (#912). Nie aus dem Namen geraten: `Closes #N` schlösse sonst ein fremdes Issue."""
@@ -211,76 +182,16 @@ def _shipping_workflow(quiet: bool = False) -> "dict | None":
             if score:
                 hits.append((score, data))
     except Exception as exc:
-        note(f"Hinweis: Spec-Gate-Vermerk: Workflow-State nicht lesbar ({exc})")
+        note(f"Hinweis: Workflow-State nicht lesbar ({exc})")
         return None
     best = [d for sc, d in hits if sc == max((h[0] for h in hits), default=0)]
     if len({d["name"] for d in best}) == 1:
         return best[0]
     if best:
-        note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+        note(f"Hinweis: mehrere Workflows passen zu Branch {branch!r}")
     else:
-        note(f"Hinweis: kein Workflow passt zu Branch {branch!r}, kein Spec-Gate-Vermerk")
+        note(f"Hinweis: kein Workflow passt zu Branch {branch!r}")
     return None
-
-
-def ensure_direct_trailer(base: str, dry_run: bool = False) -> None:
-    """Direkt-Weg (#781) ohne Spec: Trailer `Spec-Gate: skip` fuer das CI-Spec-Gate (#789).
-
-    Nur bei `workflow_type: direct`; steht der Trailer schon in `origin/<base>..HEAD`,
-    passiert nichts. Sonst ein leerer Commit mit dem Vermerk. Fail-open.
-    """
-    wf = _shipping_workflow()
-    if not isinstance(wf, dict) or wf.get("workflow_type") != "direct":
-        return
-    ref = f"origin/{base}"
-    if not base or _git("rev-parse", "--verify", "--quiet", ref).returncode != 0:
-        _note(f"Hinweis: {ref} fehlt, Spec-Gate-Vermerk fuer den Direkt-Weg nicht gesetzt")
-        return
-    if _git("rev-list", "--count", f"{ref}..HEAD").stdout.strip() in ("", "0"):
-        _note(f"Hinweis: keine eigenen Commits gegenueber {ref}, kein Spec-Gate-Vermerk")
-        return
-    log = _git("log", "--format=%B", f"{ref}..HEAD")
-    if log.returncode != 0:
-        _note("Hinweis: git log fehlgeschlagen, Spec-Gate-Vermerk nicht gesetzt")
-        return
-    if re.search(r"^\s*Spec-Gate:\s*skip\b", log.stdout, re.IGNORECASE | re.MULTILINE):
-        return
-    issue = _state_issue(wf)
-    label = f"#{issue}" if issue else str(wf.get("name") or "ohne Namen")
-    subject = f"chore: Spec-Gate-Vermerk Direkt-Weg ({label})"
-    trailer = f"Spec-Gate: skip Direkt-Weg {label}"
-    if dry_run:
-        _note(f"dry-run: leerer Vermerk-Commit {subject!r} mit {trailer!r}")
-        return
-    # Ohne Index (commit-tree statt commit): vorgemerkte Aenderungen bleiben lokal und vorgemerkt.
-    old = _git("rev-parse", "--verify", "HEAD").stdout.strip()
-    new = _git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", subject, "-m", trailer)
-    if (not old or new.returncode != 0 or _git(
-            "update-ref", "-m", "ship.py: Spec-Gate-Vermerk (#789)", "HEAD",
-            new.stdout.strip(), old).returncode != 0):
-        _note("Hinweis: Spec-Gate-Vermerk-Commit fehlgeschlagen; CI-Spec-Gate kann rot werden")
-
-
-def stage_dialog() -> None:
-    """Adversary-Dialog des aktiven Workflows mitcommitten (#325), nur diese Datei.
-
-    Das CI-Gate sieht nur committete Dateien; `-f`, weil Altprojekte
-    `docs/artifacts/*` noch ohne Dreierregel ignorieren. Andere lose Dateien
-    bleiben unangetastet (`git commit -- <pfad>`).
-    """
-    path = _active_dialog()
-    if not path:
-        return
-    if not _git("status", "--porcelain", "--ignored", "--", path).stdout.strip():
-        return  # versioniert und unveraendert
-    if _git("add", "-f", "--", path).returncode != 0:
-        _note(f"Adversary-Dialog nicht gestagt: {path}")
-        return
-    res = _git("commit", "-q", "-m", "docs: Adversary-Nachweis (ship.py, #325)", "--", path)
-    if res.returncode == 0:
-        _note(f"Adversary-Dialog mitcommittet: {path}")
-    else:
-        _note(f"Adversary-Dialog nicht committet: {res.stderr.strip()[:300]}")
 
 
 def _workflow_base() -> "str | None":
@@ -421,35 +332,6 @@ def closes_hindernis(number: int, issue: "int | None", ensured: bool) -> "str | 
     if _has_closes(body, None):
         return None
     return "kein Workflow mit Issue-Nummer bekannt und im PR-Text steht keiner"
-
-
-def _wf_quiet() -> "dict | None":
-    """Workflow-State ohne Hinweise auf stderr (#1570); Ersatz ohne `quiet` toleriert."""
-    try:
-        return _shipping_workflow(quiet=True)
-    except TypeError:
-        return _shipping_workflow()
-
-
-def _deferred_open(wf: "dict | None") -> "list[str]":
-    """Nachgelagerte ACs der Spec ohne Beleg (#1570), fail-open: unlesbar -> leer."""
-    spec_file = (wf or {}).get("spec_file")
-    wf_py = _workflow_py()
-    if not spec_file or not wf_py:
-        return []
-    hooks = str(Path(wf_py).parent)
-    if hooks not in sys.path:
-        sys.path.insert(0, hooks)
-    try:
-        from adversary_dialog import deferred_labels
-        top = _git("rev-parse", "--show-toplevel").stdout.strip() or "."
-        path = Path(spec_file)
-        deferred = deferred_labels(str(path if path.is_absolute() else Path(top) / path))
-    except Exception:
-        return []
-    evidence = wf.get("post_merge_evidence")
-    evidence = evidence if isinstance(evidence, dict) else {}
-    return sorted(ac for ac in deferred if not evidence.get(ac))
 
 
 def ensure_closes(number: int, issue: int, schliessen: bool = True) -> bool:
@@ -814,9 +696,6 @@ def main(argv: "list[str] | None" = None) -> int:
         # der Remote-Zweig heisst wie angegeben, ein vorhandener PR wird gefunden.
         _note(f"--branch {args.branch!r} gilt: lokaler Zweig {branch!r} wird dorthin gepusht")
         local_branch, branch = branch, args.branch
-    if not args.dry_run:
-        stage_dialog()
-    ensure_direct_trailer(base or "", dry_run=args.dry_run)  # #789: CI-Spec-Gate im Direkt-Weg
     if _git("status", "--porcelain").stdout.strip():
         _note("Hinweis: uncommittete Aenderungen bleiben lokal (nicht Teil des PR)")
     print(f"BRANCH={branch}")
@@ -848,11 +727,7 @@ def main(argv: "list[str] | None" = None) -> int:
     base = _strip_origin(pr.get("baseRefName")) or base  # #876: echte Basis des PR
     print(f"PR={pr.get('url', '')}")
     issue = _issue_number()  # #906: Schließ-Vermerk sicherstellen, auch ohne --merge
-    offen = _deferred_open(_wf_quiet()) if issue else []
-    if offen:
-        _note(f"{', '.join(offen)} nachgelagert ohne Nachweis: `Refs #{issue}` statt `Closes`")
-    closes_ok = bool(issue) and (ensure_closes(number, issue, False) if offen
-                                   else ensure_closes(number, issue))
+    closes_ok = bool(issue) and ensure_closes(number, issue)
     if args.no_wait:
         print("CI=skipped")
         print("MERGED=skipped")
