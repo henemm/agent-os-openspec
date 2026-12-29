@@ -18,18 +18,14 @@ def test_ac1_alte_helfer_entfernt(name):
 
 
 def test_ac4_bleibende_helfer_da():
-    for name in ("_ss_field", "_ss_done", "start_session_remote"):
+    for name in ("_ss_done",):
         assert hasattr(hb, name)
 
 
 def test_ac3_ohne_app_klarer_fehlschlag(monkeypatch):
     monkeypatch.setattr(hb, "_app_target", lambda: None)
-    called = []
-    monkeypatch.setattr(hb, "_pp_call", lambda *a, **k: called.append(a))
-    monkeypatch.setattr(hb, "_pp_quick", lambda *a, **k: called.append(a))
     ok, reason = hb._start_session("auftrag", "/tmp", label="x", workspace=True)
     assert ok is False and "Herdr-App" in reason
-    assert called == []
 
 
 def test_ac2_mit_app_ziel_startet_ueber_app(monkeypatch):

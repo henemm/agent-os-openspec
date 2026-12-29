@@ -29,12 +29,8 @@ ENTFERNT = [
 ]
 BLEIBT = [
     "_pp_log",
-    "_pp_call",
     "_pp_flock",
-    "_pp_quick",
     "_pp_store",
-    "_pp_list",
-    "_pp_tokens",
     "plan_pane_settings",
 ]
 

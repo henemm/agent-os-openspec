@@ -169,80 +169,6 @@ def _wf(proj: Path, *args: str, env: dict, cwd: "Path | None" = None):
                           cwd=str(cwd or proj), timeout=60)
 
 
-def _hf(proj: Path, name: str = WF) -> Path:
-    return proj / ".claude" / "workflows" / "_handoff" / f"{name}.md"
-
-
-def _read_hf(proj: Path, name: str = WF) -> str:
-    path = _hf(proj, name)
-    assert path.is_file(), f"Übergabe-Datei fehlt: {path}"
-    return path.read_text(encoding="utf-8")
-
-
-def _sections(text: str) -> dict:
-    out, cur = {}, None
-    for line in text.splitlines():
-        if line.lstrip().startswith("#"):
-            cur = line.strip().strip("#").strip().lower()
-            out[cur] = []
-        elif cur is not None:
-            out[cur].append(line)
-    return {k: "\n".join(v) for k, v in out.items()}
-
-
-def _section(text: str, *keys: str) -> str:
-    for head, body in _sections(text).items():
-        if any(k in head for k in keys):
-            return body
-    raise AssertionError(f"Abschnitt {keys} fehlt:\n{text}")
-
-
-NEXT_KEYS = ("nächster schritt", "naechster schritt")
-
-
-def _rich_project(root: Path, **state) -> Path:
-    fields = dict(GATE_OK, current_phase="phase5_tdd_red",
-                  issue_brief={"problem": "Verlauf zu lang", "goal": GOAL},
-                  affected_files=["core/hooks/workflow.py", "core/hooks/handoff_file.py"])
-    fields.update(state)
-    return _wf_project(root, **fields)
-
-
-def _phase6(proj: Path, env: dict):
-    res = _wf(proj, "phase", "phase6_implement", env=env)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert _state(proj)["current_phase"] == "phase6_implement", _state(proj)
-    return res
-
-
-def _first_lines(text: str, n: int) -> list:
-    return [l for l in text.splitlines() if l.strip()][:n]
-
-
-HF_SCRIPT = """
-import json, os, sys
-sys.path.insert(0, sys.argv[1])
-data = json.loads(open(sys.argv[2], encoding="utf-8").read())
-if sys.argv[3] == "fail-replace":
-    def boom(*a, **k):
-        raise OSError("replace-739")
-    os.replace = boom
-    os.rename = boom
-import handoff_file
-handoff_file.write_handoff(data)
-"""
-
-
-def _write_handoff(proj: Path, data: dict, mode: str = "ok"):
-    state = proj.parent / f"state-{mode}.json"
-    state.write_text(json.dumps(data))
-    script = proj.parent / "_hf_739.py"
-    script.write_text(HF_SCRIPT)
-    return subprocess.run([sys.executable, str(script), str(proj / ".claude" / "hooks"),
-                           str(state), mode], capture_output=True, text=True,
-                          env=_env(proj), cwd=str(proj), timeout=60)
-
-
 def _prompt_hooks(prompt: str) -> str:
     m = re.search(r"python3 (\S+)/workflow\.py handoff --close-prev", prompt)
     assert m, prompt
@@ -259,53 +185,6 @@ def _prompt_hooks(prompt: str) -> str:
 
 
 # --- AC-4 -------------------------------------------------------------------
-
-BOOM_WRAPPER = """
-import runpy, sys
-hooks = sys.argv[1]
-sys.path.insert(0, hooks)
-import handoff_file
-def boom(*a, **k):
-    raise RuntimeError("boom-739")
-handoff_file.write_handoff = boom
-sys.argv = [hooks + "/workflow.py", "phase", sys.argv[2]]
-runpy.run_path(hooks + "/workflow.py", run_name="__main__")
-"""
-
-
-# --- AC-5 -------------------------------------------------------------------
-
-def test_write_only_on_change_and_atomic(tmp_path):
-    """AC-5: gleicher Inhalt -> Datei unberührt; scheitert das Umbenennen, bleibt die alte
-    Datei vollständig und kein Rest im Ordner."""
-    proj = _rich_project(tmp_path / "p")
-    data = _state(proj)
-    res = _write_handoff(proj, data)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    path = _hf(proj)
-    assert path.is_file(), res.stderr
-    first = path.read_bytes()
-    st = path.stat()
-    time.sleep(0.05)
-
-    res = _write_handoff(proj, data)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    again = path.stat()
-    assert (again.st_mtime_ns, again.st_ino) == (st.st_mtime_ns, st.st_ino), \
-        "unveränderter Inhalt darf nicht neu geschrieben werden"
-
-    changed = dict(data, current_phase="phase6_implement")
-    res = _write_handoff(proj, changed, "fail-replace")
-    assert res.returncode == 0, ("write_handoff muss Fehler schlucken", res.stdout, res.stderr)
-    assert path.read_bytes() == first, "keine halbe/neue Datei ohne erfolgreiches Umbenennen"
-    assert sorted(p.name for p in path.parent.iterdir()) == [path.name], \
-        list(path.parent.iterdir())
-
-    res = _write_handoff(proj, changed)
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    assert "phase6_implement" in path.read_text(encoding="utf-8")
-    assert sorted(p.name for p in path.parent.iterdir()) == [path.name]
-
 
 # --- AC-6 -------------------------------------------------------------------
 

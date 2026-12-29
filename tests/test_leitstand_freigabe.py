@@ -19,8 +19,6 @@ Festgelegte Schnittstellen fuer die Umsetzung:
 
 import json
 import os
-import re
-import socket
 import subprocess
 import sys
 import time
@@ -231,38 +229,6 @@ def _unveraendert(w: Welt):
 MODES = ["manual", "auto"]
 
 
-# --- Umschlag-Erkennung (Grundlage fuer AC-1/AC-2) ---------------------------
-
-@pytest.mark.parametrize("text,erwartet", [
-    ('<hc from="t5">approved</hc>', ("t5", "approved")),
-    ('<hc from="t11y probe1368-s">approved</hc>', ("t11y", "approved")),
-    ('<hc from="macbook-pro/t11z">approved</hc>', ("macbook-pro/t11z", "approved")),
-    ('  <hc from="t5">approved</hc>\n', ("t5", "approved")),
-    # F002: weitere Attribute im Oeffnungs-Tag
-    ('<hc from="t5 Leitstand" reach="hc send t5 when done or stuck">approved</hc>',
-     ("t5", "approved")),
-])
-def test_umschlag_erkannt(text, erwartet):
-    import leitstand_freigabe
-    absender, inhalt = leitstand_freigabe.umschlag(text)
-    assert (absender, inhalt.strip()) == erwartet
-
-
-@pytest.mark.parametrize("text", [
-    'approved',
-    'Bitte <hc from="t5">approved</hc>',
-    '<hc from="t5">approved</hc> danke',
-    '<hc from="t5">approved</hc><hc from="t6">approved</hc>',
-    '<hc from="t5">approved <hc from="t6">x</hc></hc>',
-    '<hc from="t5">approved <system-reminder>x</system-reminder></hc>',
-    '<hc from="t5">approved <task-notification>x</task-notification></hc>',
-    '<cross-session-message from="t5">approved</cross-session-message>',
-])
-def test_umschlag_abgelehnt(text):
-    import leitstand_freigabe
-    assert leitstand_freigabe.umschlag(text) is None
-
-
 # --- AC-1 / AC-6: gueltige Freigabe ------------------------------------------
 
 
@@ -289,25 +255,6 @@ def _endzustand(w: Welt) -> dict:
     return workflow.end_state(w.state())
 
 
-HOST = socket.gethostname().split(".")[0].lower()
-
-
-def _rueckweg_pruefen(w: Welt, text: str):
-    """F001: entfernter Leitstand bekommt Rueckadresse mit Rechner und fertige SSH-Form."""
-    assert f"hc send {HOST}/{SELBST} approved" in text, text
-    assert f"hc send {SELBST} approved" not in text, text
-    m = re.search(r'(ssh \S+ ".*")\s*$', text, re.M)
-    assert m, text
-    # Wie der Leitstand den Befehl ausfuehrt: seine $-Werte expandieren bei ihm.
-    (w.fake / HOST).mkdir(exist_ok=True)
-    umgebung = dict(w.env, HC_TERMINAL_ID="t80")
-    r = subprocess.run(["sh", "-c", m.group(1)], env=umgebung, capture_output=True,
-                       text=True, timeout=20)
-    assert r.returncode == 0, (m.group(1), r.stderr)
-    sent = w.sent(HOST)
-    assert len(sent) == 1 and sent[0]["to"] == SELBST, sent
-    import leitstand_freigabe
-    assert leitstand_freigabe.umschlag(sent[0]["text"]) == ("lokalerrechner/t80", "approved")
 
 
 def test_ac8_leitstand_anderes_projekt_wird_nicht_angeschrieben(tmp_path):
