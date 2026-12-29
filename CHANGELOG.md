@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.1] - 2026-12-29
+
+### Changed — Rückbau Teil 4c-1: Fernstart, Übergabedatei und Leitstand-Freigabe entfernt (#1712)
+
+- `herdr_bridge`: toter Fernstart (`start_session_remote`), `prompt_pane`, `pane_lesen`, `close_pane_workspace` und `_pp_*`-Hilfen entfernt.
+- `handoff_file`: schreibt keine Übergabedateien mehr, räumt nur noch alte weg.
+- `leitstand_freigabe`: Spec-Freigabe durch den Leitstand entfernt, nur die `hc`-/SSH-Hilfen für `melden.py` bleiben.
+
 ## [4.138.0] - 2026-12-29
 
 ### Changed — Rückbau Teil 4b-3: Workflow-Anzeige und Endzustand entfernt (#1712)
