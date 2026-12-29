@@ -422,16 +422,6 @@ def test_ac5_new_issue_via_intake_appended_to_existing(tmp_path):
 
 # --- AC-6 -------------------------------------------------------------------
 
-def test_ac6_handoff_same_start_records_nothing(tmp_path):
-    """AC-6: `handoff --same --start` startet die Nachfolgerin, trägt aber nichts ein."""
-    app = _same_app(tmp_path / "p")
-    res = _handoff(app.proj, "--same", "--start", env=app.umwelt(CLAUDE_CODE_SESSION_ID=WS))
-    assert res.returncode == 0, (res.stdout, res.stderr)
-    lines, _ = _parse(res.stdout)
-    assert _kv(lines, "STARTED") == "yes", (res.stdout, res.stderr)
-    assert len(app.starts()) == 1, app.calls()
-    _no_auftrag(app.proj)
-
 
 # --- AC-7 -------------------------------------------------------------------
 

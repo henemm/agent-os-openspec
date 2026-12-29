@@ -125,14 +125,6 @@ def _fake_start_session(seen: dict):
     return start_session
 
 
-def _handoff_setup(proj, monkeypatch) -> dict:
-    seen: dict = {"path": proj}
-    monkeypatch.setattr(herdr_bridge, "start_session", _fake_start_session(seen))
-    monkeypatch.setattr(wf, "_worktree_toplevel", lambda: str(proj.parent))
-    monkeypatch.setattr(wf, "_handoff_own_pane", lambda: "pane-own")
-    return seen
-
-
 def _run_under_held_lock(proj, target, *args, foreign: dict):
     """Sperre halten, `target` im Thread starten, 0,3 s Platte unveraendert,
     `foreign` auf die Platte schreiben, Sperre freigeben, join. -> Thread."""
@@ -172,21 +164,6 @@ def _run_under_held_lock(proj, target, *args, foreign: dict):
 
 # --- AC-5 ----------------------------------------------------------------------
 
-def test_handoff_same_start_waits_for_lock(proj, monkeypatch):
-    """AC-5: `handoff_same`/`waiting_on` erst nach Freigabe, fremdes Feld erhalten."""
-    _handoff_setup(proj, monkeypatch)
-    t = _run_under_held_lock(proj, wf._handoff_same_start, NAME, _base_state(),
-                             "/50-implement", "weiter",
-                             foreign={"issue_claim": FOREIGN_CLAIM})
-    assert t.results == [("yes", "")]
-    data = _disk(proj)
-    mark = data.get("handoff_same")
-    assert isinstance(mark, dict) and mark.get("next") == "/50-implement"
-    assert mark.get("to") == "pane-next" and mark.get("pane") == "pane-own"
-    assert data.get("waiting_on")
-    assert "pane-own" in data.get("handed_over_panes", [])
-    assert data.get("issue_claim") == FOREIGN_CLAIM, "fremdes issue_claim verloren"
-
 
 # --- AC-6 ----------------------------------------------------------------------
 
@@ -194,22 +171,6 @@ def _timed(fn, *args):
     start = time.monotonic()
     result = fn(*args)
     return result, time.monotonic() - start
-
-
-def test_without_foreign_lock_writes_immediately_and_frees_lock(proj, monkeypatch):
-    """AC-6: ohne fremde Sperre schreibt jede Stelle sofort, Sperre danach frei;
-    `start_session` läuft nicht unter der Sperre."""
-    seen = _handoff_setup(proj, monkeypatch)
-    calls = [
-        (wf._handoff_same_start, (NAME, _base_state(), "/60-validate", "p"),
-         lambda d: isinstance(d.get("handoff_same"), dict)),
-    ]
-    for fn, args, check in calls:
-        _, elapsed = _timed(fn, *args)
-        assert elapsed < 1.0, f"{fn.__name__} brauchte {elapsed:.2f} s ohne fremde Sperre"
-        assert _lock_is_free(proj), f"Sperre nach {fn.__name__} noch gehalten"
-        assert check(_disk(proj)), f"{fn.__name__} hat nicht geschrieben"
-    assert seen.get("start_lock_free") is True, "start_session lief unter der Sperre"
 
 
 # --- AC-7 ----------------------------------------------------------------------

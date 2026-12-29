@@ -98,26 +98,6 @@ def _message(command: str) -> str:
 
 # --- AC-15 ------------------------------------------------------------------
 
-def test_step_override_ignored_when_phase_or_command_invalid():
-    wf = _workflow_mod()
-    # Positiv-Kontrolle: gueltiger Override greift
-    assert wf.next_step(_data(step_override=dict(VALID_OVERRIDE))) == "/50-implement"
-
-    # falsche Phase -> Normalschritt
-    wrong_phase = {"step": "/50-implement", "phase": "phase4_approved"}
-    assert wf.next_step(_data(step_override=wrong_phase)) == "/40-tdd-red"
-    assert wf.expected_footer_command(_data(step_override=wrong_phase)) == "/40-tdd-red #514"
-
-    # kein Workflow-Befehl -> Normalschritt
-    for bad_step in ("/hack-the-gate", "rm -rf /", "", None, 42,
-                     "/50-implement; echo x"):
-        ov = {"step": bad_step, "phase": "phase5_tdd_red"}
-        assert wf.next_step(_data(step_override=ov)) == "/40-tdd-red", bad_step
-
-    # kaputte Override-Formen -> Normalschritt, keine Ausnahme
-    for broken in ("/50-implement", ["/50-implement"], {"step": "/50-implement"}, 7):
-        assert wf.next_step(_data(step_override=broken)) == "/40-tdd-red", broken
-
 
 # --- AC-16 ------------------------------------------------------------------
 
@@ -139,8 +119,3 @@ def test_protected_fields_reject_set_field(tmp_path):
         assert field not in json.loads(_state_file(proj).read_text())
 
 
-def test_expected_footer_command_uses_step_override():
-    wf = _workflow_mod()
-    data = _data(step_override=dict(VALID_OVERRIDE))
-    assert wf.next_step(data) == "/50-implement"
-    assert wf.expected_footer_command(data) == "/50-implement #514"

@@ -75,32 +75,8 @@ def test_start_passes_model_to_claude(tmp_path):
 
 # --- AC-2 -------------------------------------------------------------------
 
-@pytest.mark.parametrize("phase,expected", [("phase2_analyse", "/20-analyse"),
-                                            ("phase3_spec", "/30-write-spec")])
-def test_deep_for_stage_4_6_analyse_and_spec(tmp_path, phase, expected):
-    app, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, 5,
-                              name=phase)
-    assert nxt.startswith(expected), nxt
-    assert _model_of(_claude_argv(app)) == "opus", _claude_argv(app)
-
 
 # --- AC-3 -------------------------------------------------------------------
-
-@pytest.mark.parametrize("phase,score,expected", [
-    ("phase2_analyse", 2, "/20-analyse"),       # Stufe 1-3
-    ("phase3_spec", 0, "/30-write-spec"),       # Stufe 0
-    ("phase2_analyse", None, "/20-analyse"),    # Score unbekannt
-    ("phase1_context", 5, "/10-context"),
-    ("phase0_idle", 5, "/00-intake"),
-    ("phase4_approved", 5, "/40-tdd-red"),
-    ("phase6_implement", 5, "/50-implement"),
-    ("phase7_validate", 5, "/60-validate"),
-])
-def test_default_for_all_other_phases_and_stages(tmp_path, phase, score, expected):
-    app, nxt, _ = _same_start(tmp_path, _cfg(default="sonnet", deep="opus"), phase, score,
-                              name=f"{phase}-{score}")
-    assert nxt.startswith(expected), nxt
-    assert _model_of(_claude_argv(app)) == "sonnet", _claude_argv(app)
 
 
 def test_next_auftrag_issue_uses_default(tmp_path):
@@ -109,14 +85,6 @@ def test_next_auftrag_issue_uses_default(tmp_path):
 
 
 # --- AC-4 -------------------------------------------------------------------
-
-def test_only_default_or_only_deep(tmp_path):
-    app, _, _ = _same_start(tmp_path, _cfg(default="sonnet"), "phase2_analyse", 5, name="d1")
-    assert _model_of(_claude_argv(app)) == "sonnet"
-    app, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase2_analyse", 5, name="d2")
-    assert _model_of(_claude_argv(app)) == "opus"
-    app, _, _ = _same_start(tmp_path, _cfg(deep="opus"), "phase4_approved", 5, name="d3")
-    assert _model_of(_claude_argv(app)) is None, _claude_argv(app)
 
 
 # --- AC-5 -------------------------------------------------------------------

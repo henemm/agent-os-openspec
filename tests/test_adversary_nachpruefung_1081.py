@@ -284,27 +284,7 @@ def _wf_state(phase: str, *verdicts: str) -> dict:
 # --- AC-3 ------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
-def test_next_step_nennt_auto_nachpruefung_der_befunde(wfmod, phase):
-    data = _wf_state(phase, "BROKEN:a", "BROKEN:b")
-    step = wfmod.next_step(data)
-    assert step != wfmod.ESCALATION_STEP, step
-    assert isinstance(step, str) and step.startswith(FIX_STEP_PREFIX), step
-    assert not re.search(r"(?<![\w.])/\d\d-", step), f"kein Slash-Befehl: {step}"
-    assert "Produktumfang" in step and "sichtbares Verhalten" in step, step
-    assert "PO" in step, step
-    assert "override" not in step.lower(), step
-
-
-
-
 # --- AC-4 ------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("phase", ["phase6_implement", "phase6b_adversary"])
-def test_drei_broken_eskalieren(wfmod, phase):
-    data = _wf_state(phase, "BROKEN:a", "BROKEN:b", "BROKEN:c")
-    assert wfmod.next_step(data) == wfmod.ESCALATION_STEP
 
 
 # --- AC-5 ------------------------------------------------------------------------

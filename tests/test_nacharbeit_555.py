@@ -1,5 +1,9 @@
 """Nacharbeit zu den Endzustaenden und zur Auftragsliste (Issue #555, zu #550/#551).
 
+Stand nach dem Rueckbau (#1712): `_flat_line`, `cmd_waiting`, `deploy_note`, `end_state`
+und `queue_end_args` gibt es nicht mehr; die unten beschriebenen Vertraege gelten nur
+noch fuer die Teile, die der heutige Code hat.
+
 Spec: docs/specs/fix-555-nacharbeit-endzustand.md (AC-1 bis AC-9).
 
 Vertraege aus der Spec (Implementation Details), die diese Tests festlegen:
@@ -41,7 +45,7 @@ MANUAL_CFG = "autonomy:\n  mode: manual\n"
 KILL_CFG = AUTO_CFG + "auftrag:\n  enabled: false\n"
 
 EARLY_SLASH = {
-    # Phase -> zusaetzliche Felder, damit next_step() einen Slash-Befehl liefert
+    # Phase -> zusaetzliche Felder, damit der Folgeschritt ein Slash-Befehl ist
     "phase1_context": {},
     "phase2_analyse": {},
     "phase3_spec": {},

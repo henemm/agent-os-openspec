@@ -161,8 +161,3 @@ def test_guard_register_uses_state_field(tmp_path, monkeypatch):
 
 # --- AC-10 ------------------------------------------------------------------
 
-def test_phase5_after_mark_red_points_to_implement():
-    wf = _workflow()
-    data = {"name": "i18n-a2-e2e-2681", "current_phase": "phase5_tdd_red",
-            "red_test_done": True}
-    assert wf.expected_footer_command(data) == "/50-implement #2681"

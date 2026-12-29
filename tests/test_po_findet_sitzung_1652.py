@@ -383,7 +383,6 @@ process.exit(0);
 '''
 
 
-
 # --- Nachtrag: Verweis im Cockpit-Text (Leitstand-Antwort, Themenkarten, Issue-Stand) --------------
 
 @braucht_node
@@ -527,61 +526,6 @@ def uebergabe(root, *args, phase="phase5_tdd_red", **umwelt):
     return app
 
 
-def test_ac8_uebergabe_vererbt_ticket_und_namen(tmp_path, monkeypatch):
-    # handoff --same
-    app = uebergabe(tmp_path / "same", "--same")
-    assert sofort_beschriftet(app.calls(), NEU, "openspec.ticket=547"), app.calls()
-    assert json.loads(app.calls("herdr-app")[0][3])["name"].startswith("#547")
-    assert any(f"openspec.nachfolge={NEU}" in labels for _, labels in aufrufe_label(app.calls(), ICH)), app.calls()
-
-    # nächstes Ticket
-    app = uebergabe(tmp_path / "next", phase="phase8_complete")
-    assert sofort_beschriftet(app.calls(), NEU, "openspec.ticket=548"), app.calls()
-    assert json.loads(app.calls("herdr-app")[0][3])["name"].startswith("#548")
-    assert not any("openspec.nachfolge" in x for c in app.calls() for x in c[1:3] + c[3:4]), app.calls()
-
-    # Rückfall `hc run`: auch `where`
-    app = uebergabe(tmp_path / "run", "--same", STUB_APP="fehler")
-    assert sofort_beschriftet(app.calls(), NEU, "openspec.ticket=547"), app.calls()
-    werte = [x for c in app.calls("hc") for x in c if x.startswith("where=")]
-    assert werte and re.match(r"where=#547\b.* / 1$", werte[0]), app.calls()
-
-    # ein Label-Fehler verhindert den Start nie
-    app = App(tmp_path / "kaputt", auftrag=False)
-    app.feld(red_test_done=True)
-    hc = tmp_path / "kaputt/appbin/hc"
-    hc.write_text(hc.read_text().replace('if args[0] == "run":', 'if args[0] == "label":\n    sys.exit(1)\nif args[0] == "run":'))
-    res = _handoff(app.proj, "--same", "--start", env=app.umwelt())
-    assert "STARTED=yes" in res.stdout, (res.stdout, res.stderr)
-
-    # Start per ssh auf dem MacBook
-    monkeypatch.syspath_prepend(str(HOOKS_DIR))
-    import herdr_app
-    import herdr_bridge
-    import workflow
-    echt, fern = subprocess.run, []
-
-    def ssh(cmd, *a, **k):
-        if not (isinstance(cmd, list) and cmd and cmd[0] == "ssh"):
-            return echt(cmd, *a, **k)
-        fern.append(cmd[-1])
-        aus = {"terminals": [{"address": "t12"}]} if " ls " in cmd[-1] else {"terminal": "t12"}
-        return subprocess.CompletedProcess(cmd, 0, json.dumps(aus), "")
-
-    monkeypatch.setattr(herdr_app.subprocess, "run", ssh)
-    monkeypatch.setattr(herdr_bridge, "_plugin_key", lambda: None)
-    monkeypatch.setattr(workflow, "_handoff_own_issue", lambda: None)
-    monkeypatch.setattr(workflow, "_handoff_own_pane", lambda: None)
-    monkeypatch.setattr(workflow, "handoff_prompt", lambda *a, **k: "Auftrag")
-    monkeypatch.setattr(workflow, "_handoff_label", lambda n: f"#{n} Suche")
-    ok, grund = workflow._handoff_start_mac(tmp_path, 251, {}, {"quelle": "server"}, "/Users/po/beispiel")
-    assert ok, grund
-    assert '"#251 Suche"' in fern[0], fern
-    gesetzt = [i for i, c in enumerate(fern) if "hc label t12 " in c and "openspec.ticket=251" in c]
-    warten = next((i for i, c in enumerate(fern) if " ls " in c), len(fern))
-    assert gesetzt and gesetzt[0] < warten, fern
-
-
 def test_ac8_zweiter_start_ueberspringt_das_eigene_ticket_nicht(tmp_path):
     """Das sofort gesetzte Ticket der Nachfolgerin schiebt `handoff --start` nicht zum naechsten Issue."""
     app = uebergabe(tmp_path, phase="phase8_complete")
@@ -609,46 +553,6 @@ def test_ac9_sessionstart_behaelt_ticket(tmp_path):
     (app.proj / ".claude/active_workflow").unlink()
     assert "openspec.ticket=" not in melde("report_active()")  # Nachfolgerin: Ticket bleibt
     assert "openspec.ticket=" in melde("clear()")  # Abbruch
-
-
-def test_ac10_automatischer_bereichsname(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(HOOKS_DIR))
-    import herdr_bridge
-    import herdr_env
-    import workflow
-    haupt = tmp_path / "beispiel"
-    haupt.mkdir()
-    sauber = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a],  # noqa: E731
-                                    cwd=haupt, check=True, capture_output=True, env=sauber)
-    git("init", "-q")
-    git("commit", "-q", "--allow-empty", "-m", "x")
-    baum = haupt / ".claude/worktrees/jolly-sleeping-grove"
-    git("worktree", "add", "-q", str(baum))
-    for key in [k for k in os.environ if k.startswith("GIT_")] + ["CLAUDE_PROJECT_DIR"]:
-        monkeypatch.delenv(key, raising=False)
-    monkeypatch.chdir(baum)
-    stubs = tmp_path / "bin"
-    stubs.mkdir()
-    monkeypatch.setenv("PATH", f"{stubs}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setenv("HC_TERMINAL_ID", "t9")
-    monkeypatch.setattr(herdr_env, "umgebung", lambda: "hc")
-
-    def bereich(name):
-        ls = {"spaces": [{"id": "sp2", "name": name, "tabs": [{"terminals": [{"terminal": "t9"}]}]}]}
-        (stubs / "herdr-app").write_text("#!/bin/sh\ncat <<'EOF'\n" + json.dumps(ls) + "\nEOF\n")
-        (stubs / "herdr-app").chmod(0o755)
-
-    seen = []
-    monkeypatch.setattr(herdr_bridge, "start_session", lambda prompt, cwd, label, **kw: (seen.append(label), (False, "x"))[1])
-    monkeypatch.setattr(workflow, "_handover_note", lambda *a, **k: None)
-    monkeypatch.setattr(workflow, "_handoff_own_pane", lambda: None)
-    monkeypatch.setattr(workflow, "_handoff_label", lambda n: f"#{n} Gutscheine")
-    for name, erwartet in (("jolly-sleeping-grove", "#412 Gutscheine"), ("beispiel", "#412 Gutscheine"),
-                           ("Mein Bereich", "Mein Bereich")):
-        bereich(name)
-        workflow._handoff_same_start("x", {"issue_number": 412, "current_phase": "phase5_tdd_red"}, "/50-implement", "p")
-        assert seen[-1] == erwartet, name
 
 
 # --- AC-11 und AC-12: Anweisungen und Anleitung -------------------------------

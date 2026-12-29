@@ -87,14 +87,5 @@ def _state(project: Path) -> dict:
 # --- AC-8 ------------------------------------------------------------------
 
 
-# --- AC-9 ------------------------------------------------------------------
-
-def test_ohne_marker_bleibt_20_analyse(tmp_path):
-    """AC-9: Ohne no-build bleibt der Schritt /20-analyse #424."""
-    _make_project(tmp_path)
-
-    assert workflow.expected_footer_command(_state(tmp_path)) == "/20-analyse #424"
-
-
 # --- AC-10 -----------------------------------------------------------------
 

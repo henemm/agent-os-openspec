@@ -920,11 +920,6 @@ def main_folder_sync(cwd: Path) -> "tuple[list[str], list[str]]":
     return [], []
 
 
-def behind_lines(cwd: Path) -> "list[str]":
-    """Sichtbare Zeilen zum Haupt-Ordner (Kompatibilitaet; siehe main_folder_sync)."""
-    return main_folder_sync(cwd)[0]
-
-
 def umgebung_context() -> str:
     """Umgebung der Sitzung samt passender Befehle (#1115), sonst "".
 

@@ -30,18 +30,6 @@ BASH_GATE = HOOKS_DIR / "bash_gate.py"
 
 # --- already ----------------------------------------------------------------
 
-def test_second_same_start_is_already_without_second_workspace(tmp_path):
-    """Zweiter Aufruf derselben Phase aus derselben Sitzung -> already, nur ein Start
-    (#1385: Start ueber die neue Herdr-App)."""
-    from test_herdr_app_uebergabe_1116 import _same_app  # noqa: PLC0415
-    app = _same_app(tmp_path)
-    env = app.umwelt()
-    first = _handoff(app.proj, "--same", "--start", env=env)
-    assert _kv(_parse(first.stdout)[0], "STARTED") == "yes", (first.stdout, first.stderr)
-    second = _handoff(app.proj, "--same", "--start", env=env)
-    assert _kv(_parse(second.stdout)[0], "STARTED") == "already", second.stdout
-    assert len(app.starts()) == 1, app.calls()
-
 
 # --- Teilagent ----------------------------------------------------------------
 

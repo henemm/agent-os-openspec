@@ -1,5 +1,9 @@
 """Naechster Vorschlag nach dem Abschluss (Issue #589, Teil A).
 
+Stand nach dem Rueckbau (#1712): `workflow.end_state` und `queue_end_args` gibt es nicht
+mehr; die unten beschriebenen Vertraege gelten nur noch fuer die Teile, die der heutige
+Code hat.
+
 Spec: docs/specs/feat-589-naechster-vorschlag.md (AC-1 bis AC-17).
 
 Vertraege, die diese Tests festlegen (Spec laesst sie offen, der Test entscheidet):

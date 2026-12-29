@@ -133,16 +133,3 @@ def test_missing_state_file_stays_silent(tmp_path):
 # --- Phasen-Tabelle --------------------------------------------------------
 
 
-
-def test_next_step_ends_after_phase8():
-    assert workflow.NEXT_STEP["phase8_complete"] is None
-
-
-def test_next_step_moves_on_when_red_tests_are_done():
-    red_open = {"name": "w-7", "current_phase": "phase5_tdd_red"}
-    red_done = {"name": "w-7", "current_phase": "phase5_tdd_red",
-                "red_test_done": True}
-    assert workflow.next_step(red_open) == "/40-tdd-red"
-    assert workflow.next_step(red_done) == "/50-implement"
-
-
