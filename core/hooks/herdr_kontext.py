@@ -200,11 +200,31 @@ def _messung(payload: dict, root, ansagen: bool = False):
         last = usage.get("announced_bucket", 0)
         last = last if type(last) is int else 0
         schwelle = effective_context_threshold(settings, usage.get("baseline_tokens"))
+        grund = kontext_grund(settings, tokens, usage.get("baseline_tokens"))
         stufe = context_bucket(tokens, schwelle)
         neu = ansagen and stufe > last
         if neu:
             record_context_usage(sid, tokens, root, announced_bucket=stufe)
-    return tokens, schwelle, stufe, neu
+    return tokens, schwelle, stufe, neu, grund
+
+
+def kontext_grund(settings: dict, tokens, baseline) -> str:
+    """Die EINE Entscheidung (#1745), ob der Kontext geschnitten werden soll: "schwelle"
+    (>= wirksame Schwelle), "wachstum" (Wachstumsregel #739) oder "". `workflow.py context`
+    (`CONTEXT_HANDOFF`) und der Stop-Hook fragen beide hier, damit `HANDOFF=on` immer zu einer
+    Fortsetzung fuehrt. Wirft nie."""
+    try:
+        if not settings.get("enabled") or type(tokens) is not int:
+            return ""
+        if tokens >= effective_context_threshold(settings, baseline):
+            return "schwelle"
+        if type(baseline) is int:
+            import workflow
+            if workflow._handoff_growth_reached(tokens - baseline):
+                return "wachstum"
+    except Exception:
+        pass
+    return ""
 
 
 def _kopf(tokens: int, schwelle: int) -> str:
@@ -516,7 +536,16 @@ def stop(payload: dict) -> None:
     sid = str(payload.get("session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
     root = find_project_root()
     m = _messung(payload, root)
-    if m is None or m[2] == 0:
+    if m is None:
+        _protokoll(f"{term}: Stop, keine Messung, nichts zu tun")
+        return
+    if m[2] == 0:
+        # #1745: dieselbe Entscheidung wie `workflow.py context`; die Wachstumsregel (20.000
+        # Token) leert im Stop-Hook nicht von selbst, die Sitzung setzt dann per
+        # `handoff --same --start` fort (sichert den Stand selbst).
+        zusatz = (", Wachstumsregel erreicht (Fortsetzung nur per handoff --same --start)"
+                  if m[4] == "wachstum" else "")
+        _protokoll(f"{term}: Stop, unter Schwelle ({m[0]} < {m[1]}){zusatz}, nichts zu tun")
         return
     message = payload.get("last_assistant_message") or ""
     from hook_utils import is_stop_locked
@@ -548,8 +577,10 @@ def stop(payload: dict) -> None:
         return
     stand = _stand(term, sid)
     if stand is None:
+        _protokoll(f"{term}: Stop, Grund {m[4] or 'schwelle'} ({m[0]} Token), Stand fehlt, angefordert")
         _stand_anfordern(term, sid, m[2], m[0], m[1], offen)
         return
+    _protokoll(f"{term}: Stop, Grund {m[4] or 'schwelle'} ({m[0]} Token), Stand da, Fortsetzung startet")
     frage = zustand.get("frage") if isinstance(zustand.get("frage"), dict) else {}
     if offen is None and frage.get("text") and frage.get("marke") == (marke or "-"):
         offen, info = frage["text"], _info(binary, term)
@@ -558,6 +589,28 @@ def stop(payload: dict) -> None:
     starte(binary, term, sid, _auftrag(stand, None, bool(offen),
                                        _hintergrund_text(hintergrund),
                                        _live_wartepunkte(binary, term, os.getcwd())), bool(offen))
+
+
+def _selbst_sichern(term: str, sid: str) -> "Path | None":
+    """#1745: `handoff --same --start` ohne gesicherten Stand sichert ihn selbst (Ordner,
+    Zweig, offene Aenderungen), damit die Fortsetzung nicht liegen bleibt."""
+    if not sid or not term:
+        return None
+    def git(*a):
+        try:
+            r = subprocess.run(["git", *a], capture_output=True, text=True, timeout=10)
+            return r.stdout.strip()
+        except Exception:
+            return ""
+    text = ("Automatisch gesichert (kein eigener Stand geschrieben, #1745).\n"
+            f"Ordner: {os.getcwd()}\nZweig: {git('branch', '--show-current') or '?'}\n"
+            f"Offene Änderungen:\n{git('status', '--short')[:2000] or 'keine'}\n"
+            "Nächster Schritt: Auftrag aus dem Issue des Zweigs lesen (`gh issue view`), "
+            "`git log -5` und den Stand der Arbeitskopie prüfen, dort weiterarbeiten.")
+    pfad = _pfad(term, "stand.md")
+    _schreibe(pfad, _KOPF.format(sid, _marke(term) or "-") + "\n" + text)
+    _protokoll(f"{term}: Stand selbst gesichert (handoff --same --start)")
+    return _stand(term, sid)
 
 
 def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
@@ -570,7 +623,9 @@ def leeren_starten(wf: "str | None") -> "tuple[str, str] | None":
     sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
     stand = _stand(term, sid)
     if stand is None and not wf:
-        return "no", f"kein gesicherter Stand (`{_stand_befehl()}`)"
+        stand = _selbst_sichern(term, sid)  # #1745: statt Abbruch selbst sichern
+        if stand is None:
+            return "no", f"kein gesicherter Stand (`{_stand_befehl()}`)"
     starte(binary, term, sid, _auftrag(stand, wf, live=_live_wartepunkte(binary, term,
                                                                          os.getcwd())))
     return "yes", ""

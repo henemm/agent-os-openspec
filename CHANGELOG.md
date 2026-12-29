@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.6] - 2026-12-29
+
+### Fixed — Selbstfortsetzung bleibt nicht mehr liegen (#1745)
+- `workflow.py context` und der Stop-Hook entscheiden über dieselbe Funktion (`herdr_kontext.kontext_grund`).
+- `handoff --same --start` ohne gesicherten Stand sichert ihn selbst (Ordner, Zweig, offene Änderungen) und setzt fort.
+- Jede Entscheidung des Stop-Hooks schreibt eine Zeile ins `kontext.log`, auch „unter Schwelle, nichts zu tun“.
+
 ## [4.138.5] - 2026-12-29
 
 ### Changed — Bedienungsanleitung auf den Ablauf ohne Phasen umgestellt (#1713)
