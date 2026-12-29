@@ -340,22 +340,11 @@ def report_workflow(data) -> None:
 
 
 def report_active() -> None:
-    """Aktiven Workflow melden bzw. Clear, wenn keiner aufloesbar ist (SessionStart)."""
+    """Labels beim Sitzungsstart raeumen; das Ticket bleibt (#1652, ohne Workflow seit #1712)."""
     try:
-        if _app_target() is None:
-            return
-        if str(_HOOK_DIR) not in sys.path:
-            sys.path.insert(0, str(_HOOK_DIR))
-        import workflow
-        found = workflow.read_active_workflow_fast()
-        data = None
-        if found:
-            data = dict(found[1])
-            data.setdefault("name", found[0])
-        if data is None:  # #1652: eine Nachfolgerin ohne Workflow behaelt ihr Ticket
-            _app_labels(_app_target(), None, ("ticket",))
-            return
-        report_workflow(data)
+        app = _app_target()
+        if app is not None:
+            _app_labels(app, None, ("ticket",))
     except Exception:
         pass
 
