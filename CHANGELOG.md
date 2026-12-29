@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.138.4] - 2026-12-29
+
+### Changed — /00-intake gibt Abschlusszeilen „Rot vorher:“ und „Benutzt:“ vor (#1740)
+- Abschlusskommentar am Issue trägt zwei feste Zeilen als Anweisung (kein Gate); `docs/arbeitsweise.md` ergänzt.
+
 ## [4.138.3] - 2026-12-29
 
 ### Fixed — ship.py führt ohne CI nicht mehr still zusammen (#1741)
