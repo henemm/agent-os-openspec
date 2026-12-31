@@ -93,39 +93,42 @@ def push_ergebnis(protokoll, seit: float) -> "str | None":
     return ergebnis
 
 
-def _push_auswerten(z: dict, protokoll, aktiv: bool) -> bool:
-    """Ergebnis der verlangten Benachrichtigung eintragen; True: sie fehlt noch. Gescheitertes
-    zählt wie gesendet: eine Wiederholung nach 30 Min scheiterte genauso."""
-    if not _zahl(z, "push"):
-        return False
-    ergebnis = push_ergebnis(protokoll, z["push"])
-    if ergebnis is None and not aktiv:
-        return True
-    z.pop("push")
-    if ergebnis in ("gesendet", "gescheitert"):
-        z["gemeldet"] = _gemeldet(z, time.time()) + [time.time()]
-        if z.get("frage"):  # auch wenn der Leitstand sie in diesem Zug umformuliert hat
+def auswerten(term: str, payload: dict) -> None:
+    """Zuerst am Zugende, bevor eine neue Frage den Stand ändert: Ergebnis der verlangten
+    Benachrichtigung bei der Frage eintragen, zu der sie gehört, und den Abstand von „Ziel steht“
+    neu beginnen, wenn etwas anderes den Zug auslöste. Gescheitertes zählt wie gesendet: eine
+    Wiederholung nach 30 Min scheiterte genauso."""
+    if not po.pfad(term).is_file():
+        return
+    with po.zustand(term) as z:
+        ergebnis = push_ergebnis(payload.get("transcript_path"), z["push"]) if _zahl(z, "push") else None
+        if ergebnis:
+            z.pop("push")
+        if ergebnis in ("gesendet", "gescheitert"):
+            z["gemeldet"] = _gemeldet(z, time.time()) + [time.time()]
             z["gesendet"] = _zahl(z, "gesendet") + 1
-    return False
+        # Die Fortsetzung nach einem Halt gehört zum selben Zug
+        if not payload.get("stop_hook_active") and not eben_geweckt(z):
+            z.pop("geweckt", None)
 
 
 def zugende(term: str, text: str, payload: dict) -> "str | None":
     """Zustand nach einem nicht angehaltenen Zug festhalten; Text, wenn die verlangte
-    Benachrichtigung fehlt."""
+    Benachrichtigung fehlt (einmal, dann gilt sie als erledigt)."""
     offenes, jetzt = bool(po.frage_von(text)) or po.meldet_offenes(text), time.time()
     if not offenes and not po.pfad(term).is_file():
         return None
     aktiv = bool(payload.get("stop_hook_active"))
     with po.zustand(term) as z:
-        fehlt = _push_auswerten(z, payload.get("transcript_path"), aktiv) and bool(z.get("frage"))
-        # Hintergrundlauf und Weckzeit wecken von selbst
+        fehlt = bool(_zahl(z, "push") and z.get("frage")) and not aktiv
+        if aktiv:
+            z.pop("push", None)
+        # Hintergrundlauf und Weckzeit wecken von selbst; der Abstand zählt danach weiter
         steht = offenes and not (payload.get("background_tasks") or payload.get("session_crons"))
         if steht:
-            if not eben_geweckt(z):  # ein anderes Ereignis löste den Zug aus: Es ging weiter
-                z.pop("geweckt", None)
             z["ziel"], z["stop"] = True, jetzt
         else:
-            for k in ("ziel", "stop", "geweckt"):
+            for k in ("ziel",) if offenes else ("ziel", "stop", "geweckt"):
                 z.pop(k, None)
         if steht and aktiv and not _geweckt(z)[1]:
             z["geweckt"] = [jetzt, 1]  # gerade erst angehalten: nicht nach 5 Min dasselbe noch einmal
@@ -145,11 +148,11 @@ def push_faellig(z: dict, jetzt: float) -> bool:
 
 def ziel_faellig(z: dict, jetzt: float) -> bool:
     """Letzter Zug nannte Offenes, keine Frage wartet, Ruhe seit RUHE_S; Wiederholung mit
-    wachsendem Abstand (30 Min, 1 h, 2 h, … höchstens 16 h)."""
+    wachsendem Abstand (30 Min, 1 h, 2 h, dann alle 4 h)."""
     if z.get("ziel") is not True or z.get("frage") or jetzt - (_zahl(z, "stop") or jetzt) < RUHE_S:
         return False
     zeit, anzahl = _geweckt(z)
-    return not anzahl or jetzt - zeit >= ABSTAND_S * 2 ** min(anzahl - 1, 5)
+    return not anzahl or jetzt - zeit >= ABSTAND_S * 2 ** min(anzahl - 1, 3)
 
 
 def wecken(term: str, ruht, arbeitet) -> "str | None":

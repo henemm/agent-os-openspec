@@ -140,6 +140,7 @@ def _offenes(term: str, text: str, payload: dict) -> "str | None":
         import leitstand_wecken
         ich = _hc_get(term)
         leitstand_po.zuordnen(term, leitstand_warten.projektnamen(ich))
+        leitstand_wecken.auswerten(term, payload)
         return leitstand_po.zugende(
             term, text, payload,
             lambda: leitstand_wecken.eben_geweckt(leitstand_po.lies(term)) or leitstand_warten.projekt_arbeitet(ich, term)

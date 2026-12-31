@@ -19,6 +19,7 @@ sys.path.insert(0, str(HOOKS))
 from leitstand_wecken import push_faellig  # noqa: E402
 
 DU = f"Der Umbau ist fertig.\n\n❗ Du: {FRAGE}"
+ANDERE = "Fertig.\n\n❗ Du: Welche Farbe bekommt der Knopf?"
 ZEITEN = ("seit", "stop", "push_zeit", "push")
 
 
@@ -223,14 +224,39 @@ def test_wechselnder_wortlaut_ueberhaeuft_den_po_nicht(welt):
     assert 1 < gemeldet <= 4
 
 
-def test_im_weckzug_umformulierte_frage_gilt_als_gemeldet(welt):
+def test_frage_im_weckzug_gewechselt_wartet_den_abstand_und_erbt_nichts(welt):
     welt.stop(DU)
     welt.spaeter(6)
     welt.weckt()
     welt.push(pushSent=True)
-    assert welt.stop("Fertig.\n\n❗ Du: Darf der Testdienst heute wechseln?") == ""
-    welt.spaeter(150)
+    assert welt.stop(ANDERE) == ""
+    welt.spaeter(20)
     assert welt.stumm()
+    welt.spaeter(11)
+    assert "Farbe" in welt.weckt()        # nicht erst nach drei Stunden
+
+
+@pytest.mark.parametrize("antwort", [True, False])
+def test_offene_aufforderung_gilt_nicht_fuer_die_naechste_frage(welt, antwort):
+    welt.stop(DU)
+    welt.spaeter(6)
+    welt.weckt()
+    if antwort:
+        welt.eingabe("Ja, stell heute um.")
+        assert welt.stop("Alles erledigt.") == ""
+    assert welt.stop(ANDERE) == ""
+
+
+def test_eingabe_ohne_offene_frage_hebt_die_obergrenze_auf(welt):
+    welt.stop(DU)
+    welt.spaeter(6)
+    welt.weckt()
+    welt.push(pushSent=True)
+    welt.stop("Alles erledigt.")
+    welt.stop("Alles erledigt.", stop_hook_active=True)
+    assert welt.zustand["gemeldet"]
+    welt.eingabe("Was steht heute an?")
+    assert "gemeldet" not in welt.zustand
 
 
 def test_nach_rueckfrage_neu_formulierte_frage_wird_nicht_sofort_gemeldet(welt):
@@ -279,7 +305,8 @@ def test_nach_eingabe_oder_anderem_ereignis_zaehlt_der_abstand_neu(welt, prompt)
     _fuenfmal_geweckt(welt)
     if prompt:
         welt.eingabe(prompt)
-    welt.stop(NUR_OFFEN, stop_hook_active=True)   # Zug, den nicht „Ziel steht“ ausgelöst hat
+    assert welt.stop(NUR_OFFEN)           # Zug, den nicht „Ziel steht“ ausgelöst hat
+    welt.stop(NUR_OFFEN, stop_hook_active=True)
     welt.spaeter(31)
     assert "Ziel steht" in welt.weckt()
 
@@ -299,6 +326,19 @@ def test_befolgte_weckung_wird_nicht_noch_einmal_angehalten(welt):
     satz = "Der Nachtlauf steht noch aus, er startet um 03:00 Uhr."
     assert welt.stop(satz) == ""
     assert "meldet nur Offenes" in welt.stop(satz)     # der nächste Zug wird wieder geprüft
+
+
+def test_abstand_waechst_auch_mit_hintergrundlauf_im_weckzug_oder_zweitem_zugende(welt):
+    welt.stop(NUR_OFFEN, stop_hook_active=True)
+    for runde, minuten in enumerate((31, 61, 121, 241, 241)):
+        welt.spaeter(minuten - 5)
+        assert welt.stumm(6)
+        welt.spaeter(5)
+        assert "Ziel steht" in welt.weckt()
+        if runde % 2:
+            assert welt.stop(NUR_OFFEN, background_tasks=[{"id": "b1", "type": "shell"}]) == ""
+        assert welt.stop(NUR_OFFEN) == ""
+        assert welt.stop(NUR_OFFEN, stop_hook_active=True) == ""   # ein anderer Hook hielt an
 
 
 def _bis_ziel(welt):

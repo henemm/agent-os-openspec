@@ -111,7 +111,7 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
         if ereignis == "SessionStart":
             return leitstand_po.antworten_text(terminal)
         stand = leitstand_po.lies(terminal)
-        if stand.get("frage") or stand.get("ziel"):
+        if any(stand.get(k) for k in ("frage", "ziel", "geweckt", "gemeldet")):
             sys.path.insert(0, str(_HOOK_DIR.parents[1] / "scripts"))
             import entscheidung
 

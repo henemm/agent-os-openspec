@@ -23,7 +23,7 @@ from pathlib import Path
 
 ANTWORT_ALT_S = 14 * 86400
 ANTWORTEN = 10
-PUSH_FELDER = ("versuche", "gesendet")  # leitstand_wecken.py, je Frage; der Abstand gilt über Fragen hinweg
+PUSH_FELDER = ("push", "versuche", "gesendet")  # leitstand_wecken.py, je Frage; der Abstand gilt über Fragen hinweg
 SPERRE = "Permission for this action was denied by the Claude Code auto mode classifier"
 
 _OFFEN_RE = re.compile(
@@ -238,7 +238,7 @@ def betrifft(term: str, text: str) -> bool:
     if abgeschaltet():
         return False
     z = lies(term)
-    return bool(frage_von(text) or z.get("frage") or z.get("ziel")) or meldet_offenes(text)
+    return bool(frage_von(text) or z.get("frage") or z.get("ziel") or z.get("geweckt")) or meldet_offenes(text)
 
 
 def zugende(term: str, text: str, payload: dict, arbeitet) -> "str | None":
