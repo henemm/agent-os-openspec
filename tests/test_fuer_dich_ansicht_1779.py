@@ -63,6 +63,7 @@ def test_offenes_klappt_die_spalte_auch_ohne_ticket_auf(app):  # noqa: F811
     assert texte[:2] == ["Für dich", "2"] and texte.count("Ausblenden") == 1
     assert texte.index("Frage an dich") < texte.index("Antwort für dich"), "Fragen stehen zuerst"
     assert "Ticket dieser Sitzung" not in texte
+    assert "✓ Abhaken" == texte[-1], "kein Projektname ohne Ticket darunter"
     assert "Du: Was passiert mit abgelaufenen Gutscheinen?" in texte
     assert texte.count("✓ Abhaken") == 2
 

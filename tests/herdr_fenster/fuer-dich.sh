@@ -26,8 +26,8 @@ else
 fi
 # Den neuen Rechner kennt das Fenster erst nach einigen Sekunden.
 for versuch in $(seq 15); do
-  herdr-app do space.new --name Probe "${rechner[@]}" --folder "$heim/probe" --argv "$(jq -nc --arg r "$repo" \
-    '["env","ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:8099","claude","--plugin-dir",$r]')" && exit
+  herdr-app do space.new --name Probe "${rechner[@]}" --folder "$heim/probe" --argv "$(jq -nc --arg r "$repo" --arg p "PATH=$heim/.local/bin:$PATH" \
+    '["env",$p,"ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:8099","claude","--plugin-dir",$r]')" && exit
   sleep 2
 done
 hc machine ls

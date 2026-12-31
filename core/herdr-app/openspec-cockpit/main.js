@@ -890,7 +890,7 @@ export default class OpenspecCockpit extends View {
       ...(k.aendert.length ? [this.abschnitt(t, "Was sich ändert", ...k.aendert.map((p, n) => satz(`lw-t-p${n}`, `• ${p}`)))] : []),
       ...(k.nicht ? [this.abschnitt(t, "Nicht dabei", satz("lw-t-nicht", k.nicht))] : [])];
     const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
-    const f = this.fuerDich(ziel.s), fuer = f.offen.length + f.alte.length > 0, name = leit ? "Stand des Projekts" : "Ticket dieser Sitzung"; // „Für dich“ steht darüber (#1779)
+    const f = this.fuerDich(ziel.s), fuer = f.offen.length + f.alte.length > 0, unten = leit || lage || inhalt, name = leit ? "Stand des Projekts" : "Ticket dieser Sitzung"; // „Für dich“ steht darüber (#1779)
     const kopfText = s => div().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(s);
     return v_flex().id("lw-ticket").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
       .child(h_flex().flex_none().w_full().h(40).pl(12).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
@@ -900,8 +900,8 @@ export default class OpenspecCockpit extends View {
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
         .children(fuer ? this.fuerDichTeile(t, ziel.s, f) : [])
-        .children(fuer && (leit || lage || inhalt) ? [div().flex_none().w_full().pt(12).border_t(1).border_color(t.border).child(kopfText(name))] : [])
-        .children(projekt ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
+        .children(fuer && unten ? [div().flex_none().w_full().pt(12).border_t(1).border_color(t.border).child(kopfText(name))] : [])
+        .children(projekt && (unten || !fuer) ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
         .children(lage ? [this.still(t, lage)] : [])
         .children(leit ? this.projektTeile(t, projektStand(this.bild(alle), ziel.s))
           : inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
