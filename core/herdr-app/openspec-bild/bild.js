@@ -11,9 +11,12 @@ export const istBild = url => typeof url === "string" && MUSTER.some(m => m.test
 
 const ohneAbfrage = url => String(url).split(/[?#]/, 1)[0];
 
-function hash(text) { // FNV-1a, 32 Bit
+function hash(text) { // FNV-1a, 32 Bit, über UTF-8; TextEncoder gibt es in der App nicht (#1772)
   let h = 0x811c9dc5;
-  for (const z of new TextEncoder().encode(text)) h = Math.imul(h ^ z, 0x01000193) >>> 0;
+  for (const t of encodeURIComponent(text).match(/%..|./g) ?? []) {
+    const z = t.length === 3 ? parseInt(t.slice(1), 16) : t.charCodeAt(0);
+    h = Math.imul(h ^ z, 0x01000193) >>> 0;
+  }
   return h.toString(16).padStart(8, "0");
 }
 

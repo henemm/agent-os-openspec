@@ -269,8 +269,9 @@ Was im Backlog oben steht, wird zuerst vorgeschlagen und gestartet; Reihenfolge 
 - **Kein Testfenster auf den Macs des PO (#1514).** Keine Sitzung startet eine zweite Herdr-App
   (`HERDR_APP_HOME=… herdr-app up`, `open -a Herdr` und Ähnliches; das Gate blockt es). Bildbelege
   für Cockpit-Änderungen entstehen mit `herdr-app check` und `herdr-app shot` vom laufenden Fenster.
-  Zeigt es die falsche Ansicht, bleibt der Beleg „ausstehend“, es wird nicht ausgeliefert, und du
-  nennst das dem PO.
+  Klicks, Tasten und andere Ansichten belegt das Prüffenster unter Linux, jederzeit und ohne den PO:
+  `python3 scripts/herdr_fenster.py starten <schritte.txt>` in agent-os-openspec (#1772).
+  Bleibt der Beleg auch damit „ausstehend“, wird nicht ausgeliefert, und du nennst das dem PO.
 - **Vertagter Beleg hält an (#1771).** `Benutzt:` mit „ausstehend“, „folgt“, „gesperrt“ und Ähnlichem
   wird nicht zusammengeführt; bei sichtbaren Änderungen braucht es ein Bild oder eine Aufzeichnung.
   Meldet eine Sitzung, dass der gewünschte Weg nicht gebaut oder nicht belegt werden kann, erfährt
