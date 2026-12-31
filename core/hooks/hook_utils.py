@@ -1132,7 +1132,9 @@ SECRETS_SENSITIVE_PATTERNS = [
     # `\b` nach `env`: trifft `.env`, `.env.local`, `.envrc`, `config/.env`,
     # aber NICHT SwiftUI-Modifier wie `.environment(...)`/`.environmentObject(...)`,
     # die in jeder SwiftUI-Datei stehen und grep/sed darauf sonst blockieren.
-    r"\.env(rc)?\b",
+    # Auch kein Treffer: der Mod-Aufruf `$.env.get(…)`/`$.env.set(…)`, roh oder als
+    # Suchmuster (#1693); er liest eine Variable, keine Datei.
+    r"(?<!\$)(?<!\$\\)\.env(rc)?\b",
     r"credentials\.json",
     r"service[_-]?account.*\.json",
     r"private[_.]key",

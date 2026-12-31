@@ -186,6 +186,34 @@ def test_ac1_suchskript_liefert_lesbare_bilder_neuestes_zuerst(suchskript, heim,
     assert "t5" in heim["hc_log"].read_text(), "hc get mit der Terminal-Kennung"
 
 
+def schicken(i, dateien, cwd=None):
+    e = {"type": "assistant", "uuid": f"u{i}", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": f"toolu_{i}", "name": "SendUserFile",
+         "input": {"files": dateien, "caption": "Entwurf", "status": "normal"}}]}}
+    return {**e, "cwd": cwd} if cwd else e
+
+
+@braucht_python
+def test_geschickte_bilder_zaehlen_mit(suchskript, heim, baum):
+    """PO 31.12.2026: nur mit SendUserFile geschickte Bilder ergaben „Keine Bilder in dieser Sitzung“."""
+    shell, programm = baum(1)
+    sitzung(heim, programm, heim["sid"])
+    p, ordner = heim["p"], os.path.dirname(heim["p"]["a.png"])
+    schreibe_verlauf(heim["home"] / ".claude/projects/-w-projekt" / f"{heim['sid']}.jsonl", [
+        schicken(1, [p["alt.png"], p["notiz.md"]]),
+        lesen(2, p["a.png"]),
+        schicken(3, ["./c.webp", "../bilder/b.JPG", "weg.png"], cwd=ordner),
+        schicken(4, ["neu.gif"]),            # relativ ohne Arbeitsordner: nicht auffindbar
+        schicken(5, "neu.gif", cwd=ordner),  # unerwartete Form
+        schicken(6, [None, 7], cwd=ordner),
+        schicken(7, [p["alt.png"]]),
+        lesen(8, p["a.png"]),
+        schicken(9, ["a.png"], cwd=ordner),  # dasselbe Bild relativ: nur einmal
+    ])
+    lauf = suche(suchskript, heim, shell)
+    assert lauf.stdout.splitlines() == [p["a.png"], p["alt.png"], p["c.webp"], p["b.JPG"]], lauf.stdout + lauf.stderr
+
+
 @braucht_python
 def test_ac1_neuer_verlauf_nach_clear_gilt(suchskript, heim, baum):
     shell, programm = baum()
@@ -193,6 +221,19 @@ def test_ac1_neuer_verlauf_nach_clear_gilt(suchskript, heim, baum):
     lauf = suche(suchskript, heim, shell)
     assert lauf.returncode == 0, lauf.stderr
     assert lauf.stdout.splitlines() == [heim["p"]["alt.png"]]
+
+
+@braucht_python
+def test_suchskript_findet_hc_ausserhalb_des_suchpfads(suchskript, heim, baum):
+    """Ferne Sitzung: `hc` liegt in ~/.local/bin, der Suchpfad kennt den Ordner nicht (Blättern blieb bei „1 / 1“)."""
+    shell, programm = baum()
+    sitzung(heim, programm, heim["sid"])
+    ziel = heim["home"] / ".local/bin/hc"
+    ziel.parent.mkdir(parents=True)
+    ziel.symlink_to(heim["bin"] / "hc")
+    lauf = suche(suchskript, heim, shell, mit_hc=False)
+    p = heim["p"]
+    assert lauf.stdout.splitlines() == [p["c.webp"], p["a.png"], p["b.JPG"]], lauf.stdout + lauf.stderr
 
 
 @braucht_python
@@ -625,3 +666,66 @@ def test_ac8_ohne_keys_json_keine_neue(app):
     assert "Befehlssuche" in lauf.stdout, lauf.stdout
     skript(app, "entfernen")
     assert not app["keys"].exists()
+
+
+# --- Lupe unter dem Bild: Marke am Terminal → Großansicht -------------------------------
+
+def startbild(terminal, start, kopie=OK):
+    return js("""
+const notify = [];
+const deps = {
+  ordner: '/app/cache/openspec-bilder', anzeige: 'cache/openspec-bilder', zeilen: [], cwd: null,
+  lesbar: async () => true, notify: n => { notify.push(n); },
+  exec: async c => c === 'python3' ? {code: 0, stdout: '/x/c.png\\n/x/a.png\\n', stderr: ''} : e.kopie,
+};
+return {bild: await b.startbild(e.start, e.t, deps), alle: await b.ergaenze(e.start, e.t, deps), notify};""",
+              t=terminal, start=start, kopie=kopie)
+
+
+@braucht_node
+@pytest.mark.parametrize("terminal", ["t5", "imac/t5"])
+def test_lupe_zeigt_das_angeklickte_bild_die_uebrigen_dahinter(terminal):
+    a = startbild(terminal, ["/x/a.png", "/x/b.png"])
+    assert a["bild"]["index"] == 0 and a["bild"]["liste"] == ["/x/a.png", "/x/b.png"]
+    assert a["alle"] == ["/x/a.png", "/x/b.png", "/x/c.png"]
+    assert not a["notify"]
+
+
+@braucht_node
+def test_lupe_nimmt_nie_ersatzweise_ein_anderes_bild():
+    a = startbild("t5", ["/x/a.png", "/x/b.png"], kopie={"code": 1, "stdout": "", "stderr": ""})
+    assert a["bild"] is None and "nicht geladen" in text(a["notify"])
+
+
+def bildklick(marke, terminal="t5", aktiv=True, zuletzt=None, kurz=None):
+    modul = ROOT / "core/herdr-app/openspec-cockpit/bildklick.js"
+    url = "data:text/javascript;base64," + base64.b64encode(modul.read_bytes()).decode()
+    return js("const k = await import(e.url);"
+              "return k.bildklick([{address: 't4'}, {address: 't5', labels: {[k.MARKE]: e.marke}}],"
+              " {aktiv: e.aktiv, terminal: e.t, kurz: a => a === e.kurz}, e.z);",
+              url=url, marke=marke, t=terminal, aktiv=aktiv, z=zuletzt, kurz=kurz)
+
+
+MARKE = json.dumps({"n": "7", "p": ["/x/a.png"]})
+
+
+@braucht_node
+def test_marke_oeffnet_nur_im_bedienten_terminal_und_nur_einmal():
+    assert bildklick(MARKE) == {"adresse": "t5", "n": "7", "start": ["/x/a.png"]}
+    assert bildklick(MARKE, terminal="t4") is None, "anderes Terminal bedient"
+    assert bildklick(MARKE, aktiv=False) is None, "Fenster im Hintergrund"
+    assert bildklick(MARKE, zuletzt="7") is None, "derselbe Klick noch einmal"
+
+
+@braucht_node
+@pytest.mark.parametrize("darunter", [None, "t4"])
+def test_marke_oeffnet_auch_in_der_kurzansicht(darunter):
+    """focused() der App nennt eine Kurzansicht nicht, sondern nichts oder das Terminal darunter."""
+    assert bildklick(MARKE, terminal=darunter, kurz="t5") == {"adresse": "t5", "n": "7", "start": ["/x/a.png"]}
+    assert bildklick(MARKE, terminal=darunter, kurz="t5", aktiv=False) is None
+
+
+@braucht_node
+@pytest.mark.parametrize("marke", ["", "kaputt", "null", '{"n":"1","p":[]}', '{"n":"1","p":["rel.png"]}', '{"p":["/x/a.png"]}'])
+def test_unbrauchbare_marke_oeffnet_nichts(marke):
+    assert bildklick(marke) is None

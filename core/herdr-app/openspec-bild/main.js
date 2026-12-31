@@ -1,10 +1,11 @@
 // Bild-Links (#1311): das Bild im Dialog, passend so groß wie möglich, nie größer als seine Pixel.
 // #1448: Zoom (Pinch, Strg/Cmd+Scrollen, + − 0, Leiste), Verschieben (Ziehen, Scrollen),
 // Blättern (← →, Leiste), Esc schließt; ein Klick ohne Ziehen schließt nur bei passend.
-// #1693: ohne Startbild (Kürzel, Befehlssuche) alle Bilder der fokussierten Sitzung, neuestes zuerst.
+// #1693: mit `start` und `terminal` (Lupe unter dem Bild) das angeklickte Bild, die übrigen zum Blättern;
+// ohne Startbild (Kürzel, Befehlssuche) alle Bilder der fokussierten Sitzung, neuestes zuerst.
 import { View, div, image } from "gpui-kit";
 import { theme, props, closeOverlay, exec, appHome, focused, panes, terminalRows, notify } from "herdr";
-import { passt, zoomen, verschieben, blaettern, hole, sammle, zielTerminal, rechnerVon } from "./bild.js";
+import { passt, zoomen, verschieben, blaettern, hole, sammle, startbild, ergaenze, zielTerminal, rechnerVon } from "./bild.js";
 
 const ANZEIGE = "cache/openspec-bilder";
 const SCHRITT = 1.25;
@@ -48,16 +49,20 @@ export default class OpenspecBild extends View {
   suchen(cx) {
     this.liste = [];
     cx.spawn(async cx => {
-      const fokus = focused(), terminal = zielTerminal(fokus, panes());
+      const { start, terminal: ziel } = props() ?? {};
+      const fokus = focused(), terminal = ziel ?? zielTerminal(fokus, panes());
       this.rechner = rechnerVon(terminal);
       const cwd = fokus?.terminal === terminal ? fokus?.cwd ?? null : null;
-      const r = await sammle(terminal, { ...deps(), notify, lesbar, cwd,
-                                         zeilen: terminal && !this.rechner ? zeilenVon(terminal) : [] })
-        .catch(() => null);
+      const d = { ...deps(), notify, lesbar, cwd, zeilen: terminal && !this.rechner ? zeilenVon(terminal) : [] };
+      const angeklickt = Array.isArray(start) && start.length > 0;
+      const r = await (angeklickt ? startbild(start, terminal, d) : sammle(terminal, d)).catch(() => null);
       if (!r) { this.schliessen(); return; }
       this.bild = { pfad: r.pfad, breite: r.breite, hoehe: r.hoehe };
       this.liste = r.liste;
       this.index = r.index;
+      cx.notify();
+      if (!angeklickt) return;
+      this.liste = await ergaenze(start, terminal, d).catch(() => start);
       cx.notify();
     });
   }
