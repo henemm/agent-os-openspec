@@ -19,7 +19,11 @@ NACHTRAEGE = 3  # so oft hängt eine Folgeantwort nach „⏳ Läuft noch“ an
 _EINGEFUEGT = re.compile(r"<pasted_content\b.*?</pasted_content[^>]*>", re.S)
 _FRAGE = re.compile(r"\?(?=[\s\"“”»«')\]*_!?]|$)")
 _FORTSETZUNG = ("Der Kontext dieser Sitzung wurde geleert (#1178)", "Beim Leeren liefen Hintergrundbefehle:",
-                "Eine Entscheidung des PO ist offen: nicht selbst entscheiden.", "Wartepunkte laut hc (jetzt)")
+                "Eine Entscheidung des PO ist offen: nicht selbst entscheiden.", "Wartepunkte laut hc (jetzt)",
+                "Hinweis aus Terminal ", "Übernahme aus Terminal ")
+_BEFEHL = re.compile(r"/[\w:.-]+(?:\s|$)")  # nicht: hineingezogene Datei „/Users/…“
+_KNOPF = re.compile(r"Antwort auf deine Frage „.*?“: ", re.S)  # Karte der App (entscheidungen.js)
+_GRUNDLAGE = re.compile(r"Zu deiner Frage „.*?“ fehlt die Grundlage: ", re.S)  # von selbst gesendet (main.js)
 _FUSSZEILE = re.compile(r"^\s*(?:❗|‼|⚙|✅|⏳)")
 
 
@@ -36,8 +40,9 @@ def ablage(term: str):
     os.chmod(p.parent, 0o700)
     with open(p.with_suffix(".lock"), "a") as sperre:
         fcntl.flock(sperre, fcntl.LOCK_EX)
-        alt = p.read_text(encoding="utf-8") if p.exists() else ""
+        alt = ""
         try:
+            alt = p.read_text(encoding="utf-8") if p.exists() else ""
             stand = json.loads(alt or "{}")
             stand["eintraege"] = [e for e in stand.get("eintraege", []) if isinstance(e, dict)]
         except (ValueError, AttributeError, TypeError):
@@ -90,22 +95,23 @@ def frage_an_po(antwort: str, h) -> str:
     return letzter if _fragt(letzter, h) else ""
 
 
-def _eingabe(stand: dict, prompt: str, h) -> None:
-    e = h._entscheidung()
+def _eingabe(stand: dict, payload: dict, h) -> None:
+    prompt, e = payload["prompt"], h._entscheidung()
     ganz = _EINGEFUEGT.fullmatch(prompt.strip()) and prompt.count("</pasted_content") == 1
     text = (e.HUELLE.sub("", prompt) if ganz else prompt).strip()  # die App hüllt Eingaben ganz ein
-    if not text or text.startswith(("/", *_FORTSETZUNG)) or e.FREMD.match(prompt) or e.FREMD.match(text):
+    if (not text or text.startswith(_FORTSETZUNG) or _BEFEHL.match(text) or _GRUNDLAGE.match(text)
+            or e.FREMD.match(prompt) or e.FREMD.match(text)):
         return
     marke = e.MARKE.match(text)
     eigen = _EINGEFUEGT.sub(" ", text)
-    fragt = not marke and bool(re.match(r"#Q\d*\b", text) or _fragt(eigen, h))
+    fragt = not marke and bool(re.match(r"#Q\d*\b", text) or _fragt(_KNOPF.sub("", eigen, count=1), h))
     if fragt and startauftrag(text):
         return
-    zug = stand.get("zug")
-    if zug and zug.get("id"):  # schon beantwortet: ein neuer Zug beginnt
+    zug, esc = stand.get("zug"), h.abgebrochen(payload.get("transcript_path"))
+    if zug and (zug.get("id") or (esc and not zug.get("esc"))):  # beantwortet oder mit Esc abgebrochen
         zug = stand["zug"] = None
-    if fragt:
-        stand["zug"] = {"fragen": [*(zug or {}).get("fragen", []), eigen.strip()], "id": "", "folgen": 0}
+    if fragt:  # `esc`: der Abbruch lag schon davor, Nachgeschobenes verwirft diesen Zug nicht
+        stand["zug"] = {"fragen": [*(zug or {}).get("fragen", []), eigen.strip()], "id": "", "folgen": 0, "esc": esc}
     else:
         for f in stand["eintraege"]:
             if f.get("art") == "frage" and not f.get("abgehakt"):
@@ -143,7 +149,7 @@ def _stop(stand: dict, payload: dict, h) -> None:
     nochmal, letzter = bool(payload.get("stop_hook_active")), stand.get("letzter") or {}
     _antwort(stand, text, nochmal, bool(letzter.get("ersetzen")), h)
     frage = frage_an_po(text, h)
-    if nochmal and (frage or letzter.get("ersetzen")):  # neue Fassung derselben Antwort
+    if nochmal and letzter.get("ersetzen"):  # neue Fassung derselben Antwort
         stand["eintraege"] = [e for e in stand["eintraege"]
                               if e.get("abgehakt") or e.get("id") != letzter.get("frage")]
     e = next((e for e in stand["eintraege"] if frage and e.get("art") == "frage"
@@ -182,7 +188,7 @@ def zug(event: str, payload: dict, term: str, h) -> None:
                 _auswahl(stand, payload, event == "PostToolUse")
     elif event == "UserPromptSubmit" and isinstance(payload.get("prompt"), str):
         with ablage(term) as stand:
-            _eingabe(stand, payload["prompt"], h)
+            _eingabe(stand, payload, h)
     elif event == "Stop":
         with ablage(term) as stand:
             _stop(stand, payload, h)

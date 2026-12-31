@@ -246,3 +246,68 @@ def test_startauftrag_steht_im_aufruf(monkeypatch):
     monkeypatch.setattr(herdr_resume, "process_argv", lambda pid: ["claude", "--model", "x", "Geht das?"])
     assert fuer_dich.startauftrag("Geht das?\n") is True
     assert fuer_dich.startauftrag("Geht was anderes?") is False
+
+
+def test_knopf_antwort_der_app_hakt_ab_und_ist_keine_frage(fd):
+    stop(fd, "❗ Du: Soll ich die alte Liste entfernen?")
+    ein(fd, "Antwort auf deine Frage „Soll ich die alte Liste entfernen?“: Ja")
+    stop(fd, "Entfernt.")
+    assert liste(fd, "frage", offen=True) == [] and liste(fd, "antwort") == []
+
+
+def test_rueckfrage_im_freitext_der_karte_ist_frage(fd):
+    stop(fd, "❗ Du: Soll ich die alte Liste entfernen?")
+    ein(fd, "Antwort auf deine Frage „Soll ich die alte Liste entfernen?“: Was steht darin?")
+    stop(fd, "Drei Einträge.")
+    assert len(liste(fd, "frage", offen=True)) == 1 and len(liste(fd, "antwort")) == 1
+
+
+@pytest.mark.parametrize("text", [
+    "Zu deiner Frage „Soll die Liste weg?“ fehlt die Grundlage: Folgen. Lege sie mit scripts/entscheidung.py ablegen ab.",
+    "Hinweis aus Terminal t9 (#1178): Der PO arbeitet dort in der alten Sitzung weiter.",
+    "Übernahme aus Terminal t9 (#1178): dort steht angefangener Text des PO in der Zeile."])
+def test_automatischer_text_aendert_nichts(fd, text):
+    stop(fd, "❗ Du: Soll die Liste weg?")
+    ein(fd, text)
+    stop(fd, "Abgelegt.")
+    assert len(liste(fd, "frage", offen=True)) == 1 and liste(fd, "antwort") == []
+
+
+def test_nach_abbruch_gehoert_die_naechste_antwort_nicht_zur_alten_frage(fd, tmp_path):
+    protokoll = tmp_path / "p.jsonl"
+    protokoll.write_text(json.dumps({"type": "user", "message": {"content": [
+        {"type": "text", "text": "[Request interrupted by user]"}]}}) + "\n")
+
+    def nach_abbruch(text):
+        fd.handle({"hook_event_name": "UserPromptSubmit", "prompt": text, "transcript_path": str(protokoll)})
+    ein(fd, "Warum ist die Seite so langsam?")
+    nach_abbruch("Stopp, baue lieber den Export.")
+    stop(fd, "Export ist gebaut.")
+    assert liste(fd) == []
+    ein(fd, "Geht A?")
+    nach_abbruch("Geht B?")
+    nach_abbruch("auf Deutsch bitte")  # noch vor dem ersten Wort von Claude nachgeschoben
+    stop(fd, "B geht.")
+    assert [e["du"] for e in liste(fd)] == ["Geht B?"]
+
+
+def test_eingabe_mit_dateipfad_vorn_ist_kein_befehl(fd):
+    ein(fd, "/Users/a/Bild.png warum ist das abgeschnitten?")
+    stop(fd, "Zu hoch.")
+    assert len(liste(fd, "antwort")) == 1
+
+
+def test_ablage_mit_falscher_kodierung_wird_gesichert(fd):
+    ordner = fd.home / ".openspec/fuer-dich"
+    ordner.mkdir(parents=True)
+    (ordner / "t9.json").write_bytes(b"\xff\xfe{")
+    ein(fd, "Geht A?")
+    stop(fd, "Ja.")
+    assert len(liste(fd)) == 1 and (ordner / "t9.json.kaputt").read_bytes() == b"\xff\xfe{"
+
+
+def test_andere_frage_nach_fremdem_halt_loescht_die_erste_nicht(fd):
+    stop(fd, "❗ Du: Sollen alte Daten weg?")
+    stop(fd, "❗ Du: Welche Farbe?", nochmal=True)
+    assert [(e["text"], bool(e["abgehakt"])) for e in liste(fd, "frage")] == [
+        ("Sollen alte Daten weg?", False), ("Welche Farbe?", False)]
