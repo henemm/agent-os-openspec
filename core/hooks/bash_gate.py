@@ -1242,6 +1242,16 @@ def main():
             "  Bewusst gewollt? User tippt 'override'."
         )
 
+    # 1f. `gh pr merge` an ship.py vorbei braucht dieselben Abschlusszeilen (#1767).
+    if workflow_enforced:
+        try:
+            from abschluss_zeilen import befehl_hindernis
+            zeilen_hit = befehl_hindernis(scan_cmd, Path.cwd())
+        except Exception:
+            zeilen_hit = None
+        if zeilen_hit:
+            block(f"BLOCKED: {zeilen_hit}")
+
     # 2. Git commands fast path
     # Tokenbasiert (Issue #1431). Die alte Form
     #   command.lstrip().startswith("git ") and "git commit" not in command
