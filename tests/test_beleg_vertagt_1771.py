@@ -64,6 +64,7 @@ def test_fall_1693_wird_angehalten(frage):
     "Benutzt: noch nicht belegt",
     "Benutzt: Bild steht noch aus",
     "Benutzt: TBD",
+    "Benutzt: Probelauf mit `--trocken`. Die echte Zustellung zeigt erst der 31.12.",
     f"Benutzt: {BILD}\nTastenkürzel ausstehend.",
 ])
 def test_vertagter_beleg_zaehlt_als_fehlend(frage, text):

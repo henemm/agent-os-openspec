@@ -3,19 +3,24 @@
 Leitplanke gegen Vergessen, keine Pruefung auf Taeuschung (#734): genutzt von
 `scripts/ship.py` und von `bash_gate.py` (`gh pr merge`). Ist der PR nicht
 lesbar, haelt nichts an. Abschalten je Projekt: `abschluss_zeilen: false`.
+
+#1771: Ein vertagter Beleg in `Benutzt:` zaehlt als fehlend. Aendert der PR eine
+Oberflaechen-Datei, muss `Benutzt:` ein Bild oder eine Aufzeichnung tragen.
+Eigene Muster: `abschluss_zeilen: {oberflaeche: ["ui/*"]}` (`[]` = keine).
 """
 
 from __future__ import annotations
 
 import json
 import re
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 ZEILEN = ("Rot vorher", "Benutzt")
 
 BEISPIEL = ("  Rot vorher: test_export_leer -> AssertionError: 0 != 3\n"
             "  Benutzt: ![Export](https://github.com/<owner>/<repo>/blob/<sha>/<pfad>?raw=true)\n"
-            "  (`entfällt, weil …` ist als Inhalt erlaubt.)")
+            "  (`entfällt, weil …` ist erlaubt, außer bei Änderungen an der Oberfläche.)")
 
 # Ohne Programmcode: Doku, Konfiguration, Daten, Bilder, Release.
 _OHNE_CODE_ORDNER = ("docs/", "changes/", ".github/")
@@ -31,21 +36,97 @@ def _hat_zeile(body: str, name: str) -> bool:
                           re.IGNORECASE | re.MULTILINE))
 
 
+# #1771: Woerter, mit denen ein Beleg auf spaeter verschoben wird. "offen" und
+# "gesperrt" nur im Zusammenhang, sonst hielte ein echter Lauf an.
+_VERTAGT = re.compile("|".join((
+    r"\bausstehend\w*", r"\bsteht\s+(?:noch\s+)?aus\b", r"(?<!wie )(?<!daraus )\bfolgt\b",
+    r"\b(?:nachgereicht|nachzureichen|nachzuholen)\b", r"\bwird\s+(?:noch\s+)?nachge\w+",
+    r"\b(?:wird|erst|kommt)\s+später\b", r"^(?:später|tbd|todo|pending)\b",
+    r"\bzeigt\s+(?:sich\s+)?erst\b",
+    r"\bnach\s+(?:der\s+|dem\s+)?(?:auslieferung|veröffentlichung|release|merge)\b",
+    r"\bbeim\s+(?:ersten|nächsten)\s+(?:einsatz|lauf|mal)\b",
+    r"\b(?:\w*mac\w*|bildschirm|rechner|gerät)\b[^.;\n]{0,30}\bgesperrt\b",
+    r"\bgesperrte[rnm]?\s+(?:i?mac|bildschirm|rechner|gerät)",
+    r"\bnicht\s+(?:geprüft|belegt|belegbar|getestet)\b", r"\bungeprüft\b",
+    r"(?:beleg|nachweis|aufnahme|aufzeichnung|prüfung|\bac-?\d+)\s+"
+    r"(?:(?:ist|bleibt|noch)\s+)*offen\b",
+    r"^offen\b(?=\s*(?:[.,;:]|$))",
+)), re.IGNORECASE)
+
+# Ein Zitat ist keine Vertagung; ein Bild in Code-Zeichen ist kein Bild.
+_CODE_SPANNE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
+_ZITAT = re.compile(r'„[^“\n]*“|"[^"\n]*"|!?\[[^\]\n]*\]\([^)\n]*\)|<[^>\n]*>|https?://\S+')
+_BILD = re.compile(r"!\[[^\]\n]*\]\([^)\s]+|<(?:img|video)\s|github\.com/user-attachments/assets/"
+                   r"|https?://\S+\.(?:png|jpe?g|gif|webp|mp4|mov|webm)\b", re.IGNORECASE)
+
+OBERFLAECHE = ("core/herdr-app/*", "*.html", "*.css", "*.scss", "*.jsx", "*.tsx", "*.vue",
+               "*.svelte", "*.astro", "*.storyboard", "*.xib", "*View.swift", "*Screen.swift",
+               "Views/*.swift", "*/Views/*.swift")
+_TESTDATEI = re.compile(
+    r"(?:^|/)(?:tests?|__tests__)/|Tests?/|Tests?\.swift$|\.(?:test|spec)\.\w+$")
+
+
+def _benutzt_abschnitte(body: str) -> list:
+    """Text hinter jedem `Benutzt:` bis zur naechsten Ueberschrift oder `Rot vorher:`."""
+    teile = re.split(r"^[ \t>*_-]*Benutzt[*_`]*:[*_`]*[ \t]*", body,
+                     flags=re.IGNORECASE | re.MULTILINE)[1:]
+    ende = re.compile(r"^(?:#{1,6}\s|[ \t>*_-]*Rot vorher[*_`]*:)", re.IGNORECASE | re.MULTILINE)
+    return [ende.split(t, maxsplit=1)[0] for t in teile]
+
+
+def _vertagt(body: str) -> "str | None":
+    """Das Wort, mit dem ein `Benutzt:`-Absatz den Beleg verschiebt."""
+    for abschnitt in _benutzt_abschnitte(body):
+        absatz = re.split(r"\n[ \t]*\n", abschnitt.replace("\r", ""), maxsplit=1)[0]
+        for zeile in _ZITAT.sub(" ", _CODE_SPANNE.sub(" ", absatz)).split("\n"):
+            treffer = _VERTAGT.search(zeile.strip(" \t>*_-"))
+            if treffer:
+                return treffer.group(0)
+    return None
+
+
+def _ohne_bild(body: str, files: list) -> list:
+    """Oberflaechen-Dateien des PR, wenn in `Benutzt:` kein Bild steht."""
+    if any(_BILD.search(_CODE_SPANNE.sub(" ", a)) for a in _benutzt_abschnitte(body)):
+        return []
+    muster = _einstellung().get("oberflaeche", OBERFLAECHE) or ()
+    return [f for f in files if _ist_code(f) and not _TESTDATEI.search(f)
+            and any(fnmatchcase(f, str(m)) for m in muster)]
+
+
+def _maengel(body: str, files: list) -> list:
+    """Saetze dazu, was an den zwei Zeilen fehlt; leer = in Ordnung."""
+    fehlt = [f"`{n}:`" for n in ZEILEN if not _hat_zeile(body, n)]
+    maengel = [f"Im PR-Text fehlt {' und '.join(fehlt)} (#1767)."] if fehlt else []
+    wort = _vertagt(body)
+    if wort:
+        maengel.append(f"`Benutzt:` ist vertagt („{wort}“) und zählt als fehlend (#1771): "
+                       "erst belegen, dann ausliefern. Geht das nicht, erfährt das der PO.")
+    sichtbar = [] if "`Benutzt:`" in fehlt else _ohne_bild(body, files)
+    if sichtbar:
+        maengel.append(f"Sichtbare Änderung ({', '.join(sichtbar[:3])}): `Benutzt:` braucht ein "
+                       "Bild oder eine Aufzeichnung des echten Ablaufs (#1771), "
+                       "`entfällt, weil …` genügt nicht.")
+    return maengel
+
+
 def _ist_code(path: str) -> bool:
     p = Path(path)
     return not (path.startswith(_OHNE_CODE_ORDNER) or p.name in _OHNE_CODE_NAMEN
                 or p.suffix.lower() in _OHNE_CODE_ENDUNGEN)
 
 
-def aktiv() -> bool:
+def _einstellung() -> dict:
     try:
         from config_loader import load_config
         wert = load_config().get("abschluss_zeilen", True)
     except Exception:
-        return True
-    if isinstance(wert, dict):
-        wert = wert.get("enabled", True)
-    return wert is not False
+        return {}
+    return wert if isinstance(wert, dict) else {"enabled": wert}
+
+
+def aktiv() -> bool:
+    return _einstellung().get("enabled", True) is not False
 
 
 def hindernis(selektor: "str | None", gh, repo: "str | None" = None) -> "str | None":
@@ -66,10 +147,10 @@ def hindernis(selektor: "str | None", gh, repo: "str | None" = None) -> "str | N
         return None
     if not unvollstaendig and not any(_ist_code(f) for f in files):
         return None
-    fehlt = [f"`{n}:`" for n in ZEILEN if not _hat_zeile(body, n)]
-    if not fehlt:
+    maengel = _maengel(body, files)
+    if not maengel:
         return None
-    return (f"Im PR-Text fehlt {' und '.join(fehlt)} (#1767): nicht zusammengeführt.\n"
+    return ("Nicht zusammengeführt.\n" + "\n".join(maengel) + "\n"
             f"Beide Zeilen mit Inhalt in den PR-Text (`gh pr edit`), dann erneut:\n{BEISPIEL}")
 
 
