@@ -2,12 +2,11 @@
 import json
 import os
 import subprocess
-import urllib.parse
 from pathlib import Path
 
 import pytest
 
-BIN = Path(__file__).resolve().parent.parent / "hooks/klick/bin"
+OPEN = Path(__file__).resolve().parent.parent / "hooks/klick/bin/open"
 
 
 def skript(pfad, text):
@@ -24,14 +23,14 @@ def klick(tmp_path):
         datei = tmp_path / name
         return datei.read_text().splitlines() if datei.exists() else []
 
-    def lauf(*args, holt_ab=True, programm="open", **umgebung):
+    def lauf(*args, holt_ab=True, **umgebung):
         hc = '[ "$1" = label ] && printf "%s\\n" "$2 $3" >> "$HOME/marken"\n'
         hc += "exit 0\n" if holt_ab else '[ "$1" = get ] && echo \'{"openspec.bild":"x"}\'\nexit 0\n'
         skript(tmp_path / ".local/bin/hc", hc)
         echt = skript(tmp_path / "echt", 'for a; do printf "%s\\n" "$a"; done > "$HOME/echt.log"\nexit 7\n')
         env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "HC_TERMINAL_ID": "t1",
                "OPENSPEC_ECHTES_OPEN": str(echt)} | umgebung
-        r = subprocess.run([str(BIN / programm), *args], env=env, timeout=30)
+        r = subprocess.run([str(OPEN), *args], env=env, timeout=30)
         return r.returncode, lies("marken"), lies("echt.log")
     return lauf
 
@@ -71,25 +70,3 @@ def test_holt_die_app_die_marke_nicht_ab_zeigt_der_finder_die_datei(klick, bild)
 def test_alles_andere_geht_unveraendert_an_das_system(klick, bild, args, umgebung):
     args = [bild if a == "BILD" else a for a in args]
     assert klick(*args, **umgebung) == (7, [], args)
-
-
-def zeige_im_dateimanager(url):
-    """Der Aufruf von Claude Code 2.1.358 unter Linux, gemessen im Prüffenster."""
-    return ["--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "--type=method_call",
-            "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
-            f"array:string:{url}", "string:"]
-
-
-def test_linux_klick_auf_bildnamen_ruft_die_grossansicht(klick, bild):
-    args = zeige_im_dateimanager("file://" + urllib.parse.quote(bild))
-    code, marken, echt = klick(*args, programm="dbus-send")
-    assert (code, echt) == (0, [])
-    assert json.loads(marken[0].split("openspec.bild=", 1)[1])["p"] == [bild]
-
-
-@pytest.mark.parametrize("args", [
-    zeige_im_dateimanager("file:///etc/hosts"),
-    ["--session", "--dest=org.freedesktop.Notifications", "/org/x", "org.x.Notify", "string:a.png"],
-])
-def test_linux_alles_andere_geht_unveraendert_an_das_system(klick, args):
-    assert klick(*args, programm="dbus-send") == (7, [], args)

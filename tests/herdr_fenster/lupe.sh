@@ -48,6 +48,10 @@ if [ "${1:-}" = fern ]; then
 else
   bash "$0" daten "$repo"
 fi
+# Klick auf den Dateinamen: Auf dem Mac ruft Claude Code `open -R -- <Pfad>` aus dem Suchpfad auf, den die Mod
+# setzt; unter Linux bittet es mit dem Suchpfad vom Start den Dateimanager. Hier wird daraus derselbe Mac-Aufruf.
+printf '%s\n' '#!/bin/sh' 'for a; do case $a in array:string:file://*) pfad=${a#array:string:file://} ;; esac; done' \
+  "exec '$repo/hooks/klick/bin/open' -R -- \"\$pfad\"" | sudo install -m 755 /dev/stdin /usr/local/bin/dbus-send
 # DISPLAY: Ohne Bildschirm öffnet Claude Code beim Klick auf einen Dateinamen nichts; ein Mac hat immer einen.
 # Den neuen Rechner kennt das Fenster erst nach einigen Sekunden.
 for versuch in $(seq 15); do
