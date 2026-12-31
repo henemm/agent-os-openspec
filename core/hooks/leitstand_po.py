@@ -266,7 +266,7 @@ def eingabe(term: str, prompt, entscheidung) -> None:
     ja_nein = _JA_NEIN_RE.match(text)
     antwort = ja_nein or not (_WEITER_RE.fullmatch(text) or _nur_fragen(text))
     with zustand(term) as z:
-        for k in ("ziel", "stop", "geweckt", "gemeldet"):  # der PO ist da: Wecken und Melden zählen neu
+        for k in ("ziel", "stop", "geweckt", "gemeldet", "push"):  # der PO ist da: Wecken und Melden zählen neu
             z.pop(k, None)
         if z.get("frage"):
             z["push_zeit"] = time.time()  # und braucht so bald keine Benachrichtigung

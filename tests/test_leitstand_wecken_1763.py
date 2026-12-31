@@ -247,6 +247,19 @@ def test_offene_aufforderung_gilt_nicht_fuer_die_naechste_frage(welt, antwort):
     assert welt.stop(ANDERE) == ""
 
 
+@pytest.mark.parametrize("prompt", ["Was genau ändert sich?", "Das schaue ich mir an."])
+def test_eingabe_im_weckzug_nimmt_die_aufforderung_zurueck(welt, prompt):
+    welt.stop(DU)
+    welt.spaeter(6)
+    welt.weckt()
+    welt.eingabe(prompt)                  # der PO ist da, die Frage bleibt offen
+    assert welt.stop(DU) == ""
+    welt.spaeter(20)
+    assert welt.stumm()
+    welt.spaeter(11)
+    assert "PushNotification" in welt.weckt()
+
+
 def test_eingabe_ohne_offene_frage_hebt_die_obergrenze_auf(welt):
     welt.stop(DU)
     welt.spaeter(6)
