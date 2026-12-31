@@ -137,9 +137,12 @@ def _offenes(term: str, text: str, payload: dict) -> "str | None":
     try:
         import leitstand_po
         import leitstand_warten
+        import leitstand_wecken
         ich = _hc_get(term)
         leitstand_po.zuordnen(term, leitstand_warten.projektnamen(ich))
-        return leitstand_po.zugende(term, text, payload, lambda: leitstand_warten.projekt_arbeitet(ich, term))
+        return leitstand_po.zugende(
+            term, text, payload, lambda: leitstand_warten.projekt_arbeitet(ich, term)
+        ) or leitstand_wecken.zugende(term, text, payload)
     except Exception:
         return None
 

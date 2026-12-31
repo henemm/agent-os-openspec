@@ -110,7 +110,8 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
         leitstand_po.zuordnen(terminal, projektnamen(ich))
         if ereignis == "SessionStart":
             return leitstand_po.antworten_text(terminal)
-        if leitstand_po.lies(terminal).get("frage"):
+        stand = leitstand_po.lies(terminal)
+        if stand.get("frage") or stand.get("ziel"):
             sys.path.insert(0, str(_HOOK_DIR.parents[1] / "scripts"))
             import entscheidung
 
