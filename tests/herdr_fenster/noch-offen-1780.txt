@@ -1,0 +1,15 @@
+# #1780: „Noch offen“ links: laufende Sitzung auf einem zweiten Rechner, geschlossene auf diesem; Anklicken, Zurück, Schließen, Abhaken.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/fuer-dich.sh fern
+shell python3 tests/herdr_fenster/geschlossene.py
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+bild 1-nur-geschlossene
+klick 500 500
+tippe #Q Welcher Zug faehrt zuerst nach Basel?
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'any(.[]; .eintraege | map(.art) == ["antwort"])'
+warte 8
+bild 2-laufend-und-geschlossen
