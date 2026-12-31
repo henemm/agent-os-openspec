@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.143.0] - 2026-12-31
+
+### Changed — Vertagte Belege halten die Auslieferung an (#1771)
+
+- `Benutzt:` mit vertagtem Beleg („ausstehend“, „folgt“, „gesperrt“, „nicht geprüft“ …) zählt als fehlend.
+- Bei Änderungen an der Oberfläche ist Bild oder Aufzeichnung Pflicht; eigene Muster über `abschluss_zeilen: {oberflaeche: [...]}`.
+- Anleitung, `/00-intake` und Leitstand: Geht der gewünschte Weg nicht, erfährt das der PO vor dem Bau eines Ersatzes.
+
 ## [4.142.0] - 2026-12-31
 
 ### Added — Abschlusszeilen vor dem Zusammenführen (#1767)
