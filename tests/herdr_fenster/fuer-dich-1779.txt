@@ -20,7 +20,7 @@ taste Return
 warte 6
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt) == [0, 0]'
 bild 3-nach-dem-leeren
-klick 1367 501
+klick 1367 481
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, false]'
 bild 4-antwort-abgehakt
 klick 1167 297
@@ -29,12 +29,18 @@ klick 1167 330
 klick 1367 297
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, true]'
 bild 6-alles-abgehakt
+klick 1190 248
+bild 7-abgehaktes
+klick 1367 376
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, false]'
+bild 8-zurueckgeholt
+klick 500 500
 tippe Auswahl zeigen
 taste Return
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | length == 3 and .[2].abgehakt == 0'
 warte 3
-bild 7-auswahl
+bild 9-auswahl
 taste Return
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege[2].abgehakt > 0'
 warte 3
-bild 8-auswahl-beantwortet
+bild 10-auswahl-beantwortet

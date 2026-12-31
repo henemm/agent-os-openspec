@@ -1,7 +1,7 @@
 // „Für dich“ (#1779): Antworten auf Fragen des PO und Fragen an ihn, je Terminal abgelegt von core/hooks/fuer_dich.py. Rein, main.js zeichnet nur.
 import { uhr } from "./modell.js";
 
-const HOECHSTENS = 160, NACHLAUF = 600000; // etwa drei Zeilen; so lange bleibt die Spalte nach dem letzten Haken stehen
+const HOECHSTENS = 120, NACHLAUF = 600000; // etwa drei Zeilen; so lange bleibt die Spalte nach dem letzten Haken stehen
 export const ART = { frage: "Frage an dich", antwort: "Antwort für dich" };
 const text = x => (typeof x === "string" ? x : "");
 
