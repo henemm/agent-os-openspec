@@ -218,9 +218,9 @@ export function zielTerminal(fokus, panes) {
   return gueltig(pane?.terminal);
 }
 
-// Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus den Read-Aufrufen des Claude-Verlaufs der
-// Sitzung im Terminal, lesbar, je Pfad einmal, zuletzt gelesenes zuerst. Liest nur, gibt nur Pfade aus.
-export const SUCHSKRIPT = `import glob, json, os, subprocess, sys
+// Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus dem Claude-Verlauf der Sitzung im
+// Terminal (mit Read gelesen oder mit SendUserFile geschickt), lesbar, je Pfad einmal, neuestes zuerst. Liest nur, gibt nur Pfade aus.
+export const SUCHSKRIPT = `import glob, json, os, shutil, subprocess, sys
 ENDUNGEN = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 
 def lauf(befehl):
@@ -250,25 +250,36 @@ def sitzung(wurzel):
         offen.extend(kinder.get(pid, []))
     return None
 
+def genannte(teil):
+    eingabe = teil.get("input")
+    if teil.get("type") != "tool_use" or not isinstance(eingabe, dict):
+        return []
+    if teil.get("name") == "Read":
+        return [eingabe.get("file_path")]
+    dateien = eingabe.get("files") if teil.get("name") == "SendUserFile" else None
+    return dateien if isinstance(dateien, list) else []
+
 def bilder(datei):
     zuletzt = {}
     with open(datei, encoding="utf-8", errors="replace") as f:
         for n, zeile in enumerate(f):
             try:
-                inhalt = json.loads(zeile).get("message", {}).get("content")
+                eintrag = json.loads(zeile)
+                inhalt = eintrag.get("message", {}).get("content")
             except Exception:
                 continue
             for teil in inhalt if isinstance(inhalt, list) else []:
-                if not isinstance(teil, dict) or teil.get("type") != "tool_use" or teil.get("name") != "Read":
-                    continue
-                pfad = (teil.get("input") or {}).get("file_path")
-                if isinstance(pfad, str) and pfad.lower().endswith(ENDUNGEN):
-                    zuletzt[pfad] = n
+                for pfad in genannte(teil) if isinstance(teil, dict) else []:
+                    if isinstance(pfad, str) and pfad.lower().endswith(ENDUNGEN):
+                        pfad = os.path.normpath(os.path.join(str(eintrag.get("cwd") or ""), pfad))
+                        if os.path.isabs(pfad):
+                            zuletzt[pfad] = n
     return [p for p in sorted(zuletzt, key=zuletzt.get, reverse=True)
             if os.path.isfile(p) and os.access(p, os.R_OK)]
 
 def main():
-    pid = int(json.loads(lauf(["hc", "get", "--json", sys.argv[1]]))["pid"])
+    hc = shutil.which("hc") or os.path.expanduser("~/.local/bin/hc")  # fern oft nicht im Suchpfad
+    pid = int(json.loads(lauf([hc, "get", "--json", sys.argv[1]]))["pid"])
     sid = sitzung(pid)
     if not sid:
         return
@@ -293,6 +304,7 @@ tmp=$(mktemp "$3/.fern.XXXXXX") || exit 1
 rc="$tmp.rc"
 trap 'rm -f "$tmp" "$rc"' EXIT
 trap 'exit 1' HUP INT TERM
+PATH="$PATH:$HOME/.local/bin"
 { hc exec --on "$1" --timeout 20 /bin/cat -- "$2" 2>/dev/null < /dev/null; echo $? > "$rc"; } | head -c ${BILD_HOECHSTENS + 1} > "$tmp"
 [ "$(cat "$rc" 2>/dev/null)" = 0 ] || exit 1
 n=$(wc -c < "$tmp" | tr -d ' ') && [ "$n" -gt 0 ] && [ "$n" -le ${BILD_HOECHSTENS} ] && mv -f "$tmp" "$f" || exit 1
@@ -309,12 +321,8 @@ export async function hole(quelle, rechner, deps) {
 
 export const KEINE_SITZUNG = "Keine Sitzung gewählt", KEINE_BILDER = "Keine Bilder in dieser Sitzung";
 
-// Alle Bilder der Sitzung im Terminal, neuestes zuerst; das erste, das kommt, ist geladen.
-// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
-export async function sammle(terminal, deps) {
-  const melde = title => { try { deps.notify({ title, level: "info" }); } catch { /* Zugabe */ } };
-  if (typeof terminal !== "string" || !terminal) { melde(KEINE_SITZUNG); return null; }
-  const rechner = rechnerVon(terminal);
+// Bildpfade der Sitzung im Terminal, neuestes zuerst; ohne Verlauf lokal aus dem Terminaltext.
+async function suche(terminal, rechner, deps) {
   const kennung = rechner ? terminal.slice(rechner.length + 1) : terminal;
   let liste = [];
   try {
@@ -322,9 +330,31 @@ export async function sammle(terminal, deps) {
                                  rechner ? { timeout: 20000, on: rechner } : { timeout: 20000 });
     if (lauf?.code === 0) liste = String(lauf.stdout ?? "").split("\n").filter(p => p.startsWith("/"));
   } catch { /* Rückfall unten */ }
-  if (!liste.length && !rechner) {
-    liste = (await bildpfade(deps.zeilen, deps.cwd, null, deps.lesbar).catch(() => [])).reverse();
-  }
+  if (liste.length || rechner) return liste;
+  return (await bildpfade(deps.zeilen, deps.cwd, null, deps.lesbar).catch(() => [])).reverse();
+}
+
+// Klick auf die Lupe: genau das angeklickte Bild zuerst, nie ersatzweise ein anderes.
+// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
+export async function startbild(start, terminal, deps) {
+  const bild = await hole(start[0], rechnerVon(terminal), deps).catch(() => null);
+  if (bild) return { ...bild, liste: start, index: 0 };
+  try { deps.notify({ title: "Bild nicht geladen", level: "error" }); } catch { /* Zugabe */ }
+  return null;
+}
+
+// Die übrigen Bilder der Sitzung hinter den angeklickten, zum Blättern.
+export async function ergaenze(start, terminal, deps) {
+  return [...new Set([...start, ...await suche(terminal, rechnerVon(terminal), deps)])];
+}
+
+// Alle Bilder der Sitzung im Terminal, neuestes zuerst; das erste, das kommt, ist geladen.
+// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
+export async function sammle(terminal, deps) {
+  const melde = title => { try { deps.notify({ title, level: "info" }); } catch { /* Zugabe */ } };
+  if (typeof terminal !== "string" || !terminal) { melde(KEINE_SITZUNG); return null; }
+  const rechner = rechnerVon(terminal);
+  const liste = await suche(terminal, rechner, deps);
   for (let index = 0; index < liste.length; index++) {
     const bild = await hole(liste[index], rechner, deps).catch(() => null);
     if (bild) return { ...bild, liste, index };
