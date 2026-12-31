@@ -1,0 +1,34 @@
+name: herdr-fenster
+on:
+  push:
+    branches: [worktree-1772-prueffenster]
+permissions:
+  contents: read
+jobs:
+  fenster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: "1"
+      HERDR_APP_NO_UPDATE: "1"
+      ZED_ALLOW_EMULATED_GPU: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Virtueller Bildschirm und Herdr
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool openbox imagemagick mesa-vulkan-drivers libxkbcommon-x11-0 libxcb-cursor0 fonts-dejavu fonts-noto-color-emoji >/dev/null
+          curl -fsSL https://releases.herdr.dev/app/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Schritte
+        run: |
+          ldd ~/.local/share/herdr-app/herdr-app | grep 'not found' || true
+          hc server start || true
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox & sleep 1; python3 scripts/herdr_fenster.py tests/herdr_fenster/probe.txt'
+      - if: always()
+        run: tail -50 herdr-fenster/app.log || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: herdr-fenster
+          path: herdr-fenster/
