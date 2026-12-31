@@ -14,10 +14,10 @@ Hintergrund: `docs/befehle/00-intake.md` im Plugin.
 5. **Bauen und testen.** Tests für Logik und jede sichtbare Änderung zuerst rot, dann grün; Aufwand nach Risiko: Kleinkram ein gezielter Test plus betroffene Tests, Komplettlauf nur bei echtem Risiko (Daten, Sicherheit, Geld, schwer Umkehrbares).
 6. **Benutzen.** Ergebnis so durchspielen, wie der PO es benutzt (App im Simulator, Seite im Browser, Dienst per Aufruf); Beleg ins Issue.
 7. **Gegenprüfung bei echtem Risiko.** Frischer Teilagent `implementation-validator` vor dem Ausliefern.
-8. **Abschlusskommentar am Issue (Anweisung, kein Gate, #1740).** Zwei feste Zeilen:
-   - `Rot vorher:` Testname und Fehlerzeile vom alten Stand, oder Verweis auf den eigenen `test:`-Schritt vor dem Code (Test und Code nicht im selben Schritt).
-   - `Benutzt:` eingebettetes helles Bild über die feste Commit-Adresse (`https://github.com/<owner>/<repo>/blob/<sha>/<pfad>?raw=true`), bei Hintergrunddiensten der echte Lauf mit Uhrzeit und Zone; nie nur ein Ordnerpfad.
-9. **Ausliefern..** PR mit `Closes #<N>` über `python3 scripts/ship.py --merge` (wartet auf CI, führt zusammen); Release abwarten, Issue schließen, eigene Reste wegräumen.
+8. **Zwei Zeilen (#1767)** in PR-Text und Abschlusskommentar; bei Programmcode Pflicht zum Zusammenführen (sonst `entfällt, weil …`):
+   - `Rot vorher:` Test und Fehlerzeile vom alten Stand oder der `test:`-Schritt vor dem Code.
+   - `Benutzt:` helles Bild über die feste Commit-Adresse (`…/blob/<sha>/<pfad>?raw=true`), bei Diensten der echte Lauf mit Zeit und Zone.
+9. **Ausliefern.** PR mit `Closes #<N>` über `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ship.py" --merge squash --body-file <Datei>`; Release abwarten, Issue schließen, Reste wegräumen.
 
 ## Grenzen
 
