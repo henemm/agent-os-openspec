@@ -42,5 +42,5 @@ export function karte(e, jetzt) {
   const kurz = einfach(e.text), ganz = text(e.ganz) || e.text, ms = e.zeit * 1000;
   const teil = kurz.slice(0, HOECHSTENS), ende = teil.lastIndexOf(" ");
   return { art: ART[e.art], um: `${tag(ms) === tag(jetzt) ? "" : `${tag(ms)} `}${uhr(ms)}`, du: einfach(e.du), ganz,
-    kurz: kurz.length > HOECHSTENS ? `${teil.slice(0, ende > 0 ? ende : HOECHSTENS)}…` : kurz, mehr: kurz.length > HOECHSTENS || einfach(ganz) !== kurz };
+    kurz: kurz.length > HOECHSTENS ? `${teil.slice(0, ende > 0 ? ende : HOECHSTENS).replace(/[\s.,;:…–-]+$/, "")}…` : kurz, mehr: kurz.length > HOECHSTENS || einfach(ganz) !== kurz };
 }

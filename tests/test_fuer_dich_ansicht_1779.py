@@ -87,6 +87,14 @@ def test_gekuerzt_und_ganz_zeigen(app):  # noqa: F811
 
 
 @braucht_node
+@pytest.mark.parametrize("zeichen", [".", ",", ":", " –", "…"])
+def test_kein_satzzeichen_vor_der_auslassung(app, zeichen):  # noqa: F811
+    lang = {**ANTWORT, "text": "Der Laden hat drei Filialen, die größte steht in Freiburg" + zeichen + " " + "x" * 100}
+    texte = app(BEREIT + 'await auf("D"); fertig(bild().texte);', teil="ticket", dateien=ablage(lang))
+    assert "Der Laden hat drei Filialen, die größte steht in Freiburg…" in texte
+
+
+@braucht_node
 def test_kurze_antwort_ohne_ganz_zeigen_frage_mit_vorlauf(app):  # noqa: F811
     ids = app(BEREIT + 'await auf("D"); fertig(bild().ids);', teil="ticket",
               dateien=ablage({**ANTWORT, "text": "Ja, bis **Mitternacht**."}, FRAGE))
