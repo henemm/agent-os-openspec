@@ -23,6 +23,7 @@ import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
 import { zeilen as themenZeilen, nachfragenText, wahlText, keineText, wegKennung, andersText, lesen as themenLesen, gleichesTicket, leitstandFuer } from "./themen.js";
+import * as fd from "./fuerdich.js";
 import { ansicht, speicherName, grossMasse, umschalten, sendeText, BILD_HOECHSTENS } from "./thema.js";
 
 const MERKE = "openspec.leitstand", ANSICHTEN = [["cockpit", "Cockpit", "⌘1"], ["klassisch", "Klassisch", "⌘2"], ["backlog", "Backlog", "⌘3"]];
@@ -320,9 +321,10 @@ export default class OpenspecCockpit extends View {
     const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle());
     if ((s?.address ?? null) !== this.gewaehlt) { this.gewaehlt = s?.address ?? null; cx.notify(); }
     if (s) this.ortLaden(s, cx);
+    if (s) this.fuerDichLaden(s, cx);
     const w = s ? this.ticketWahl(s) : null;
     if (w) this.gemerkt = w.gemerkt;
-    const art = spalteZustand({ s, wahl: w, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
+    const art = this.fuerDich(s).zeigen ? "da" : spalteZustand({ s, wahl: w, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
     merke({ ticketArt: art, ticketFuer: focused()?.terminal ?? s?.address ?? "keine" });
   }
 
@@ -342,6 +344,36 @@ export default class OpenspecCockpit extends View {
       let ort = null;
       try { ort = await ortVon(pfad => readTextFile(pfad, { on: schnitt > 0 ? s.address.slice(0, schnitt) : null }), cwd); } catch { ort = null; }
       Object.assign(o, { ort: ort ?? o.ort ?? {}, um: Date.now(), laedt: false });
+      cx.notify();
+    });
+  }
+
+  // Ablage „Für dich“ der gewählten Sitzung (#1779), vom Rechner der Sitzung, alle zwei Sekunden; bei einem Fehler bleibt der letzte Stand.
+  fuerDich(s) { return fd.gliedern((s && this.ablagen?.[s.address]?.liste) || [], Date.now()); }
+  fuerDichLaden(s, cx) {
+    const a = ((this.ablagen ??= {})[s.address] ??= { um: 0, liste: [], haken: 0, fehler: "" }), haken = a.haken, r = maschineVon(s.address);
+    if (a.laedt || Date.now() - a.um < 2000 || !fenster()?.visible || stand().ansicht !== "klassisch") return;
+    a.laedt = true;
+    cx.spawn(async cx => {
+      try {
+        const roh = await readTextFile(`${r ? "" : `${home()}/`}.openspec/fuer-dich/${fd.ablageName(s.address)}.json`, { on: r || null });
+        const liste = roh === a.roh || haken !== a.haken ? null : fd.lesen(roh); // während des Lesens abgehakt: dieser Stand ist überholt
+        if (liste) { Object.assign(a, { roh, liste }); cx.notify(); }
+      } catch { /* nicht erreichbar */ } finally { Object.assign(a, { laedt: false, um: Date.now() }); }
+    });
+  }
+
+  fuerDichHaken(s, e, cx) {
+    const a = this.ablagen[s.address], r = maschineVon(s.address);
+    a.haken += 1;
+    cx.spawn(async cx => {
+      let liste = null;
+      try {
+        const x = await exec("python3", ["-c", fd.HAKEN, fd.ablageName(s.address), e.id, e.abgehakt ? "0" : "1"], { on: r || null, timeout: 20000 });
+        liste = x?.code === 0 ? fd.lesen(x.stdout) : null;
+      } catch { liste = null; }
+      a.haken += 1;
+      Object.assign(a, liste ? { liste, roh: undefined, fehler: "" } : { fehler: e.id });
       cx.notify();
     });
   }
@@ -858,16 +890,45 @@ export default class OpenspecCockpit extends View {
       ...(k.aendert.length ? [this.abschnitt(t, "Was sich ändert", ...k.aendert.map((p, n) => satz(`lw-t-p${n}`, `• ${p}`)))] : []),
       ...(k.nicht ? [this.abschnitt(t, "Nicht dabei", satz("lw-t-nicht", k.nicht))] : [])];
     const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
+    const f = this.fuerDich(ziel.s), fuer = f.offen.length + f.alte.length > 0, unten = leit || lage || inhalt, name = leit ? "Stand des Projekts" : "Ticket dieser Sitzung"; // „Für dich“ steht darüber (#1779)
+    const kopfText = s => div().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(s);
     return v_flex().id("lw-ticket").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
       .child(h_flex().flex_none().w_full().h(40).pl(12).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(leit ? "Stand des Projekts" : "Ticket dieser Sitzung"))
+        .child(kopfText(fuer ? "Für dich" : name))
+        .when(f.offen.length > 0, el => el.child(div().flex_none().px(6).py(1).rounded(10).bg(t.accent).text_size(11.5).font_semibold().text_color(t.background).child(String(f.offen.length))))
+        .child(div().flex_1())
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
-        .children(projekt ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
+        .children(fuer ? this.fuerDichTeile(t, ziel.s, f) : [])
+        .children(fuer && unten ? [div().flex_none().w_full().pt(12).border_t(1).border_color(t.border).child(kopfText(name))] : [])
+        .children(projekt && (unten || !fuer) ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
         .children(lage ? [this.still(t, lage)] : [])
         .children(leit ? this.projektTeile(t, projektStand(this.bild(alle), ziel.s))
           : inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
             this.issueKopf(t, i, e), ...this.phaseBlock(t, ziel.s), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+  }
+
+  // Karten von „Für dich“ (#1779, Entwurf A in #1768): Offenes, darunter auf Wunsch das Abgehakte zum Zurückholen.
+  fuerDichTeile(t, s, { offen, alte }) {
+    const auf = (this.fdAuf ??= {}), jetzt = Date.now(), alteAuf = auf[s.address];
+    const klapp = id => (_e, cx) => { auf[id] = !auf[id]; cx.notify(); };
+    const karte = e => {
+      const k = fd.karte(e, jetzt), ganz = k.mehr && auf[e.id], farbe = e.art === "frage" ? t.working : t.accent;
+      return div().id(`lw-f-${e.id}`).relative().flex_none().w_full().rounded(10).border(1).border_color(t.border).overflow_hidden().bg(t.background)
+        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(farbe))
+        .child(v_flex().w_full().pl(14).pr(12).py(10).gap(5)
+          .child(h_flex().w_full().gap(8).text_size(12).child(div().flex_1().font_semibold().text_color(farbe).child(k.art)).child(div().flex_none().text_color(t.dim).child(k.um)))
+          .children(k.du ? [this.still(t, `Du: ${k.du}`).w_full().when(!ganz, el => el.truncate())] : [])
+          .child(ganz ? this.mdText(t, `f-text-${e.id}`, k.ganz) : div().w_full().text_size(13.5).line_height("20px").text_color(t.foreground).child(k.kurz))
+          .children(this.ablagen[s.address].fehler === e.id ? [this.still(t, `${e.abgehakt ? "Zurückholen" : "Abhaken"} hat gerade nicht geklappt.`)] : [])
+          .child(h_flex().w_full().mt(4).items_center()
+            .children(k.mehr ? [div().id(`lw-f-mehr-${e.id}`).flex_none().text_size(12.5).font_semibold().text_color(t.accent).cursor_pointer().hover(x => x.opacity(0.75))
+              .on_click(klapp(e.id)).child(ganz ? "Weniger zeigen" : "Ganz zeigen")] : [])
+            .child(div().flex_1()).child(this.knopf(t, `lw-f-ab-${e.id}`, e.abgehakt ? "Zurückholen" : "✓ Abhaken", (_e, cx) => this.fuerDichHaken(s, e, cx)))));
+    };
+    return [...(offen.length ? offen.map(karte) : [this.still(t, "Alles abgehakt")]),
+      ...(alte.length ? [h_flex().w_full().child(this.knopf(t, "lw-f-alte", alteAuf ? "Abgehaktes ausblenden" : `Abgehaktes zeigen (${alte.length})`, klapp(s.address), "leer"))] : []),
+      ...(alteAuf ? alte.map(karte) : [])];
   }
 
   // „Stand des Projekts“ einer Leitstand-Sitzung (#1367, Entwurf B): zuerst was wartet, dann was läuft, darunter die Epics nur mit Balken.

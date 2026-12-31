@@ -1,0 +1,46 @@
+# #1779: „Für dich“ mit echtem Claude Code und erfundenen Antworten: Frage, Rückfrage, echtes /clear, Abhaken, Zurückholen.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/fuer-dich.sh
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+bild 1-vorher
+klick 500 500
+tippe #Q Welcher Zug faehrt zuerst nach Basel?
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.art) == ["antwort"]'
+tippe Bitte den Fahrplan bauen
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.art) == ["antwort", "frage"]'
+warte 4
+bild 2-zwei-karten
+tippe /clear
+taste Return
+warte 6
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt) == [0, 0]'
+bild 3-nach-dem-leeren
+klick 1367 481
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, false]'
+bild 4-antwort-abgehakt
+klick 1167 297
+bild 5-ganz
+klick 1167 330
+klick 1367 297
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, true]'
+bild 6-alles-abgehakt
+klick 1190 248
+bild 7-abgehaktes
+klick 1367 376
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, false]'
+bild 8-zurueckgeholt
+klick 500 500
+tippe Auswahl zeigen
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | length == 3 and .[2].abgehakt == 0'
+warte 3
+bild 9-auswahl
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege[2].abgehakt > 0'
+warte 3
+bild 10-auswahl-beantwortet
