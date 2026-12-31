@@ -48,10 +48,11 @@ if [ "${1:-}" = fern ]; then
 else
   bash "$0" daten "$repo"
 fi
+# DISPLAY: Ohne Bildschirm öffnet Claude Code beim Klick auf einen Dateinamen nichts; ein Mac hat immer einen.
 # Den neuen Rechner kennt das Fenster erst nach einigen Sekunden.
 for versuch in $(seq 15); do
   herdr-app do space.new --name Lupe "${rechner[@]}" --folder "$heim/probe" --argv "$(jq -nc --arg r "$repo" --arg s "$sid" \
-    '["env","ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:9","claude","--plugin-dir",$r,"--resume",$s]')" && exit
+    '["env","ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:9","DISPLAY=:99","claude","--plugin-dir",$r,"--resume",$s]')" && exit
   sleep 2
 done
 hc machine ls

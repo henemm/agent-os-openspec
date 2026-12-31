@@ -56,6 +56,25 @@ test('keine Lupe ohne fertiges Bild', async ($, on) => {
   }
 })
 
+const suchpfadNachAnzeige = async ($: any, on: any, umgebung: Record<string, string>) => {
+  mock.env(on, umgebung)
+  let gesetzt: string | undefined
+  on('env.set', (_: any, e: any) => { gesetzt = e.value; return { value: {} } as any })
+  const ui = await $.ui.mount(gruppe([lese('/a/eins.png')]))
+  await ui.unmount()
+  return gesetzt
+}
+
+test('neben einem Bild führt der Klick auf den Dateinamen zum Vorschalter, genau einmal', async ($, on) => {
+  const pfad = await suchpfadNachAnzeige($, on, { HC_TERMINAL_ID: 't1', PATH: '/alt/hooks/klick/bin:/usr/bin:/bin' })
+  expect(pfad).toMatch(/^\/.+\/hooks\/klick\/bin:\/usr\/bin:\/bin$/)
+  expect(pfad).not.toContain('/alt/')
+})
+
+test('abgeschaltet bleibt der Suchpfad unberührt', async ($, on) => {
+  expect(await suchpfadNachAnzeige($, on, { HC_TERMINAL_ID: 't1', OPENSPEC_BILD_KLICK: '0', PATH: '/usr/bin' })).toBeUndefined()
+})
+
 test('keine Lupe außerhalb von Herdr', async ($, on) => {
   mock.env(on, {})
   const ui = await $.ui.mount(gruppe([lese('/a/eins.png')]))

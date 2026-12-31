@@ -1,0 +1,10 @@
+#!/bin/sh
+# Klick auf den Dateinamen eines Bildes (#1693), Linux mit Bildschirm: wie `open` nebenan, Claude Code bittet
+# hier den Dateimanager per ShowItems um die Datei. Ohne Bildschirm (Server) ruft Claude Code nichts auf.
+case "$*" in
+  *" org.freedesktop.FileManager1.ShowItems array:string:file:///"*)
+    for a; do case $a in array:string:file://*) url=${a#array:string:file://} ;; esac; done
+    pfad=$(python3 -c 'import sys, urllib.parse as u; print(u.unquote(sys.argv[1]))' "$url") &&
+      sh "${0%/*}/../name.sh" "$pfad" && exit 0 ;;
+esac
+exec "${OPENSPEC_ECHTES_OPEN:-/usr/bin/dbus-send}" "$@"

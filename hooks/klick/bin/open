@@ -1,0 +1,6 @@
+#!/bin/sh
+# Klick auf den Dateinamen eines Bildes (#1693), Mac: Claude Code ruft dafür `open -R -- <Pfad>` auf.
+# hooks/lupe.tsx stellt diesen Ordner nur innerhalb einer Herdr-Sitzung vor den Suchpfad. Genau dieser Aufruf
+# öffnet die Großansicht, alles andere (auch jeder Befehl aus Claudes Bash) geht unverändert an das System.
+[ $# = 3 ] && [ "$1 $2" = "-R --" ] && sh "${0%/*}/../name.sh" "$3" && exit 0
+exec "${OPENSPEC_ECHTES_OPEN:-/usr/bin/open}" "$@"
