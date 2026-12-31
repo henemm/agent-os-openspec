@@ -1,0 +1,11 @@
+klick 1105 234
+shell bash tests/herdr_fenster/sitzung.sh
+shell python3 scripts/herdr_app_bild.py einrichten
+warte 2
+shell ls -la ~/.claude/sessions ~/.claude/projects/probe ~/probe; cat ~/.claude/sessions/*.json ~/.claude/projects/probe/*.jsonl; hc get --json t1; ps -A -o pid=,ppid=,comm= | tail -25
+shell node --input-type=module -e 'import {SUCHSKRIPT} from "./core/herdr-app/openspec-bild/bild.js"; process.stdout.write(SUCHSKRIPT)' > herdr-fenster/such.py; echo "SUCHE:"; python3 -I herdr-fenster/such.py t1; echo "ENDE $?"
+shell node --input-type=module -e 'import {kopiere} from "./core/herdr-app/openspec-bild/bild.js"; import {spawnSync} from "child_process"; const exec=async(c,a)=>{const r=spawnSync(c,a,{encoding:"utf8"}); console.log("EXEC",r.status,r.stdout,r.stderr); return {code:r.status,stdout:r.stdout}}; console.log("KOPIE",await kopiere(process.argv[1]+"/probe/bild1.png",{exec,ordner:process.cwd()+"/herdr-fenster/cache"}))' ~
+taste super+shift+i
+warte 2
+bild 1-diagnose
+shell ls -la ~/.config/herdr-app/cache ~/.config/herdr-app/cache/openspec-bilder || true
