@@ -8,8 +8,19 @@ warte 12
 shell t=$(hc ls --json | jq -r '.terminals[] | select(.cwd | endswith("/probe")) | .address' | head -1); echo "$t"; herdr-app do terminal.park --terminal "$t"; sleep 2; herdr-app do terminal.peek --terminal "$t"
 warte 4
 bild 1-kurzansicht
-shell herdr-app status; hc ls --json | jq -c '.terminals[] | {address, cwd, labels}'
 klick 370 407
-warte 3
-bild 2-nach-klick
 pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 2-erstes-bild
+taste Escape
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") == null'
+warte 1
+bild 3-zurueck
+# Dieselbe Kurzansicht über einem Tab mit einer anderen Sitzung.
+taste Escape
+shell herdr-app do space.new --name Andere --folder "$HOME" --argv '["cat"]'; sleep 3; herdr-app do terminal.peek --terminal t1
+warte 3
+klick 370 497
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 4-ueber-anderer-sitzung

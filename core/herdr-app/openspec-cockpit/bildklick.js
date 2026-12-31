@@ -2,14 +2,17 @@
 // am Terminal der Sitzung; geöffnet wird nur in dem Fenster, in dem dieses Terminal gerade bedient wird.
 export const MARKE = "openspec.bild";
 
-// {adresse, n, start} für den neuen Klick im bedienten Terminal, sonst null.
-export function bildklick(liste, { aktiv, terminal }, zuletzt) {
-  if (!aktiv || !terminal) return null;
-  const roh = (Array.isArray(liste) ? liste : []).find(t => t?.address === terminal)?.labels?.[MARKE];
-  if (typeof roh !== "string" || !roh) return null;
-  let marke;
-  try { marke = JSON.parse(roh); } catch { return null; }
-  const start = Array.isArray(marke?.p) ? marke.p.filter(p => typeof p === "string" && p.startsWith("/")) : [];
-  if (!start.length || typeof marke.n !== "string" || marke.n === zuletzt) return null;
-  return { adresse: terminal, n: marke.n, start };
+// {adresse, n, start} für den neuen Klick, sonst null. `kurz(adresse)`: Das Terminal liegt gerade als
+// Kurzansicht über dem Fenster; `focused()` der App nennt es dann nicht.
+export function bildklick(liste, { aktiv, terminal, kurz = () => false }, zuletzt) {
+  if (!aktiv) return null;
+  for (const t of Array.isArray(liste) ? liste : []) {
+    const roh = t?.labels?.[MARKE];
+    if (typeof roh !== "string" || !roh || !(t.address === terminal || kurz(t.address))) continue;
+    let marke;
+    try { marke = JSON.parse(roh); } catch { continue; }
+    const start = Array.isArray(marke?.p) ? marke.p.filter(p => typeof p === "string" && p.startsWith("/")) : [];
+    if (start.length && typeof marke.n === "string" && marke.n !== zuletzt) return { adresse: t.address, n: marke.n, start };
+  }
+  return null;
 }

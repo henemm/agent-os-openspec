@@ -684,12 +684,13 @@ def test_lupe_nimmt_nie_ersatzweise_ein_anderes_bild():
     assert a["bild"] is None and "nicht geladen" in text(a["notify"])
 
 
-def bildklick(marke, terminal="t5", aktiv=True, zuletzt=None):
+def bildklick(marke, terminal="t5", aktiv=True, zuletzt=None, kurz=None):
     modul = ROOT / "core/herdr-app/openspec-cockpit/bildklick.js"
     url = "data:text/javascript;base64," + base64.b64encode(modul.read_bytes()).decode()
     return js("const k = await import(e.url);"
               "return k.bildklick([{address: 't4'}, {address: 't5', labels: {[k.MARKE]: e.marke}}],"
-              " {aktiv: e.aktiv, terminal: e.t}, e.z);", url=url, marke=marke, t=terminal, aktiv=aktiv, z=zuletzt)
+              " {aktiv: e.aktiv, terminal: e.t, kurz: a => a === e.kurz}, e.z);",
+              url=url, marke=marke, t=terminal, aktiv=aktiv, z=zuletzt, kurz=kurz)
 
 
 MARKE = json.dumps({"n": "7", "p": ["/x/a.png"]})
@@ -701,6 +702,14 @@ def test_marke_oeffnet_nur_im_bedienten_terminal_und_nur_einmal():
     assert bildklick(MARKE, terminal="t4") is None, "anderes Terminal bedient"
     assert bildklick(MARKE, aktiv=False) is None, "Fenster im Hintergrund"
     assert bildklick(MARKE, zuletzt="7") is None, "derselbe Klick noch einmal"
+
+
+@braucht_node
+@pytest.mark.parametrize("darunter", [None, "t4"])
+def test_marke_oeffnet_auch_in_der_kurzansicht(darunter):
+    """focused() der App nennt eine Kurzansicht nicht, sondern nichts oder das Terminal darunter."""
+    assert bildklick(MARKE, terminal=darunter, kurz="t5") == {"adresse": "t5", "n": "7", "start": ["/x/a.png"]}
+    assert bildklick(MARKE, terminal=darunter, kurz="t5", aktiv=False) is None
 
 
 @braucht_node

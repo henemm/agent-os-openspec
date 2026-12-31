@@ -3,7 +3,7 @@
 // Die Leiste unten ist das eine Eingabefeld für den Leitstand (#1257); es sendet sofort auf Enter.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
-import { agents, terminals, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, writeTextFile, appHome, home,
+import { agents, terminals, terminalRows, panes, machines, focused, hc, exec, run, theme, settings, window as fenster, checking, readTextFile, writeTextFile, appHome, home,
   props, shared, setShared, nextCommand, openOverlay } from "herdr";
 import { sitzungen, cockpit, beauftragt, auswahl, nachVorn, epicAnzahl, zoomZurueck, ausGithub, tagesbeginn, uhr, ABFRAGE, epicHilfe, standText, projektStand, favoritenSicht, SPUR, spurStand } from "./modell.js";
 import { leisteTeile } from "./leiste.js";
@@ -167,7 +167,8 @@ export default class OpenspecCockpit extends View {
 
   // Klick auf die Lupe unter einem Bild: Großansicht öffnen, dann die Marke löschen (das ist die Quittung).
   bildOeffnen() {
-    const k = bildklick(terminals(), { aktiv: fenster()?.active, terminal: focused()?.terminal }, this.bildZuletzt);
+    const kurz = a => !panes().some(p => p.terminal === a) && Boolean(terminalRows(a, 0, 1)); // gezeigt, aber in keinem Tab
+    const k = bildklick(terminals(), { aktiv: fenster()?.active, terminal: focused()?.terminal, kurz }, this.bildZuletzt);
     if (!k) return;
     this.bildZuletzt = k.n;
     try {
