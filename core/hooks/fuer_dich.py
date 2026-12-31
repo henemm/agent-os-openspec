@@ -180,15 +180,25 @@ def _auswahl(stand: dict, payload: dict, fertig: bool) -> None:
         neu(stand, "frage", "\n".join(fragen), ganz="\n\n".join(ganz), auswahl=kennung)
 
 
-def zug(event: str, payload: dict, term: str, h) -> None:
+@contextmanager
+def _benannt(term: str, h, binary: str):
+    """Ablage; zu einem neuen Eintrag den Namen der Sitzung merken, für die Liste nach ihrem Ende (#1780)."""
+    with ablage(term) as stand:
+        vorher = {e.get("id") for e in stand["eintraege"]}
+        yield stand
+        if any(e.get("id") not in vorher for e in stand["eintraege"]):
+            stand["name"] = h.terminal_name(binary, term) or stand.get("name", "")
+
+
+def zug(event: str, payload: dict, term: str, h, binary: str = "") -> None:
     """Ein Ereignis der Sitzung in die Ablage übernehmen; SessionEnd ändert nichts."""
     if event in ("PreToolUse", "PostToolUse"):
         if payload.get("tool_name") == "AskUserQuestion":
-            with ablage(term) as stand:
+            with _benannt(term, h, binary) as stand:
                 _auswahl(stand, payload, event == "PostToolUse")
     elif event == "UserPromptSubmit" and isinstance(payload.get("prompt"), str):
         with ablage(term) as stand:
             _eingabe(stand, payload, h)
     elif event == "Stop":
-        with ablage(term) as stand:
+        with _benannt(term, h, binary) as stand:
             _stop(stand, payload, h)

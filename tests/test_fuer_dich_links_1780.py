@@ -72,10 +72,10 @@ def test_geschlossene_stehen_darunter_mit_gemerktem_namen(app):  # noqa: F811
 
 @braucht_node
 def test_anderer_rechner_und_nicht_erreichbar_ist_nicht_geschlossen(app):  # noqa: F811
-    da, weg = app(VOR + """await lesen(); const da = sicht(o).texte; d.rechner = [{ name: "imac", layout: "offline" }]; d.t = []; await lesen();
-      fertig([[zeilen(), da], sicht(o).texte]);""", offen={"": [], "imac": [eintrag("D", 1, "Notizen")]}, rechner=IMAC,
+    vorher, weg = app(VOR + """await lesen(); const vorher = sicht(o).texte; d.rechner = [{ name: "imac", layout: "offline" }]; d.t = []; await lesen();
+      fertig([[zeilen(), vorher], sicht(o).texte]);""", offen={"": [], "imac": [eintrag("D", 1, "Notizen")]}, rechner=IMAC,
                   t=[terminal("imac/D", ticket="", where="Notizen / 1")])
-    assert da[0] == ["lw-o-imac/D"] and "Notizen" in da[1]
+    assert vorher[0] == ["lw-o-imac/D"] and "Notizen" in vorher[1]
     assert "Notizen" in weg and not any(x.lower().startswith("geschlossen") for x in weg)
 
 
