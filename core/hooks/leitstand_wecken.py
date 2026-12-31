@@ -2,8 +2,10 @@
 
 Nutzt den Zustand aus leitstand_po.py und ergänzt:
 - `ziel`: der letzte Zug nannte Offenes; `stop`: sein Ende; `geweckt`: [Zeit, Anzahl]
-- `push`: Zeit einer verlangten, noch nicht ausgewerteten Benachrichtigung; `push_zeit`,
-  `versuche`, `gesendet`: bisherige Benachrichtigungen zur offenen Frage
+- `push`: Zeit einer verlangten, noch nicht ausgewerteten Benachrichtigung; `versuche`,
+  `gesendet`: bisherige zur offenen Frage
+- `push_zeit`: letzte Aufforderung oder Eingabe des PO; `gemeldet`: Zeiten der Benachrichtigungen
+  seit seiner letzten Eingabe. Beide gelten über Fragen hinweg, auch wenn sie anders lauten
 
 Aufrufer: leitstand_po.py (Zugende), leitstand_warten.py (Hintergrundprogramm). Nichts hier
 sendet selbst etwas an den PO: das tut der Leitstand mit PushNotification.
@@ -19,7 +21,8 @@ FRAGE_S = 300         # so lange wartet eine Frage, bis der PO benachrichtigt wi
 ERNEUT_S = 3 * 3600   # zweite und letzte Benachrichtigung zur selben Frage
 ABSTAND_S = 1800      # Abstand nach einer unterdrückten Benachrichtigung und zweier „Ziel steht“
 VERSUCHE = 6          # Aufforderungen je Frage, auch wenn alle unterdrückt wurden
-RUHE_S = 300          # Ruhe nach dem Zugende, ab der „Ziel steht“ gilt
+TAG_HOECHSTENS = 4    # Benachrichtigungen in 24 h ohne Eingabe des PO, über alle Fragen
+RUHE_S = 300         # Ruhe nach dem Zugende, ab der „Ziel steht“ gilt
 FRAGE_ALT_S = 2 * 86400
 
 PUSH = (
@@ -48,6 +51,17 @@ def _geweckt(z: dict) -> tuple:
     g = z.get("geweckt")
     ok = isinstance(g, list) and len(g) == 2 and all(isinstance(x, (int, float)) for x in g)
     return (g[0], int(g[1])) if ok else (0, 0)
+
+
+def eben_geweckt(z: dict) -> bool:
+    """Läuft gerade der Zug, den „Ziel steht“ ausgelöst hat? Er wird nicht noch einmal angehalten."""
+    zeit, anzahl = _geweckt(z)
+    return bool(anzahl and _zahl(z, "stop") and zeit > z["stop"])
+
+
+def _gemeldet(z: dict, jetzt: float) -> list:
+    liste = z.get("gemeldet")
+    return [t for t in liste if isinstance(t, (int, float)) and jetzt - t < 86400] if isinstance(liste, list) else []
 
 
 def _frist() -> float:
@@ -89,7 +103,9 @@ def _push_auswerten(z: dict, protokoll, aktiv: bool) -> bool:
         return True
     z.pop("push")
     if ergebnis in ("gesendet", "gescheitert"):
-        z["gesendet"] = _zahl(z, "gesendet") + 1
+        z["gemeldet"] = _gemeldet(z, time.time()) + [time.time()]
+        if z.get("frage"):  # auch wenn der Leitstand sie in diesem Zug umformuliert hat
+            z["gesendet"] = _zahl(z, "gesendet") + 1
     return False
 
 
@@ -102,12 +118,16 @@ def zugende(term: str, text: str, payload: dict) -> "str | None":
     aktiv = bool(payload.get("stop_hook_active"))
     with po.zustand(term) as z:
         fehlt = _push_auswerten(z, payload.get("transcript_path"), aktiv) and bool(z.get("frage"))
-        if offenes:
+        # Hintergrundlauf und Weckzeit wecken von selbst
+        steht = offenes and not (payload.get("background_tasks") or payload.get("session_crons"))
+        if steht:
+            if not eben_geweckt(z):  # ein anderes Ereignis löste den Zug aus: Es ging weiter
+                z.pop("geweckt", None)
             z["ziel"], z["stop"] = True, jetzt
         else:
             for k in ("ziel", "stop", "geweckt"):
                 z.pop(k, None)
-        if offenes and aktiv and not _geweckt(z)[1]:
+        if steht and aktiv and not _geweckt(z)[1]:
             z["geweckt"] = [jetzt, 1]  # gerade erst angehalten: nicht nach 5 Min dasselbe noch einmal
     return PUSH_FEHLT if fehlt else None
 
@@ -119,7 +139,7 @@ def push_faellig(z: dict, jetzt: float) -> bool:
     if not z.get("frage") or z.get("eingang") or not _frist() <= jetzt - _zahl(z, "seit") < FRAGE_ALT_S:
         return False
     gesendet = _zahl(z, "gesendet")
-    return (gesendet < 2 and _zahl(z, "versuche") < VERSUCHE
+    return (gesendet < 2 and len(_gemeldet(z, jetzt)) < TAG_HOECHSTENS and _zahl(z, "versuche") < VERSUCHE
             and jetzt - _zahl(z, "push_zeit") >= (ERNEUT_S if gesendet else ABSTAND_S))
 
 

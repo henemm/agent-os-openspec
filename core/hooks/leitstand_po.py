@@ -23,7 +23,7 @@ from pathlib import Path
 
 ANTWORT_ALT_S = 14 * 86400
 ANTWORTEN = 10
-PUSH_FELDER = ("push", "push_zeit", "versuche", "gesendet")  # leitstand_wecken.py, je Frage
+PUSH_FELDER = ("versuche", "gesendet")  # leitstand_wecken.py, je Frage; der Abstand gilt über Fragen hinweg
 SPERRE = "Permission for this action was denied by the Claude Code auto mode classifier"
 
 _OFFEN_RE = re.compile(
@@ -266,7 +266,8 @@ def eingabe(term: str, prompt, entscheidung) -> None:
     ja_nein = _JA_NEIN_RE.match(text)
     antwort = ja_nein or not (_WEITER_RE.fullmatch(text) or _nur_fragen(text))
     with zustand(term) as z:
-        z.pop("ziel", None)  # der PO ist da: erst das nächste Zugende sagt wieder, ob das Ziel steht
+        for k in ("ziel", "stop", "geweckt", "gemeldet"):  # der PO ist da: Wecken und Melden zählen neu
+            z.pop(k, None)
         if z.get("frage"):
             z["push_zeit"] = time.time()  # und braucht so bald keine Benachrichtigung
         if z.get("frage") and antwort:
@@ -277,6 +278,7 @@ def eingabe(term: str, prompt, entscheidung) -> None:
             if ja_nein or _KLAR_RE.fullmatch(text):
                 _eingang_uebernehmen(z)
                 _frage_loeschen(z)
+                z.pop("push_zeit", None)
 
 
 def _nur_fragen(text: str) -> bool:

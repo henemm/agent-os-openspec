@@ -15,6 +15,9 @@ import pytest
 from test_leitstand_auslasten_1560 import FREI, UNFREI, AuslastWelt, _gh
 from test_leitstand_po_1763 import FRAGE, HOOKS, NUR_OFFEN, SPERRE
 
+sys.path.insert(0, str(HOOKS))
+from leitstand_wecken import push_faellig  # noqa: E402
+
 DU = f"Der Umbau ist fertig.\n\n❗ Du: {FRAGE}"
 ZEITEN = ("seit", "stop", "push_zeit", "push")
 
@@ -58,6 +61,8 @@ class WeckWelt(AuslastWelt):
                 z[k] -= minuten * 60
         if z.get("geweckt"):
             z["geweckt"][0] -= minuten * 60
+        if z.get("gemeldet"):
+            z["gemeldet"] = [t - minuten * 60 for t in z["gemeldet"]]
         self.datei.write_text(json.dumps(z))
 
     def push(self, **ergebnis):
@@ -201,7 +206,39 @@ def test_neue_frage_wird_fuer_sich_gemeldet(welt):
     welt.stop(DU)
     welt.stop("Fertig.\n\n❗ Du: Welche Farbe bekommt der Knopf?")
     welt.spaeter(6)
+    assert welt.stumm()          # 30 Minuten Abstand auch zwischen zwei Fragen
+    welt.spaeter(26)
     assert "Farbe" in welt.weckt()
+
+
+def test_wechselnder_wortlaut_ueberhaeuft_den_po_nicht(welt):
+    gemeldet = 0
+    for n in range(16):                   # 16 Stunden, jede Stunde ein anderer Wortlaut
+        welt.stop(f"Fertig.\n\n❗ Du: Soll der Testdienst bei Stand {n} von 9 umgestellt werden?")
+        welt.spaeter(60)
+        if push_faellig(welt.zustand, time.time()):
+            assert "PushNotification" in welt.weckt()
+            gemeldet += 1
+            welt.push(pushSent=True)
+    assert 1 < gemeldet <= 4
+
+
+def test_im_weckzug_umformulierte_frage_gilt_als_gemeldet(welt):
+    welt.stop(DU)
+    welt.spaeter(6)
+    welt.weckt()
+    welt.push(pushSent=True)
+    assert welt.stop("Fertig.\n\n❗ Du: Darf der Testdienst heute wechseln?") == ""
+    welt.spaeter(150)
+    assert welt.stumm()
+
+
+def test_nach_rueckfrage_neu_formulierte_frage_wird_nicht_sofort_gemeldet(welt):
+    welt.stop(DU)
+    welt.eingabe("Was genau ändert sich?")
+    welt.stop("Nur die Quelle.\n\n❗ Du: Darf der Testdienst heute wechseln?")
+    welt.spaeter(6)
+    assert welt.stumm()
 
 
 # --- Ziel steht -----------------------------------------------------------------------
@@ -227,6 +264,41 @@ def test_stehendes_ziel_weckt_mit_wachsendem_abstand(welt):
     welt.stop("Alles erledigt, nichts ist offen.")
     welt.spaeter(600)
     assert welt.stumm()
+
+
+def _fuenfmal_geweckt(welt):
+    welt.stop(NUR_OFFEN, stop_hook_active=True)
+    for minuten in (31, 61, 121, 241):
+        welt.spaeter(minuten)
+        assert "Ziel steht" in welt.weckt()
+        welt.stop(NUR_OFFEN, stop_hook_active=True)
+
+
+@pytest.mark.parametrize("prompt", ["Ja, mach das.", None])
+def test_nach_eingabe_oder_anderem_ereignis_zaehlt_der_abstand_neu(welt, prompt):
+    _fuenfmal_geweckt(welt)
+    if prompt:
+        welt.eingabe(prompt)
+    welt.stop(NUR_OFFEN, stop_hook_active=True)   # Zug, den nicht „Ziel steht“ ausgelöst hat
+    welt.spaeter(31)
+    assert "Ziel steht" in welt.weckt()
+
+
+@pytest.mark.parametrize("extra", [
+    {"background_tasks": [{"id": "b1", "type": "shell", "status": "running"}]}, {"session_crons": [{"id": "c1"}]}])
+def test_hintergrundlauf_und_weckzeit_wecken_selbst(welt, extra):
+    assert welt.stop(NUR_OFFEN, **extra) == ""
+    welt.spaeter(60)
+    assert welt.stumm()
+
+
+def test_befolgte_weckung_wird_nicht_noch_einmal_angehalten(welt):
+    welt.stop(NUR_OFFEN, stop_hook_active=True)
+    welt.spaeter(31)
+    assert "Ziel steht" in welt.weckt()
+    satz = "Der Nachtlauf steht noch aus, er startet um 03:00 Uhr."
+    assert welt.stop(satz) == ""
+    assert "meldet nur Offenes" in welt.stop(satz)     # der nächste Zug wird wieder geprüft
 
 
 def _bis_ziel(welt):
