@@ -1042,7 +1042,9 @@ _HERDR_BLOCK = (
     "  Kein Testfenster: nicht `HERDR_APP_HOME=… herdr-app up|open|run`, nicht `open -a Herdr`,\n"
     "  nicht `…/Herdr.app/Contents/MacOS/Herdr`.\n"
     "  Erlaubt: `herdr-app check` und `herdr-app shot` vom laufenden Fenster.\n"
-    "  Zeigt das Fenster die falsche Ansicht: Beleg „ausstehend“, der Leitstand nennt es dem PO.\n"
+    "  Klick, Taste oder andere Ansicht belegen: Prüffenster `python3 scripts/herdr_fenster.py starten\n"
+    "  <schritte.txt>` in agent-os-openspec (läuft unter Linux, nicht auf dem Mac, #1772).\n"
+    "  Geht es auch dort nicht: Beleg „ausstehend“, der Leitstand nennt es dem PO.\n"
     "  Override hebt diese Regel nicht auf."
 )
 

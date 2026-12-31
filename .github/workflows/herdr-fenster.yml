@@ -6,8 +6,6 @@ on:
       schritte:
         description: Datei mit den Schritten, relativ zum Repo
         default: tests/herdr_fenster/probe.txt
-  push:
-    branches: [worktree-1772-prueffenster]
 permissions:
   contents: read
 jobs:
