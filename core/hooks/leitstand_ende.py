@@ -36,6 +36,8 @@ def main() -> None:
         subprocess.run([hc, "label", terminal, "openspec.rolle="], timeout=TIMEOUT_S,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=False)
+        import leitstand_po
+        leitstand_po.pfad(terminal).unlink(missing_ok=True)  # #1763: Terminal-Nummern kehren wieder
     except Exception:
         pass
 
