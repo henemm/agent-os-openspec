@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.145.1] - 2026-12-31
+
+### Added — Ablage „Für dich“ je Sitzung (#1779)
+
+- Antworten auf Fragen des PO und Fragen an ihn werden je Terminal unter `~/.openspec/fuer-dich/` abgelegt
+  und überstehen `/clear`, `/reload-plugins` und `/restart`. Die Anzeige dazu folgt als eigene Auslieferung.
+
 ## [4.145.0] - 2026-12-31
 
 ### Added — Klick auf den Dateinamen öffnet das Bild groß (#1693)
