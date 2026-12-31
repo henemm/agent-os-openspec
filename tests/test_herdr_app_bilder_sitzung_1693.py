@@ -224,6 +224,19 @@ def test_ac1_neuer_verlauf_nach_clear_gilt(suchskript, heim, baum):
 
 
 @braucht_python
+def test_suchskript_findet_hc_ausserhalb_des_suchpfads(suchskript, heim, baum):
+    """Ferne Sitzung: `hc` liegt in ~/.local/bin, der Suchpfad kennt den Ordner nicht (Blättern blieb bei „1 / 1“)."""
+    shell, programm = baum()
+    sitzung(heim, programm, heim["sid"])
+    ziel = heim["home"] / ".local/bin/hc"
+    ziel.parent.mkdir(parents=True)
+    ziel.symlink_to(heim["bin"] / "hc")
+    lauf = suche(suchskript, heim, shell, mit_hc=False)
+    p = heim["p"]
+    assert lauf.stdout.splitlines() == [p["c.webp"], p["a.png"], p["b.JPG"]], lauf.stdout + lauf.stderr
+
+
+@braucht_python
 @pytest.mark.parametrize("fall", ["kein-programm", "kein-verlauf", "hc-fehler", "hc-fehlt", "sitzung-kaputt"])
 def test_ac2_suchskript_ohne_treffer_still(suchskript, heim, baum, fall):
     shell, programm = baum()

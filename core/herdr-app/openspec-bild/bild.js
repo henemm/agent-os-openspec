@@ -220,7 +220,7 @@ export function zielTerminal(fokus, panes) {
 
 // Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus dem Claude-Verlauf der Sitzung im
 // Terminal (mit Read gelesen oder mit SendUserFile geschickt), lesbar, je Pfad einmal, neuestes zuerst. Liest nur, gibt nur Pfade aus.
-export const SUCHSKRIPT = `import glob, json, os, subprocess, sys
+export const SUCHSKRIPT = `import glob, json, os, shutil, subprocess, sys
 ENDUNGEN = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 
 def lauf(befehl):
@@ -278,7 +278,8 @@ def bilder(datei):
             if os.path.isfile(p) and os.access(p, os.R_OK)]
 
 def main():
-    pid = int(json.loads(lauf(["hc", "get", "--json", sys.argv[1]]))["pid"])
+    hc = shutil.which("hc") or os.path.expanduser("~/.local/bin/hc")  # fern oft nicht im Suchpfad
+    pid = int(json.loads(lauf([hc, "get", "--json", sys.argv[1]]))["pid"])
     sid = sitzung(pid)
     if not sid:
         return
@@ -303,6 +304,7 @@ tmp=$(mktemp "$3/.fern.XXXXXX") || exit 1
 rc="$tmp.rc"
 trap 'rm -f "$tmp" "$rc"' EXIT
 trap 'exit 1' HUP INT TERM
+PATH="$PATH:$HOME/.local/bin"
 { hc exec --on "$1" --timeout 20 /bin/cat -- "$2" 2>/dev/null < /dev/null; echo $? > "$rc"; } | head -c ${BILD_HOECHSTENS + 1} > "$tmp"
 [ "$(cat "$rc" 2>/dev/null)" = 0 ] || exit 1
 n=$(wc -c < "$tmp" | tr -d ' ') && [ "$n" -gt 0 ] && [ "$n" -le ${BILD_HOECHSTENS} ] && mv -f "$tmp" "$f" || exit 1

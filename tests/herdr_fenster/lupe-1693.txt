@@ -20,6 +20,8 @@ bild 3-zweites-bild
 taste Right
 warte 2
 bild 4-geblaettert
+# Geblättert heißt: jetzt steht wieder das erste Bild da (Bildfläche ohne Leiste).
+pruefe cd herdr-fenster && for n in 2-erstes-bild 4-geblaettert; do convert $n.png -crop 1270x760+165+105 +repage /tmp/$n.png; done; compare -metric AE /tmp/2-erstes-bild.png /tmp/4-geblaettert.png null:
 taste Escape
 pruefe herdr-app status | jq -e '.overlays == []'
 bild 5-geschlossen
