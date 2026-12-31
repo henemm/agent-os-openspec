@@ -1,0 +1,18 @@
+# #1693: Kürzel cmd-shift-i zeigt die Bilder der Sitzung fenstergroß, neuestes zuerst.
+klick 1105 234
+shell bash tests/herdr_fenster/sitzung.sh
+shell python3 scripts/herdr_app_bild.py einrichten
+warte 3
+klick 900 500
+bild 1-vorher
+shell herdr-app status; herdr-app ls
+taste super+shift+i
+warte 2
+bild 2-nach-kuerzel
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+taste Right
+warte 1
+bild 3-naechstes-bild
+klick 900 450
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 4-nach-klick-geschlossen

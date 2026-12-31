@@ -1,0 +1,11 @@
+# Selbsttest des Prüffensters (#1772): echter Klick und echte Taste wirken in der App.
+pruefe herdr-app status | jq -e '.overlays | index("frame-welcome") != null'
+bild 1-willkommen
+klick 1105 234
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 2-nach-klick-geschlossen
+taste ctrl+shift+p
+pruefe herdr-app status | jq -e '.overlays | index("frame-palette") != null'
+bild 3-nach-taste-befehlssuche
+taste Escape
+pruefe herdr-app status | jq -e '.overlays == []'
