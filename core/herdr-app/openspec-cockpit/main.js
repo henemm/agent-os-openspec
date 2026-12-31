@@ -18,6 +18,7 @@ import * as rf from "./reihenfolge.js";
 import { balken } from "./balken.js";
 import { suchliste, sitzungsName, wartestelleSitzung, leseVerweis, verlinkeVerweise } from "./sitzung.js";
 import { handleLink } from "./link.js";
+import { bildklick, MARKE as BILD_MARKE } from "./bildklick.js";
 import { zeilen as auslastungZeilen, merken, marke } from "./auslastung.js";
 import { kartenmodell, briefingkarte } from "./karte.js";
 import { pruefen, antworten as grundlageAntworten } from "./grundlage.js";
@@ -129,6 +130,7 @@ export default class OpenspecCockpit extends View {
     if (this.teil === "kopf") {
       if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
       globalThis.openspecLeitstandGestartet = true;
+      cx.timer.every(250, () => this.bildOeffnen()); // Lupe unter Bildern (#1693)
       cx.timer.every(500, cx => { this.leisteSchalten(); const neu = this.zieleNeu(); if ((this.gemessen && this.ticketSchalten()) || neu) cx.notify(); });
       this.rechnerLesen(cx);
       cx.timer.every(60000, cx => this.rechnerLesen(cx));
@@ -161,6 +163,17 @@ export default class OpenspecCockpit extends View {
       } catch { this.eigenerName = ""; }
       cx.notify();
     });
+  }
+
+  // Klick auf die Lupe unter einem Bild: Großansicht öffnen, dann die Marke löschen (das ist die Quittung).
+  bildOeffnen() {
+    const k = bildklick(terminals(), { aktiv: fenster()?.active, terminal: focused()?.terminal }, this.bildZuletzt);
+    if (!k) return;
+    this.bildZuletzt = k.n;
+    try {
+      openOverlay({ mod: "openspec-bild", kind: "dialog", width: 1, height: 1, props: { terminal: k.adresse, start: k.start } });
+    } catch { return; } // ohne Quittung meldet sich die Lupe selbst
+    hc(["label", k.adresse, `${BILD_MARKE}=`]).catch(() => {});
   }
 
   // Rechnernamen für die Kopfzeile, die sonst nichts liest.

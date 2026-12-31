@@ -316,12 +316,8 @@ export async function hole(quelle, rechner, deps) {
 
 export const KEINE_SITZUNG = "Keine Sitzung gewählt", KEINE_BILDER = "Keine Bilder in dieser Sitzung";
 
-// Alle Bilder der Sitzung im Terminal, neuestes zuerst; das erste, das kommt, ist geladen.
-// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
-export async function sammle(terminal, deps) {
-  const melde = title => { try { deps.notify({ title, level: "info" }); } catch { /* Zugabe */ } };
-  if (typeof terminal !== "string" || !terminal) { melde(KEINE_SITZUNG); return null; }
-  const rechner = rechnerVon(terminal);
+// Bildpfade der Sitzung im Terminal, neuestes zuerst; ohne Verlauf lokal aus dem Terminaltext.
+async function suche(terminal, rechner, deps) {
   const kennung = rechner ? terminal.slice(rechner.length + 1) : terminal;
   let liste = [];
   try {
@@ -329,9 +325,31 @@ export async function sammle(terminal, deps) {
                                  rechner ? { timeout: 20000, on: rechner } : { timeout: 20000 });
     if (lauf?.code === 0) liste = String(lauf.stdout ?? "").split("\n").filter(p => p.startsWith("/"));
   } catch { /* Rückfall unten */ }
-  if (!liste.length && !rechner) {
-    liste = (await bildpfade(deps.zeilen, deps.cwd, null, deps.lesbar).catch(() => [])).reverse();
-  }
+  if (liste.length || rechner) return liste;
+  return (await bildpfade(deps.zeilen, deps.cwd, null, deps.lesbar).catch(() => [])).reverse();
+}
+
+// Klick auf die Lupe: genau das angeklickte Bild zuerst, nie ersatzweise ein anderes.
+// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
+export async function startbild(start, terminal, deps) {
+  const bild = await hole(start[0], rechnerVon(terminal), deps).catch(() => null);
+  if (bild) return { ...bild, liste: start, index: 0 };
+  try { deps.notify({ title: "Bild nicht geladen", level: "error" }); } catch { /* Zugabe */ }
+  return null;
+}
+
+// Die übrigen Bilder der Sitzung hinter den angeklickten, zum Blättern.
+export async function ergaenze(start, terminal, deps) {
+  return [...new Set([...start, ...await suche(terminal, rechnerVon(terminal), deps)])];
+}
+
+// Alle Bilder der Sitzung im Terminal, neuestes zuerst; das erste, das kommt, ist geladen.
+// {pfad, breite, hoehe, liste, index} oder null (mit Meldung).
+export async function sammle(terminal, deps) {
+  const melde = title => { try { deps.notify({ title, level: "info" }); } catch { /* Zugabe */ } };
+  if (typeof terminal !== "string" || !terminal) { melde(KEINE_SITZUNG); return null; }
+  const rechner = rechnerVon(terminal);
+  const liste = await suche(terminal, rechner, deps);
   for (let index = 0; index < liste.length; index++) {
     const bild = await hole(liste[index], rechner, deps).catch(() => null);
     if (bild) return { ...bild, liste, index };
