@@ -1,0 +1,15 @@
+# #1693: Lupe in der Kurzansicht (terminal.peek), wie sie das Cockpit für Sitzungen ohne eigenes Fenster öffnet.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/lupe.sh
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+shell t=$(hc ls --json | jq -r '.terminals[] | select(.cwd | endswith("/probe")) | .address' | head -1); echo "$t"; herdr-app do terminal.park --terminal "$t"; sleep 2; herdr-app do terminal.peek --terminal "$t"
+warte 4
+bild 1-kurzansicht
+shell herdr-app status; hc ls --json | jq -c '.terminals[] | {address, cwd, labels}'
+klick 500 419
+warte 2
+bild 2-nach-klick
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
