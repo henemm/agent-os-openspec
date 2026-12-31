@@ -9,7 +9,7 @@ shell t=$(hc ls --json | jq -r '.terminals[] | select(.cwd | endswith("/probe"))
 warte 4
 bild 1-kurzansicht
 shell herdr-app status; hc ls --json | jq -c '.terminals[] | {address, cwd, labels}'
-klick 500 419
-warte 2
+klick 370 407
+warte 3
 bild 2-nach-klick
 pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
