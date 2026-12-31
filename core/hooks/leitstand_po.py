@@ -29,7 +29,7 @@ _OFFEN_RE = re.compile(
     r"\boffen(?:\s+(?:ist|sind|bleib\w*)\b|\s*:(?!\W*$))|\b(?:ist|sind|bleibt|bleiben|noch)\b.{0,80}\boffen\b(?! war)"
     r"|^\W*(?:noch )?offene \w+\s*:|\boffen[.!\s]*$|\bsteh(?:t|en)\b.{0,80}\baus\b(?!\s+(?:\w*de[mnr]|eine[mr])\b)|\baussteh"
     r"|\bfehl(?:t|en)\b.{0,60}\bnoch\b|\bnoch\b.{0,60}\bfehl(?:t|en)\b"
-    r"|\b(?:brauch\w*|benötig\w*|fehlt)\b.{0,40}\b(?:(?:dein|das|sein|ein) ja|freigabe|zustimmung|entscheidung)\b"
+    r"|\b(?:brauch\w*|benötig\w*|fehlt)\b.{0,40}\b(?:(?:dein|das|sein|ein)(?: \w+e)?s? ja|freigabe|zustimmung|entscheidung)\b"
     r"|\bwart\w*\b.{0,20}\bauf (?:den po|henning)\b|\bliegt (?:\w+ )?(?:bei dir|beim po|bei henning)\b", re.I)
 _NICHT_RE = re.compile(r"\b(?:nichts?|kein\w*|niemand)\b", re.I)
 # Hier hebt eine Verneinung im selben Satzteil nichts auf
