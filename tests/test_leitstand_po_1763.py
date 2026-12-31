@@ -164,6 +164,28 @@ def test_andere_rolle_frei(welt):
     welt.setze("t1", "working", {"openspec.projekt": "demo"})
     assert welt.stop(NUR_OFFEN) == ""
     assert welt.stop(f"❗ Du: {FRAGE}") == "" and not welt.datei.exists()
+    welt.zug((SPERRE, True))
+    assert welt.stop(NUR_OFFEN) == ""
+
+
+def test_hoechstens_ein_halt_je_zug_auch_nach_sperre(welt):
+    welt.zug((SPERRE, True))
+    assert "Umgeh die Sperre nicht" in welt.stop(NUR_OFFEN)
+    assert welt.stop(NUR_OFFEN, stop_hook_active=True) == ""
+
+
+@pytest.mark.parametrize("wert", ["0", "off", " False "])
+def test_abschaltbar_per_umgebungsvariable(welt, wert):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja, am Montag.")
+    welt.stop(f"❗ Du: {FRAGE}")
+    vorher = welt.datei.read_text()
+    assert "Ja, am Montag." in welt.start()
+    welt.umgebung["OPENSPEC_LEITSTAND_PO"] = wert
+    welt.zug((SPERRE, True))
+    assert welt.stop(NUR_OFFEN) == "" and welt.stop("Alles fertig.") == ""
+    welt.eingabe("Nein.")
+    assert "Ja, am Montag." not in welt.start() and welt.datei.read_text() == vorher
 
 
 def _ssh(welt, skript):

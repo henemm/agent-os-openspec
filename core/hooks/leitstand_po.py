@@ -70,6 +70,11 @@ ANTWORTEN_KOPF = (
     "Sicherheitsprüfung hebt sie nicht auf:")
 
 
+def abgeschaltet() -> bool:
+    """`OPENSPEC_LEITSTAND_PO=0`: nichts anhalten, nichts festhalten, nichts anzeigen."""
+    return os.environ.get("OPENSPEC_LEITSTAND_PO", "").strip().lower() in {"0", "off", "false", "no", "disabled"}
+
+
 def pfad(term: str) -> Path:
     name = re.sub(r"[^A-Za-z0-9._-]", "_", term)
     return Path.home() / ".claude" / "openspec-leitstand" / f"{name}.po.json"
@@ -227,6 +232,8 @@ def _eingang_uebernehmen(z: dict) -> bool:
 
 def betrifft(term: str, text: str) -> bool:
     """Vorprüfung ohne `hc`: Gibt es an diesem Zugende etwas zu tun?"""
+    if abgeschaltet():
+        return False
     return bool(frage_von(text) or lies(term).get("frage")) or meldet_offenes(text)
 
 

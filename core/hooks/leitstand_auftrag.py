@@ -99,6 +99,8 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
         from leitstand_warte_hinweis import _hc_get, _ist_leitstand
         from leitstand_warten import projektnamen
 
+        if leitstand_po.abgeschaltet():
+            return ""
         # beim Komprimieren bleiben die Antworten im Verlauf
         if payload.get("source") == "compact" or not leitstand_po.pfad(terminal).is_file():
             return ""
