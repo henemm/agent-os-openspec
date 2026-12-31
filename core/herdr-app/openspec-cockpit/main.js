@@ -927,7 +927,7 @@ export default class OpenspecCockpit extends View {
   offenTakt(cx) {
     this.offenLaden(cx);
     const alle = this.alle(), da = this.bereite(), zeilen = fd.offeneZeilen(this.offene, a => this.laufende(a, alle), r => da.includes(r)), n = zeilen.length;
-    const px = Math.min(260, 40 + n * 28 + (zeilen.some(z => z.zu) ? 26 : 0));
+    const px = Math.min(260, 40 + n * 28 + (zeilen.some(z => z.zu) && zeilen.some(z => !z.zu) ? 26 : 0));
     merke({ offenListe: JSON.stringify(zeilen) });
     if (n && px !== this.offenPx) { this.offenPx = px; run("layout.resize", { id: "leitstand-offen", px }); }
     if (n > 0 !== this.offenDa) { this.offenDa = n > 0; run(n ? "layout.show" : "layout.hide", { id: "leitstand-offen" }); }
@@ -968,7 +968,7 @@ export default class OpenspecCockpit extends View {
   }
 
   offenSeite(t) {
-    const zeilen = JSON.parse(stand().offenListe ?? "[]"), schmal = this.breite < 120, zu = zeilen.filter(z => z.zu);
+    const zeilen = JSON.parse(stand().offenListe ?? "[]"), schmal = this.breite < 120, zu = zeilen.filter(z => z.zu), auf = zeilen.filter(z => !z.zu);
     const zeile = z => h_flex().id(`lw-o-${z.adresse}`).flex_none().w_full().h(28).px(schmal ? 0 : 8).gap(8).items_center().rounded(6).cursor_pointer()
       .when(schmal, el => el.justify_center()).hover(s => s.bg(t.hover)).tooltip(z.name).on_click((_e, cx) => this.offenKlick(z, cx))
       .children(schmal ? [] : [div().flex_none().size(11).rounded(3).bg(z.zu ? t.dim : t.accent),
@@ -977,7 +977,7 @@ export default class OpenspecCockpit extends View {
     const titel = s => (schmal ? [] : [div().flex_none().w_full().px(8).pt(6).pb(4).child(this.label(t, s))]);
     return v_flex().id("lw-offen").size_full().px(schmal ? 4 : 8).py(4).bg(t.chrome).border_t(1).border_color(t.border).overflow_y_scrollbar()
       .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })
-      .children(titel("Noch offen")).children(zeilen.filter(z => !z.zu).map(zeile))
+      .children(auf.length ? titel("Noch offen") : []).children(auf.map(zeile))
       .children(zu.length ? titel("Geschlossen, noch offen") : []).children(zu.map(zeile));
   }
 

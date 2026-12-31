@@ -72,9 +72,11 @@ def test_geschlossene_stehen_darunter_mit_gemerktem_namen(app):  # noqa: F811
 
 
 @braucht_node
-def test_eigener_rechner_zaehlt_nur_einmal(app):  # noqa: F811
-    ids = app(VOR + "await lesen(); fertig(zeilen());", offen={"": [eintrag("Z", 2, "Gutscheine")], "imac": []}, rechner=IMAC)
+def test_eigener_rechner_zaehlt_nur_einmal_und_ohne_leere_ueberschrift(app):  # noqa: F811
+    ids, texte = app(VOR + "await lesen(); fertig([zeilen(), sicht(o).texte]);",
+                     offen={"": [eintrag("Z", 2, "Gutscheine")], "imac": []}, rechner=IMAC)
     assert ids == ["lw-o-Z"]
+    assert [x.lower() for x in texte if "offen" in x.lower()] == ["geschlossen, noch offen"]
 
 
 @braucht_node
