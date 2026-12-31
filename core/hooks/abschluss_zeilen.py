@@ -32,7 +32,7 @@ _OHNE_CODE_NAMEN = {"LICENSE", "VERSION", ".gitignore", ".gitattributes"}
 
 
 def _hat_zeile(body: str, name: str) -> bool:
-    return bool(re.search(rf"^[ \t>*_-]*{name}[*_`]*:[*_`]*[ \t]*[^\s*_`]", body,
+    return bool(re.search(rf"^[ \t>*_-]*{name}[*_`]*:[*_`]*[ \t]*`*[^\s*_`]", body,
                           re.IGNORECASE | re.MULTILINE))
 
 

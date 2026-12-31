@@ -81,6 +81,7 @@ def test_vertagter_beleg_zaehlt_als_fehlend(frage, text):
     "Benutzt: Lauf 10:00 MEZ mit dem Text „folgt später“ wird angehalten",
     "Benutzt: entfällt, weil reiner Umbau",
     "Benutzt: Lauf 10:00 MEZ\n\nHinweis: Teil 2 folgt in #9.",
+    "Benutzt: `ship.py --merge squash` -> MERGED=no, Lauf 10:00 MEZ",
 ])
 def test_kein_fehlalarm(frage, text):
     assert frage(text) is None
