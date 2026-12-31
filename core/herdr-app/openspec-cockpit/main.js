@@ -933,7 +933,7 @@ export default class OpenspecCockpit extends View {
     if (n > 0 !== this.offenDa) { this.offenDa = n > 0; run(n ? "layout.show" : "layout.hide", { id: "leitstand-offen" }); }
   }
 
-  bereite() { return ["", ...machines().filter(m => m.layout === "ready").map(m => m.name)]; } // "" = dieser Mac
+  bereite() { return ["", ...machines().filter(m => m.name && m.layout === "ready").map(m => m.name)]; } // "" = dieser Rechner, in machines() mit Namen null
 
   // Je erreichbarem Rechner alle fünf Sekunden, nach einem Haken sofort; bei einem Fehler bleibt der letzte Stand.
   offenLaden(cx) {

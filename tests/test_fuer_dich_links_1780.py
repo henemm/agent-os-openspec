@@ -19,7 +19,8 @@ from test_fuer_dich_1779 import fd, hnu, stop  # noqa: E402,F401
 from test_fuer_dich_ansicht_1779 import ANTWORT, FRAGE, SEK, ablage  # noqa: E402
 from test_po_findet_sitzung_1652 import kopiere_mods, node, terminal  # noqa: E402
 
-IMAC = [{"name": "imac", "layout": "ready"}]
+# Der eigene Rechner steht in `machines()` mit Namen null.
+IMAC = [{"name": None, "layout": "ready"}, {"name": "imac", "layout": "ready"}]
 VOR = """const teilView = teil => { d.teil = teil; const x = Object.create(C.prototype); x.init({}, cx); x.breite = 268; return x; };
 const o = teilView("offen"), sicht = x => { const alle = knoten(x.render().__n);
   return { alle, texte: alle.flatMap(n => n.kids.filter(c => typeof c === "string")), ids: alle.map(n => n.id).filter(Boolean) }; };
@@ -68,6 +69,12 @@ def test_geschlossene_stehen_darunter_mit_gemerktem_namen(app):  # noqa: F811
     titel = next(i for i, x in enumerate(texte) if x.lower() == "geschlossen, noch offen")
     assert titel < texte.index("Gutscheine") and any(x.startswith("Sitzung vom ") for x in texte)
     assert "weg2" not in texte, "keine technische Kennung"
+
+
+@braucht_node
+def test_eigener_rechner_zaehlt_nur_einmal(app):  # noqa: F811
+    ids = app(VOR + "await lesen(); fertig(zeilen());", offen={"": [eintrag("Z", 2, "Gutscheine")], "imac": []}, rechner=IMAC)
+    assert ids == ["lw-o-Z"]
 
 
 @braucht_node

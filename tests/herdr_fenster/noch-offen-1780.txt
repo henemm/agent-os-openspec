@@ -13,3 +13,18 @@ taste Return
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'any(.[]; .eintraege | map(.art) == ["antwort"])'
 warte 8
 bild 2-laufend-und-geschlossen
+klick 230 770
+warte 4
+bild 3-geschlossene-gewaehlt
+klick 230 714
+warte 3
+bild 4-laufende-gewaehlt
+klick 406 171
+warte 3
+bild 5-schmale-leiste
+klick 230 171
+warte 3
+bild 6-wieder-breit
+shell herdr-app do space.close --id "$(hc exec --on fern .local/bin/hc ls --json | jq -r '.terminals[0].labels["herdr.space"]')" --confirmed true
+warte 8
+bild 7-probe-geschlossen
