@@ -55,7 +55,7 @@ def _track_context(payload: dict) -> "str | None":
     Liest das Transcript (`transcript_path`), merkt den Wert samt Grundkontext
     (`baseline_tokens`, #557) je Sitzung unter `.claude/context_usage/<session_id>.json`
     und gibt beim Erreichen der wirksamen Schwelle (`max(clear_threshold_tokens,
-    Baseline + growth_tokens)`; danach je 50k erneut) `additionalContext` fuer
+    Baseline + growth_tokens)`; danach je 20k erneut) `additionalContext` fuer
     Claude zurueck; `main` fasst alle Hinweise zu EINEM JSON-Objekt zusammen (#1069).
     Beobachtung, kein Gate: fail-open, jeder Fehler ist still, Exit bleibt 0.
     #1178: umgezogen nach `herdr_kontext.track_context` (alle Werkzeuge, Sperre je

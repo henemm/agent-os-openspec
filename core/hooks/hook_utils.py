@@ -2074,13 +2074,13 @@ def issue_number_from_name(name) -> "str | None":
 # `.claude/context_usage/<session_id>.json`. `workflow.py context` liest den Wert
 # und meldet `CONTEXT_CUT=on`, sobald die wirksame Schwelle erreicht ist:
 # `max(clear_threshold_tokens, baseline_tokens + growth_tokens)` (#557). Die
-# Baseline ist der erste Messwert der Sitzung (Grundkontext; in Cloud-Sitzungen
-# ~100k) und wird bei einem Abfall um mehr als 30 % (`/clear`, `/compact`) neu
+# Baseline ist die erste Antwort im Transcript (Grundkontext, #1766; in
+# Cloud-Sitzungen ~100k) und wird bei einem Abfall um mehr als 30 % (`/clear`, `/compact`) neu
 # gesetzt. Alles fail-open: ein Fehler bei der Messung aendert nie eine
 # Gate-Entscheidung.
 CONTEXT_BUDGET_DEFAULT_THRESHOLD = 100_000
-CONTEXT_BUDGET_DEFAULT_GROWTH = 75_000     # Wachstumsbudget ueber dem Grundkontext (#557)
-CONTEXT_BUDGET_REPEAT_EVERY = 50_000       # Hinweis erneut je 50k ueber der Schwelle
+CONTEXT_BUDGET_DEFAULT_GROWTH = 60_000     # Wachstumsbudget ueber dem Grundkontext (#557)
+CONTEXT_BUDGET_REPEAT_EVERY = 20_000       # Hinweis erneut je 20k ueber der Schwelle
 CONTEXT_USAGE_DIRNAME = "context_usage"
 CONTEXT_USAGE_MAX_AGE_S = 12 * 3600        # aeltere Messungen gelten als fremd/veraltet
 _TRANSCRIPT_TAIL_BYTES = 512 * 1024
@@ -2144,26 +2144,42 @@ def context_tokens_from_transcript(path) -> "int | None":
     except (OSError, ValueError):
         return None
     for line in reversed(lines):
-        if '"assistant"' not in line:
-            continue
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(row, dict) or row.get("type") != "assistant" or row.get("isSidechain"):
-            continue
-        msg = row.get("message")
-        usage = msg.get("usage") if isinstance(msg, dict) else None
-        if not isinstance(usage, dict):
-            continue
-        total = 0
-        for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"):
-            value = usage.get(key)
-            if type(value) is int and value > 0:
-                total += value
-        if total > 0:
+        total = _usage_tokens(line)
+        if total:
             return total
     return None
+
+
+def context_baseline_from_transcript(path) -> "int | None":
+    """Grundkontext (#1766): die erste Hauptsitzungs-Antwort im Transcript. Die erste
+    Hook-Messung kommt oft erst spaeter und setzte die Schwelle zu hoch. Wirft nie."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                total = _usage_tokens(line)
+                if total:
+                    return total
+    except (OSError, ValueError, TypeError):
+        pass
+    return None
+
+
+def _usage_tokens(line: str) -> int:
+    """Kontextgroesse einer Transcript-Zeile; 0, wenn sie keine Hauptsitzungs-Antwort ist."""
+    if '"assistant"' not in line:
+        return 0
+    try:
+        row = json.loads(line)
+    except json.JSONDecodeError:
+        return 0
+    if not isinstance(row, dict) or row.get("type") != "assistant" or row.get("isSidechain"):
+        return 0
+    msg = row.get("message")
+    usage = msg.get("usage") if isinstance(msg, dict) else None
+    if not isinstance(usage, dict):
+        return 0
+    keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    return sum(v for v in (usage.get(k) for k in keys) if type(v) is int and v > 0)
 
 
 def session_transcript_path(session_id=None) -> "Path | None":
@@ -2200,11 +2216,12 @@ def _context_usage_file(session_id: str, root=None) -> "Path | None":
 
 
 def record_context_usage(session_id: str, tokens: int, root=None,
-                         announced_bucket: "int | None" = None) -> "dict | None":
+                         announced_bucket: "int | None" = None,
+                         baseline_start: "int | None" = None) -> "dict | None":
     """Messung je Sitzung speichern; `announced_bucket` nur ueberschreiben, wenn gegeben.
 
-    `baseline_tokens` (#557): fehlt sie in der vorigen Messung, ist der aktuelle
-    Wert die Baseline. Liegt der Wert mehr als 30 % unter dem vorigen (`/clear`,
+    `baseline_tokens` (#557): fehlt sie in der vorigen Messung, gilt `baseline_start`
+    (#1766, Anfang des Transcripts), sonst der aktuelle Wert. Liegt der Wert mehr als 30 % unter dem vorigen (`/clear`,
     `/compact`), wird die Baseline neu gesetzt und `announced_bucket` auf 0
     zurueckgesetzt (ein ausdruecklich gegebener `announced_bucket` gewinnt).
     """
@@ -2215,7 +2232,7 @@ def record_context_usage(session_id: str, tokens: int, root=None,
     baseline, bucket = previous.get("baseline_tokens"), previous.get("announced_bucket", 0)
     prev_tokens = previous.get("tokens")
     if type(baseline) is not int:
-        baseline = tokens
+        baseline = baseline_start if type(baseline_start) is int else tokens
     elif type(prev_tokens) is int and tokens * 10 < prev_tokens * 7:
         baseline, bucket = tokens, 0
     data = {

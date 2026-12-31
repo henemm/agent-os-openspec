@@ -40,9 +40,9 @@ if str(_HOOK_DIR) not in sys.path:
 
 from herdr_needs_you import _ANSI_RE, _textzeilen, geraet, kurztext  # noqa: E402
 from hook_utils import (auftrag_autark_open, context_bucket, context_budget_settings,  # noqa: E402
-                        context_cut_note, context_stop_applies, context_tokens_from_transcript,
+                        context_baseline_from_transcript, context_cut_note, context_stop_applies, context_tokens_from_transcript,
                         context_usage_dir, effective_context_threshold, find_project_root,
-                        record_context_usage, _de_thousands)
+                        read_context_usage, record_context_usage, _de_thousands)
 
 FRIST_S = 600.0
 RUHE_S = 600.0  # so lange muss angefangener Text unveraendert stehen (Ersatzsitzung)
@@ -196,7 +196,10 @@ def _messung(payload: dict, root, ansagen: bool = False):
     if tokens is None:
         return None
     with _datei_sperre(context_usage_dir(root) / f"{sid}.lock"):
-        usage = record_context_usage(sid, tokens, root) or {}
+        start = None
+        if read_context_usage(sid, root, fallback_newest=False) is None:
+            start = context_baseline_from_transcript(transcript)
+        usage = record_context_usage(sid, tokens, root, baseline_start=start) or {}
         last = usage.get("announced_bucket", 0)
         last = last if type(last) is int else 0
         schwelle = effective_context_threshold(settings, usage.get("baseline_tokens"))
@@ -239,8 +242,9 @@ def _stand_befehl() -> str:
 def _hinweis(tokens: int, schwelle: int, root) -> str:
     if ziel() is not None:
         return _kopf(tokens, schwelle) + (
-            "Diese Sitzung leert ihren Kontext selbst (Herdr-App): bring den laufenden Block "
-            f"zu Ende, sichere den Stand mit `{_stand_befehl()}` (Text über stdin: Auftrag, "
+            "Diese Sitzung leert ihren Kontext selbst (Herdr-App): beende nur den "
+            "angefangenen Schritt und beginne nichts Neues, "
+            f"sichere dann den Stand mit `{_stand_befehl()}` (Text über stdin: Auftrag, "
             "Erledigtes, Entscheidungen, Offenes, nächster Schritt) und beende den Zug; das "
             "Leeren per `/clear` und die Fortsetzung kommen von selbst. "
             "Schreibe keine Wartepunkte oder offenen Fragen an den PO in den Stand.")
