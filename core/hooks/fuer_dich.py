@@ -1,0 +1,194 @@
+"""„Für dich“: Antworten auf Fragen des PO und Fragen an ihn, je Terminal abgelegt (#1779).
+
+~/.openspec/fuer-dich/<Terminal>.json (0600, unter Dateisperre, atomar): `eintraege` mit id, art
+(antwort|frage), zeit, du, text, ganz, abgehakt (Zeitpunkt oder 0). Die Datei hängt am Terminal, nicht
+am Verlauf: `/clear`, `/reload-plugins` und `/restart` rühren sie nicht an. Offenes wird nie gelöscht.
+Aufruf nur aus herdr_needs_you.py (als `h` übergeben); anzeigen und abhaken macht das Cockpit.
+"""
+
+import json
+import os
+import re
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+BEHALTEN = 50  # abgehakte Einträge
+NACHTRAEGE = 3  # so oft hängt eine Folgeantwort nach „⏳ Läuft noch“ an
+_EINGEFUEGT = re.compile(r"<pasted_content\b.*?</pasted_content[^>]*>", re.S)
+_FRAGE = re.compile(r"\?(?=[\s\"“”»«')\]*_!?]|$)")
+_FORTSETZUNG = ("Der Kontext dieser Sitzung wurde geleert (#1178)", "Beim Leeren liefen Hintergrundbefehle:",
+                "Eine Entscheidung des PO ist offen: nicht selbst entscheiden.", "Wartepunkte laut hc (jetzt)",
+                "Hinweis aus Terminal ", "Übernahme aus Terminal ")
+_BEFEHL = re.compile(r"/[\w:.-]+(?:\s|$)")  # nicht: hineingezogene Datei „/Users/…“
+_KNOPF = re.compile(r"Antwort auf deine Frage „.*?“: ", re.S)  # Karte der App (entscheidungen.js)
+_GRUNDLAGE = re.compile(r"Zu deiner Frage „.*?“ fehlt die Grundlage: ", re.S)  # von selbst gesendet (main.js)
+_FUSSZEILE = re.compile(r"^\s*(?:❗|‼|⚙|✅|⏳)")
+
+
+def pfad(term: str) -> Path:
+    return Path.home() / ".openspec" / "fuer-dich" / (re.sub(r"[^A-Za-z0-9._-]", "_", term) + ".json")
+
+
+@contextmanager
+def ablage(term: str):
+    """Stand unter Sperre lesen; danach schreiben, wenn er sich geändert hat."""
+    import fcntl
+    p = pfad(term)
+    p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(p.parent, 0o700)
+    with open(p.with_suffix(".lock"), "a") as sperre:
+        fcntl.flock(sperre, fcntl.LOCK_EX)
+        alt = ""
+        try:
+            alt = p.read_text(encoding="utf-8") if p.exists() else ""
+            stand = json.loads(alt or "{}")
+            stand["eintraege"] = [e for e in stand.get("eintraege", []) if isinstance(e, dict)]
+        except (ValueError, AttributeError, TypeError):
+            os.replace(p, p.with_name(p.name + ".kaputt"))  # nichts still wegwerfen
+            stand = {"eintraege": []}
+        yield stand
+        zu = sorted((e for e in stand["eintraege"] if e.get("abgehakt")), key=lambda e: e["abgehakt"])
+        weg = {id(e) for e in zu[:-BEHALTEN]}
+        stand["eintraege"] = [e for e in stand["eintraege"] if id(e) not in weg]
+        neu = json.dumps(stand, ensure_ascii=False)
+        if neu != alt and (alt or stand["eintraege"] or stand.get("zug")):
+            tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
+                           encoding="utf-8", errors="replace") as f:
+                f.write(neu)
+            os.replace(tmp, p)
+
+
+def neu(stand: dict, art: str, text: str, du: str = "", ganz: str = "", **mehr) -> dict:
+    e = {"id": uuid.uuid4().hex[:12], "art": art, "zeit": int(time.time()), "du": du, "text": text,
+         "ganz": ganz if ganz != text else "", "abgehakt": 0, **mehr}
+    stand["eintraege"].append(e)
+    return e
+
+
+def startauftrag(text: str) -> bool:
+    """Kam die Eingabe als Auftrag beim Start mit (`claude "<Auftrag>"`), nicht vom PO?"""
+    try:
+        import herdr_resume
+        gefunden = herdr_resume.find_claude(herdr_resume.process_table(), os.getppid())
+        return bool(gefunden) and text.strip() in [a.strip() for a in herdr_resume.process_argv(gefunden[0])[1:]]
+    except Exception:
+        return False
+
+
+def _fragt(text: str, h) -> bool:
+    """Fragezeichen außerhalb von Code, Zitat und Adresse?"""
+    from klartext_gate import ohne_code
+    zeilen = [z for z in h._textzeilen(text) if not z.lstrip().startswith(">")]
+    return bool(_FRAGE.search(ohne_code("\n".join(zeilen))))
+
+
+def frage_an_po(antwort: str, h) -> str:
+    """Text hinter „❗ Du:“, sonst der letzte Absatz, wenn er fragt; sonst leer."""
+    du = h.du_zeile(antwort)
+    if du is not None:
+        return "" if h._NICHTS_RE.match(du.strip()) else du.strip()
+    zeilen = "\n".join(z for z in h._textzeilen(antwort) if not _FUSSZEILE.match(z))
+    letzter = re.split(r"\n\s*\n", zeilen.strip())[-1].strip()
+    return letzter if _fragt(letzter, h) else ""
+
+
+def _eingabe(stand: dict, payload: dict, h) -> None:
+    prompt, e = payload["prompt"], h._entscheidung()
+    ganz = _EINGEFUEGT.fullmatch(prompt.strip()) and prompt.count("</pasted_content") == 1
+    text = (e.HUELLE.sub("", prompt) if ganz else prompt).strip()  # die App hüllt Eingaben ganz ein
+    if (not text or text.startswith(_FORTSETZUNG) or _BEFEHL.match(text) or _GRUNDLAGE.match(text)
+            or e.FREMD.match(prompt) or e.FREMD.match(text)):
+        return
+    marke = e.MARKE.match(text)
+    eigen = _EINGEFUEGT.sub(" ", text)
+    fragt = not marke and bool(re.match(r"#Q\d*\b", text) or _fragt(_KNOPF.sub("", eigen, count=1), h))
+    if fragt and startauftrag(text):
+        return
+    zug, esc = stand.get("zug"), h.abgebrochen(payload.get("transcript_path"))
+    if zug and (zug.get("id") or (esc and not zug.get("esc"))):  # beantwortet oder mit Esc abgebrochen
+        zug = stand["zug"] = None
+    if fragt:  # `esc`: der Abbruch lag schon davor, Nachgeschobenes verwirft diesen Zug nicht
+        stand["zug"] = {"fragen": [*(zug or {}).get("fragen", []), eigen.strip()], "id": "", "folgen": 0, "esc": esc}
+    else:
+        for f in stand["eintraege"]:
+            if f.get("art") == "frage" and not f.get("abgehakt"):
+                f["abgehakt"] = int(time.time())
+
+
+def _antwort(stand: dict, text: str, nochmal: bool, ersetzen: bool, h) -> None:
+    """Antwort zur vorgemerkten Frage anlegen, anhängen oder (nach Zurückweisung) ersetzen."""
+    zug = stand.get("zug")
+    if not zug:
+        return
+    e = next((x for x in stand["eintraege"] if x.get("id") == zug["id"]), None)
+    if e is None:
+        zug["id"] = neu(stand, "antwort", text, "\n".join(zug["fragen"]))["id"]
+    elif nochmal or zug.get("laeuft"):
+        if nochmal and ersetzen:
+            e["text"] = zug.get("vorher", "") + text
+        else:
+            zug["vorher"] = e["text"] + "\n\n"
+            e["text"] = zug["vorher"] + text
+            zug["folgen"] += not nochmal
+        e.update(zeit=int(time.time()), abgehakt=0)
+    else:
+        stand["zug"] = None
+        return
+    enden = [z for z in h._textzeilen(text) if _FUSSZEILE.match(z)]
+    zug["laeuft"] = bool(enden) and "⏳" in enden[-1] and zug["folgen"] < NACHTRAEGE
+
+
+def _stop(stand: dict, payload: dict, h) -> None:
+    text = payload.get("last_assistant_message")
+    if not isinstance(text, str) or not text.strip():
+        return
+    text = text.strip()
+    nochmal, letzter = bool(payload.get("stop_hook_active")), stand.get("letzter") or {}
+    _antwort(stand, text, nochmal, bool(letzter.get("ersetzen")), h)
+    frage = frage_an_po(text, h)
+    if nochmal and letzter.get("ersetzen"):  # neue Fassung derselben Antwort
+        stand["eintraege"] = [e for e in stand["eintraege"]
+                              if e.get("abgehakt") or e.get("id") != letzter.get("frage")]
+    e = next((e for e in stand["eintraege"] if frage and e.get("art") == "frage"
+              and not e.get("abgehakt") and e.get("text") == frage), None)
+    if e:
+        e["zeit"] = int(time.time())
+    elif frage:
+        e = neu(stand, "frage", frage, ganz=text)
+    from klartext_gate import pruefe
+    stand["letzter"] = {"frage": e["id"] if e else "", "ersetzen": bool(pruefe(payload))}
+
+
+def _auswahl(stand: dict, payload: dict, fertig: bool) -> None:
+    """AskUserQuestion: vor der Anzeige anlegen, nach der Antwort abhaken."""
+    kennung = str(payload.get("tool_use_id") or "")
+    if fertig:
+        for e in stand["eintraege"]:
+            if kennung and e.get("auswahl") == kennung and not e.get("abgehakt"):
+                e["abgehakt"] = int(time.time())
+        return
+    fragen, ganz = [], []
+    for q in (payload.get("tool_input") or {}).get("questions") or []:
+        fragen.append(str(q.get("question") or "").strip())
+        ganz.append("\n".join([fragen[-1], ""] + [
+            "- " + ": ".join(t for t in (o.get("label"), o.get("description")) if t)
+            for o in q.get("options") or []]))
+    if any(fragen):
+        neu(stand, "frage", "\n".join(fragen), ganz="\n\n".join(ganz), auswahl=kennung)
+
+
+def zug(event: str, payload: dict, term: str, h) -> None:
+    """Ein Ereignis der Sitzung in die Ablage übernehmen; SessionEnd ändert nichts."""
+    if event in ("PreToolUse", "PostToolUse"):
+        if payload.get("tool_name") == "AskUserQuestion":
+            with ablage(term) as stand:
+                _auswahl(stand, payload, event == "PostToolUse")
+    elif event == "UserPromptSubmit" and isinstance(payload.get("prompt"), str):
+        with ablage(term) as stand:
+            _eingabe(stand, payload, h)
+    elif event == "Stop":
+        with ablage(term) as stand:
+            _stop(stand, payload, h)
