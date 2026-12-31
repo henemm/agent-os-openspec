@@ -52,6 +52,11 @@ def abgeleitetes_layout():
     for kennung, teil in teile.items():
         if teil is None:
             sys.exit(f"Fehler: layouts/{name}.json enthält den Bereich „{kennung}“ nicht, nichts geändert.")
+    # „Noch offen“ (#1780) unter der Sitzungsliste; der Kopf zeigt den Block, sobald etwas offen ist
+    offen = {"id": "leitstand-offen", "type": "block", "size": {"px": 60}, "hidden": True, "content": {"mod": MOD, "props": {"teil": "offen"}}}
+    kinder = list(teile["sidebar"].get("children") or [])
+    stelle = next((n for n, kind in enumerate(kinder) if isinstance(kind, dict) and kind.get("id") == "sidebar-footer"), len(kinder))
+    teile["sidebar"] = dict(teile["sidebar"], children=[*kinder[:stelle], offen, *kinder[stelle:]])
     kopf = {"id": "leitstand-kopf", "type": "block", "size": {"px": 46}, "window_drag": True,
             "content": {"mod": MOD, "props": {"teil": "kopf"}}}
     buehne = {"id": "buehne", "type": "block", "content": {"mod": MOD}}

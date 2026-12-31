@@ -44,3 +44,19 @@ export function karte(e, jetzt) {
   return { art: ART[e.art], um: `${tag(ms) === tag(jetzt) ? "" : `${tag(ms)} `}${uhr(ms)}`, du: einfach(e.du), ganz,
     kurz: kurz.length > HOECHSTENS ? `${teil.slice(0, ende > 0 ? ende : HOECHSTENS).replace(/[\s.,;:…–-]+$/, "")}…` : kurz, mehr: kurz.length > HOECHSTENS || einfach(ganz) !== kurz };
 }
+
+// Alle Ablagen eines Rechners (#1780): Terminal, Name, Zahl und jüngste Zeit des Offenen, keine Inhalte.
+export const OFFENE = ["import json, pathlib", "aus = []", "for p in sorted((pathlib.Path.home() / '.openspec' / 'fuer-dich').glob('*.json')):",
+  "    try:", "        d = json.loads(p.read_text(encoding='utf-8'))",
+  "        z = [e.get('zeit') or 0 for e in d['eintraege'] if e.get('art') in ('frage', 'antwort') and e.get('id') and e.get('text') and not e.get('abgehakt')]",
+  "        if z: aus.append({'terminal': p.stem, 'name': d.get('name') or '', 'n': len(z), 'zeit': max(z)})",
+  "    except Exception: pass", "print(json.dumps(aus))"].join("\n");
+
+// Zeilen von „Noch offen“: laufende vor geschlossenen, je das Neueste zuerst. `sitzung(adresse)`: laufende Sitzung oder null;
+// auf einem nicht erreichbaren Rechner gilt keine Sitzung als geschlossen.
+export function offeneZeilen(offene, sitzung, erreichbar) {
+  return Object.entries(offene).flatMap(([rechner, liste]) => liste.map(o => {
+    const adresse = rechner ? `${rechner}/${o.terminal}` : o.terminal, s = sitzung(adresse), ms = o.zeit * 1000;
+    return { adresse, pane: s?.pane ?? null, n: o.n, zeit: o.zeit, zu: !s && erreichbar(rechner), name: s?.name || text(o.name) || `Sitzung vom ${tag(ms)}, ${uhr(ms)}` };
+  })).sort((a, b) => a.zu - b.zu || b.zeit - a.zeit);
+}

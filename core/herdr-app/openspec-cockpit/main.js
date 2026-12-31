@@ -128,11 +128,16 @@ export default class OpenspecCockpit extends View {
     }
     if (checking()) return;
     cx.spawn(async cx => { for (;;) { this.befehl(await nextCommand()); cx.notify(); } });
+    if (this.teil === "offen") { // „Noch offen“ (#1780) zeichnet nur, was der Kopf liest
+      cx.timer.every(500, cx => { const l = stand().offenListe; if (l !== this.offenGezeigt) { this.offenGezeigt = l; cx.notify(); } });
+      return;
+    }
     if (this.teil === "kopf") {
+      Object.assign(this, { offene: {}, offenLauf: {} });
       if (!globalThis.openspecLeitstandGestartet) zeigen("cockpit"); // einmal je App-Lauf, nicht nach jedem Neuladen des Mods
       globalThis.openspecLeitstandGestartet = true;
       cx.timer.every(250, () => this.bildOeffnen()); // Lupe unter Bildern (#1693)
-      cx.timer.every(500, cx => { this.leisteSchalten(); const neu = this.zieleNeu(); if ((this.gemessen && this.ticketSchalten()) || neu) cx.notify(); });
+      cx.timer.every(500, cx => { this.leisteSchalten(); this.offenTakt(cx); const neu = this.zieleNeu(); if ((this.gemessen && this.ticketSchalten()) || neu) cx.notify(); });
       this.rechnerLesen(cx);
       cx.timer.every(60000, cx => this.rechnerLesen(cx));
       cx.timer.every(2000, cx => this.sucheSchreiben(cx)); // Kopfzeile: immer sichtbar (#1652)
@@ -208,6 +213,7 @@ export default class OpenspecCockpit extends View {
     const ansicht = ANSICHTEN.some(([id]) => id === name);
     if (this.teil === "kopf") { if (ansicht) zeigen(name); else if (name === "zurueck") this.springen(-1); else if (name === "vor") this.springen(1); return; }
     if (this.teil === "leiste") { if (name === "fragen" || name === "focus") this.eingabe.focus(); return; }
+    if (this.teil === "offen") return;
     if (this.teil === "ticket") return; // die Leiste nimmt der Sitzung nie die Tastatur
     if (name === "focus" || (ansicht && name !== "klassisch")) this.h.focus();
   }
@@ -318,14 +324,20 @@ export default class OpenspecCockpit extends View {
   // („da“, „offen“, „leer“) samt `ticketFuer` (Adresse); bei „leer“ klappt er die Spalte weg, bei „offen“ ist sie sichtbar (#1367).
   // Gemerkt wird je Sitzung das zuletzt bestätigte Ticket samt Zweig, erst wenn Zweig und Workflow gelesen sind (F009).
   waehlen(cx) {
-    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, this.alle());
+    const s = this.gewaehlteOderZu(this.alle());
     if ((s?.address ?? null) !== this.gewaehlt) { this.gewaehlt = s?.address ?? null; cx.notify(); }
-    if (s) this.ortLaden(s, cx);
+    if (s && !s.zu) this.ortLaden(s, cx);
     if (s) this.fuerDichLaden(s, cx);
-    const w = s ? this.ticketWahl(s) : null;
+    const w = s && !s.zu ? this.ticketWahl(s) : null;
     if (w) this.gemerkt = w.gemerkt;
-    const art = this.fuerDich(s).zeigen ? "da" : spalteZustand({ s, wahl: w, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
+    const art = this.fuerDich(s).zeigen ? "da" : s?.zu ? "leer" : spalteZustand({ s, wahl: w, bereit: this.github || this.ghFehler, ortGeladen: Boolean(s && this.orte[s.address]?.ort) });
     merke({ ticketArt: art, ticketFuer: focused()?.terminal ?? s?.address ?? "keine" });
+  }
+
+  // Links unter „Noch offen“ gewählte geschlossene Sitzung (#1780), bis der PO eine andere anklickt; sonst die Sitzung im Fokus.
+  gewaehlteOderZu(alle) {
+    const w = stand().offenWahl, fokus = focused()?.terminal ?? null;
+    return w && (!fokus || fokus === w.fokus) ? { address: w.adresse, name: w.name, zu: true } : gewaehlteSitzung(fokus, this.gewaehlt, alle);
   }
 
   // Ticket einer Sitzung (#1367), Rangfolge in ticketKandidaten (issue.js); nur ein Ticket, das es gibt.
@@ -374,13 +386,14 @@ export default class OpenspecCockpit extends View {
       } catch { liste = null; }
       a.haken += 1;
       Object.assign(a, liste ? { liste, roh: undefined, fehler: "" } : { fehler: e.id });
+      if (liste) merke({ offenNeu: Date.now() }); // links sofort neu zählen (#1780)
       cx.notify();
     });
   }
 
   // Was die Ticket-Leiste zeigt: immer das Ticket der gewählten Sitzung (#1707).
   ticketZiel(alle) {
-    const s = gewaehlteSitzung(focused()?.terminal ?? null, this.gewaehlt, alle), w = s ? this.ticketWahl(s) : null;
+    const s = this.gewaehlteOderZu(alle), w = s && !s.zu ? this.ticketWahl(s) : null;
     return { i: w?.i ?? null, liste: w?.liste ?? [], getrennt: Boolean(w?.getrennt), s, projekt: ticketProjekt(s) };
   }
 
@@ -899,6 +912,7 @@ export default class OpenspecCockpit extends View {
         .child(div().flex_1())
         .child(this.knopf(t, "lw-t-aus", "Ausblenden", aus, "leer")))
       .child(v_flex().id(`lw-t-${i?.key ?? ""}`).flex_1().min_h(0).w_full().p(16).gap(16).overflow_y_scrollbar()
+        .children(ziel.s?.zu ? [this.zuKopf(t, ziel.s)] : [])
         .children(fuer ? this.fuerDichTeile(t, ziel.s, f) : [])
         .children(fuer && unten ? [div().flex_none().w_full().pt(12).border_t(1).border_color(t.border).child(kopfText(name))] : [])
         .children(projekt && (unten || !fuer) ? [div().id("lw-t-projekt").w_full().text_size(22).line_height("28px").font_semibold().text_color(t.foreground).child(projekt)] : [])
@@ -906,6 +920,72 @@ export default class OpenspecCockpit extends View {
         .children(leit ? this.projektTeile(t, projektStand(this.bild(alle), ziel.s))
           : inhalt ? [...(hinweis ? [this.still(t, hinweis)] : kurz), div().flex_none().h(1).w_full().bg(t.border),
             this.issueKopf(t, i, e), ...this.phaseBlock(t, ziel.s), this.epicBlock(t, e.issue), this.standBlock(t, i, e.issue)] : []));
+  }
+
+  // --- „Noch offen“ links unter der Sitzungsliste (#1780) ---------------------------------------------------
+  // Läuft im Kopf, denn ein ausgeblendeter Block startet nicht und könnte sich nie selbst zeigen. Geschaltet wird nur bei Änderung.
+  offenTakt(cx) {
+    this.offenLaden(cx);
+    const alle = this.alle(), da = this.bereite(), zeilen = fd.offeneZeilen(this.offene, a => this.laufende(a, alle), r => da.includes(r)), n = zeilen.length;
+    const px = Math.min(260, 40 + n * 28 + (zeilen.some(z => z.zu) && zeilen.some(z => !z.zu) ? 26 : 0));
+    merke({ offenListe: JSON.stringify(zeilen) });
+    if (n && px !== this.offenPx) { this.offenPx = px; run("layout.resize", { id: "leitstand-offen", px }); }
+    if (n > 0 !== this.offenDa) { this.offenDa = n > 0; run(n ? "layout.show" : "layout.hide", { id: "leitstand-offen" }); }
+  }
+
+  bereite() { return ["", ...machines().filter(m => m.name && m.layout === "ready").map(m => m.name)]; } // "" = dieser Rechner, in machines() mit Namen null
+
+  // Je erreichbarem Rechner alle fünf Sekunden, nach einem Haken sofort; bei einem Fehler bleibt der letzte Stand.
+  offenLaden(cx) {
+    const { ansicht, offenNeu } = stand();
+    if (!fenster()?.visible || ansicht !== "klassisch") return;
+    for (const r of this.bereite()) {
+      const l = (this.offenLauf[r] ??= { um: 0 });
+      if (l.laedt || (Date.now() - l.um < 5000 && l.neu === offenNeu)) continue;
+      Object.assign(l, { laedt: true, neu: offenNeu });
+      cx.spawn(async () => {
+        try {
+          const x = await exec("python3", ["-c", fd.OFFENE], { on: r || null, timeout: 20000 });
+          if (x?.code === 0) this.offene[r] = JSON.parse(x.stdout);
+        } catch { /* nicht erreichbar */ } finally { Object.assign(l, { laedt: false, um: Date.now() }); }
+      });
+    }
+  }
+
+  // Laufende Sitzung an einer Adresse mit Name und Fenster, sonst null.
+  laufende(adresse, alle) {
+    const x = terminals().find(k => k.address === adresse && k.state === "live");
+    return x ? alle.find(s => s.address === adresse)
+      ?? { pane: panes().find(p => p.terminal === adresse)?.pane ?? null, name: String(x.labels?.where ?? "").replace(/ \/ \d+$/, "") } : null;
+  }
+
+  offenKlick(z, cx) {
+    if (!z.zu) { merke({ offenWahl: null }); oeffnen({ address: z.adresse, pane: z.pane }); return; }
+    merke({ offenWahl: { adresse: z.adresse, name: z.name, fokus: focused()?.terminal ?? null },
+      ...(stand().ticketBreit === false ? { ticketTrotzdem: true } : { ticket: true }) }); // ausgeblendete Spalte zeigen
+    zeigen("klassisch");
+    cx.notify();
+  }
+
+  offenSeite(t) {
+    const zeilen = JSON.parse(stand().offenListe ?? "[]"), schmal = this.breite < 120, zu = zeilen.filter(z => z.zu), auf = zeilen.filter(z => !z.zu);
+    const zeile = z => h_flex().id(`lw-o-${z.adresse}`).flex_none().w_full().h(28).px(schmal ? 0 : 8).gap(8).items_center().rounded(6).cursor_pointer()
+      .when(schmal, el => el.justify_center()).hover(s => s.bg(t.hover)).tooltip(z.name).on_click((_e, cx) => this.offenKlick(z, cx))
+      .children(schmal ? [] : [div().flex_none().size(11).rounded(3).bg(z.zu ? t.dim : t.accent),
+        div().flex_1().min_w(0).truncate().text_size(13).text_color(z.zu ? t.muted : t.foreground).child(z.name)])
+      .child(div().flex_none().px(6).py(1).rounded(10).bg(z.zu ? t.dim : t.accent).text_size(11.5).font_semibold().text_color(t.background).child(String(z.n)));
+    const titel = s => (schmal ? [] : [div().flex_none().w_full().px(8).pt(6).pb(4).child(this.label(t, s))]);
+    return v_flex().id("lw-offen").size_full().px(schmal ? 4 : 8).py(4).bg(t.chrome).border_t(1).border_color(t.border).overflow_y_scrollbar()
+      .on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - this.breite) > 1) { this.breite = b; cx.notify(); } })
+      .children(auf.length ? titel("Noch offen") : []).children(auf.map(zeile))
+      .children(zu.length ? titel("Geschlossen, noch offen") : []).children(zu.map(zeile));
+  }
+
+  // Rechts über den Karten einer geschlossenen Sitzung.
+  zuKopf(t, s) {
+    return h_flex().flex_none().w_full().gap(8).items_center()
+      .child(v_flex().flex_1().min_w(0).gap(2).child(div().w_full().truncate().text_size(14).font_semibold().text_color(t.foreground).child(s.name)).child(this.still(t, "Diese Sitzung ist geschlossen.")))
+      .child(this.knopf(t, "lw-f-zurueck", "Zurück", (_e, cx) => { merke({ offenWahl: null }); cx.notify(); }, "leer"));
   }
 
   // Karten von „Für dich“ (#1779, Entwurf A in #1768): Offenes, darunter auf Wunsch das Abgehakte zum Zurückholen.
@@ -1643,6 +1723,7 @@ export default class OpenspecCockpit extends View {
   render() {
     const t = theme();
     if (this.teil === "kopf") return this.kopfzeile(t);
+    if (this.teil === "offen") return this.offenSeite(t);
     const alle = this.alle();
     if (this.teil === "ticket") return this.ticketSeite(t, alle);
     if (this.teil === "leiste") return themaAuf() ? div() : v_flex().size_full().overflow_hidden().bg(t.surface).text_color(t.foreground).child(this.leiste(t, alle));
