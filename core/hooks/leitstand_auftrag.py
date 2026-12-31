@@ -96,12 +96,17 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
     festgehaltenen Antworten beim Sitzungsstart als Text, sonst leer. Fail-open."""
     try:
         import leitstand_po
-        from leitstand_warte_hinweis import _ist_leitstand
+        from leitstand_warte_hinweis import _hc_get, _ist_leitstand
+        from leitstand_warten import projektnamen
 
-        if ereignis == "SessionStart":  # beim Komprimieren bleiben die Antworten im Verlauf
-            text = "" if payload.get("source") == "compact" else leitstand_po.antworten_text(terminal)
-            return text if text and _ist_leitstand() else ""
-        if leitstand_po.lies(terminal).get("frage") and _ist_leitstand():
+        # beim Komprimieren bleiben die Antworten im Verlauf
+        if (payload.get("source") == "compact" or not leitstand_po.pfad(terminal).is_file()
+                or not _ist_leitstand()):
+            return ""
+        leitstand_po.zuordnen(terminal, projektnamen(_hc_get(terminal)))
+        if ereignis == "SessionStart":
+            return leitstand_po.antworten_text(terminal)
+        if leitstand_po.lies(terminal).get("frage"):
             sys.path.insert(0, str(_HOOK_DIR.parents[1] / "scripts"))
             import entscheidung
 

@@ -15,6 +15,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 HOOKS = REPO / "core" / "hooks"
+sys.path.insert(0, str(HOOKS))
 SPERRE = ("Permission for this action was denied by the Claude Code auto mode classifier. "
           "Reason: erfundener Grund.")
 FRAGE = "Soll der Testdienst heute auf die neue Datenquelle umgestellt werden?"
@@ -92,7 +93,9 @@ class Welt:
 
     @property
     def zustand(self):
-        return json.loads(self.datei.read_text()) if self.datei.exists() else {}
+        z = json.loads(self.datei.read_text()) if self.datei.exists() else {}
+        z.pop("projekt", None)
+        return z
 
 
 @pytest.fixture
@@ -113,6 +116,9 @@ def welt(tmp_path):
     "Keine Sitzung arbeitet und die Umstellung ist offen.",
     "Offene Punkte: die Umstellung.", "**Offen**\n- Umstellung des Testdienstes",
     "Die Umstellung wartet auf deine Freigabe.", "Ich warte auf dein Ja zur Umstellung.",
+    "Ich brauche dein Ja zum Umschalten.", "Zum Umschalten fehlt das Ja.", "Unverändert.",
+    "Ohne deine Freigabe geht es nicht weiter.", "Die Umstellung wartet auf den PO.",
+    "Stand: Umstellung offen.", "Die Umstellung ist gesperrt und damit offen.", "Die Umstellung liegt bei dir.",
     "Dein Ja zur Umstellung fehlt.", "Die Umstellung ist weiterhin nicht freigegeben.",
 ])
 def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
@@ -125,6 +131,8 @@ def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
     "Alles ist fertig und geprüft.", "Es ist nichts mehr offen.", "Keine Frage ist offen.",
     "Es steht nichts mehr aus.", "Beispiel:\n```\noffen ist die Umstellung\n```\nFertig.",
     "Der Code bleibt unverändert.", "Alles erledigt, offen ist nichts.", "Offen ist nichts mehr.",
+    "Unverändert: alle Tests grün.", "Der Stand ist unverändert gut, alles erledigt.",
+    "Was noch offen war, ist jetzt erledigt.", "Offen: -", "**Offen:** –", "Dafür brauche ich keine Freigabe.",
     "Die Kosten stehen nicht aus.", "Das steht so in der Regel aus dem Issue.",
 ])
 def test_nichts_offen_bleibt_frei(welt, text):
@@ -175,6 +183,20 @@ def test_haengender_rechner_gilt_als_unbekannt_und_haelt_nicht_auf(welt):
 def test_nicht_erreichbarer_rechner_verdeckt_den_stillstand_nicht(welt):
     _ssh(welt, "exit 255\n")
     assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+
+
+def test_viele_ruhende_sitzungen_auf_langsamem_rechner_verdecken_den_stillstand_nicht(welt):
+    for i in range(5, 15):
+        welt.setze(f"t{i}", "done", {"openspec.turn": "claude"})
+    welt.setze("t1", "done", {"openspec.rolle": "leitstand", "openspec.projekt": "demo"})
+    _ssh(welt, 'sleep 1; cat "$FAKE/ls.json"\n')
+    assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+
+
+def test_unlesbare_liste_des_eigenen_rechners_haelt_nicht_an(welt):
+    hc = welt.home / ".local" / "bin" / "hc"
+    hc.write_text(HC.replace('ls) cat "$FAKE/ls.json"', "ls) exit 1"))
+    assert welt.stop(NUR_OFFEN) == ""
 
 
 def test_viele_langsam_gelesene_bauende_sitzungen_zaehlen(welt):
@@ -261,11 +283,59 @@ def test_antwort_steht_nach_clear_woertlich_am_anfang(welt):
     '<hc from="t9">ja, mach weiter</hc>', "<task-notification>fertig</task-notification>",
     "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- t5",
     "\n\n<pasted_content id=\"a1\">\nDer Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst …\n</pasted_content id=\"a1\">",
-    "/clear", "/plugin:befehl x", "   ", "weiter", "Mach weiter!", "Was meinst du damit?"])
+    "/clear", "/plugin:befehl x", "   ", "weiter", "Mach weiter!", "Was meinst du damit?", "ok weiter",
+    "Weiter so.", "mach weiter bitte", "Fortfahren", "Wie ist der Stand? Was macht t5?"])
 def test_automatisches_rueckfrage_und_weiter_sind_keine_antwort(welt, prompt):
     welt.stop(f"❗ Du: {FRAGE}")
     welt.eingabe(prompt)
-    assert welt.zustand["frage"] == FRAGE and "antworten" not in welt.zustand
+    assert welt.zustand["frage"] == FRAGE and not {"antworten", "eingang"} & set(welt.zustand)
+
+
+def test_unklare_eingabe_laesst_die_frage_offen_bis_der_leitstand_entscheidet(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Prüf bitte zuerst das andere Ticket.")
+    assert welt.zustand["frage"] == FRAGE
+    assert welt.stop(f"Mache ich.\n❗ Du: {FRAGE}") == ""           # keine Antwort: wiederholt
+    assert "anderes Ticket" not in welt.start() and "eingang" not in welt.zustand
+    welt.eingabe("Bitte erst am Montag.")
+    assert "Bitte erst am Montag." in welt.start()                    # übersteht auch ein Leeren dazwischen
+    assert FRAGE in welt.stop("Gut, Montag.")
+    assert welt.stop("Gut, Montag.", stop_hook_active=True) == ""   # Antwort: weggelassen
+    assert "frage" not in welt.zustand and welt.zustand["antworten"][0]["antwort"] == "Bitte erst am Montag."
+
+
+@pytest.mark.parametrize("antwort", ["Ja, warum nicht?", "Ja, mach das, ok?", "Nein", "Variante B", "ok"])
+def test_erkennbare_antwort_beendet_die_frage(welt, antwort):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe(antwort)
+    assert "frage" not in welt.zustand and f"„{antwort}“" in welt.start()
+
+
+def test_stand_eines_anderen_projekts_wird_verworfen(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja, stell um.")
+    welt.stop("❗ Du: Welche Farbe bekommt der Knopf?")
+    welt.setze("t1", "working", {"openspec.rolle": "leitstand", "openspec.projekt": "anderes"}, cwd="/x/anderes")
+    welt.eingabe("Ja, leg los.")                                      # Terminal-Nummer neu vergeben
+    assert welt.start("startup") == "" and welt.zustand == {}
+
+
+def test_gleichzeitiges_schreiben_verliert_nichts(welt, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    monkeypatch.setenv("HOME", str(welt.home))
+    skript = ("import sys, time; sys.path.insert(0, sys.argv[1]); import leitstand_po as p\n"
+              "with p.zustand('t1') as z: n = z.get('n', 0); time.sleep(0.05); z['n'] = n + 1")
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda _: subprocess.run([sys.executable, "-c", skript, str(HOOKS)], check=True), range(8)))
+    assert welt.zustand["n"] == 8
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Soll ich die Daten von Server A löschen?", "Soll ich die Daten von Server B löschen?"),
+    ("Soll ich den Testdienst umstellen?", "Soll ich den Testdienst löschen?")])
+def test_ausgetauschtes_wort_ist_eine_andere_frage(a, b):
+    import leitstand_po as po
+    assert not po.gleiche_frage(a, b) and po.gleiche_frage(a, a[:-1] + " (Ticket 7)?")
 
 
 @pytest.mark.parametrize("antwort", [
@@ -325,7 +395,7 @@ def test_antworten_sind_nach_zahl_alter_und_laenge_begrenzt(welt, monkeypatch):
     import leitstand_po as po
     alt = {"frage": "Uralt?", "antwort": "ja", "zeit": time.time() - 15 * 86400}
     welt.datei.parent.mkdir(parents=True)
-    welt.datei.write_text(json.dumps({"antworten": [alt] * 3 + [
+    welt.datei.write_text(json.dumps({"projekt": ["demo"], "antworten": [alt] * 3 + [
         {"frage": f"Frage {i}?", "antwort": "ü" * 600, "zeit": time.time()} for i in range(7)]}))
     welt.stop(f"❗ Du: {FRAGE}")
     welt.eingabe("Ja.")

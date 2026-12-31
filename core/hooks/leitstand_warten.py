@@ -573,14 +573,33 @@ def projektnamen(ich: dict) -> frozenset:
 
 
 def projekt_arbeitet(ich: dict, selbst: str, frist: float = 8) -> bool:
-    """#1763: Baut gerade eine Sitzung des Projekts? Ein Rechner, der die Verbindung ablehnt
-    (ssh gibt nach 5 s auf), zählt nicht; ist einer nach `frist` nicht fertig gelesen, gilt ja."""
+    """#1763: Baut gerade eine Sitzung des Projekts? Ein anderer Rechner, der die Verbindung ablehnt
+    (ssh gibt nach 5 s auf), zählt nicht; ist der eigene unlesbar oder einer nach `frist` nicht
+    fertig gelesen, gilt ja. Einzeln abgefragt werden nur Sitzungen mit Status `working`."""
     namen, rechner = projektnamen(ich), [""] + rechner_liste()
+
+    def baut(r: str) -> bool:
+        for t in _hc(r, ["ls", "--json"])["terminals"]:
+            adr = t.get("address")
+            if (_status(t) != "working" or not t.get("agent") or not isinstance(adr, str)
+                    or not ADRESSE_RE.fullmatch(adr) or not r and adr == selbst):
+                continue
+            try:
+                labels = _hc(r, ["get", adr, "--json"]).get("labels") or {}
+            except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+                if _passt(t, namen):
+                    return True
+                continue
+            passt = projekt_von(labels, "") in namen if labels.get("openspec.projekt") else _passt(t, namen)
+            if passt and labels.get("openspec.rolle") != "leitstand" and ist_bauend("working", labels.get("openspec.turn")):
+                return True
+        return False
+
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(rechner))
-    laeufe = [pool.submit(lambda r: bauend_zaehlen({r: lesen(r, namen, selbst)}), r) for r in rechner]
+    laeufe = {pool.submit(baut, r): r for r in rechner}
     try:
         for f in concurrent.futures.as_completed(laeufe, timeout=frist):
-            if f.exception() is None and f.result():
+            if f.exception() is not None and not laeufe[f] or f.exception() is None and f.result():
                 return True
     except concurrent.futures.TimeoutError:
         return True
