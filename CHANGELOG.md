@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.145.0] - 2026-12-31
+
+### Added — Klick auf den Dateinamen öffnet das Bild groß (#1693)
+
+- Ein Klick auf den Dateinamen neben einem Bild in einer Sitzung öffnet die große Ansicht im ganzen Fenster
+  der Herdr-App, wie die Lupe darunter. Antwortet sie nicht, zeigt wie bisher der Finder die Datei.
+- Abschalten mit `OPENSPEC_BILD_KLICK=0`; Befehle, die Claude selbst ausführt, sind nicht betroffen.
+
 ## [4.144.1] - 2026-12-31
 
 ### Fixed — Bilder in Sitzungen lassen sich groß öffnen (#1693)
