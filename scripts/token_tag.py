@@ -4,7 +4,7 @@
 Baut auf token_report.load auf (gleiche Zaehlung: je message.id einmal, Teilagenten inklusive).
 Einheit "gew." = gewichtete Eingabe-Token: input x1, cache_create x1,25, cache_read x0,1,
 output x5 (wie in der Analyse #1112). Je Tag: gew. Summe, Anteile Opus/Teilagenten/
-Cache-Lesen, Sitzungen, Sitzungen ueber der Lang-Schwelle (Kontext-Richtwert). Je Ticket
+Cache-Lesen, Sitzungen, Sitzungen ueber der Lang-Schwelle (Kontext-Richtwert), Anteil der Hauptsitzungen mit ueber 160k Kontext (#1766). Je Ticket
 (Marke aus token_report) die gew. Summe. Mit --geliefert N: Tag-Summe geteilt durch N
 geschlossene Tickets = gew. je geliefertem Ticket. Mit --log DATEI: Tageszeilen als JSONL
 anhaengen (Vorher/Nachher). Nur Standardbibliothek.
@@ -29,6 +29,9 @@ _spec.loader.exec_module(tr)
 LANG = 150  # Modellaufrufe je Hauptsitzung (ohne `<synthetic>`); darueber = "lange Sitzung" (Richtwert: frisch ab ~40 % Kontext)
 
 
+GROSS = 160_000  # Kontext je Anfrage (input + cache_create + cache_read), Messgroesse #1766
+
+
 def gew(c) -> float:
     return c["input"] + 1.25 * c["cache_create"] + 0.1 * c["cache_read"] + 5 * c["output"]
 
@@ -36,7 +39,7 @@ def gew(c) -> float:
 def je_tag(records: list[dict], tage: int | None = None) -> dict:
     """{'YYYY-MM-DD' (Ortszeit): Kennzahlen}"""
     days: dict = defaultdict(lambda: {"gew": 0.0, "opus": 0.0, "agent": 0.0, "cr": 0.0,
-                                       "sessions": set(), "msgs": Counter()})
+                                       "sessions": set(), "msgs": Counter(), "ctx": Counter()})
     for r in records:
         d = r["ts"].astimezone().date().isoformat()
         v, w = days[d], gew(r)
@@ -48,6 +51,8 @@ def je_tag(records: list[dict], tage: int | None = None) -> dict:
         # `<synthetic>` = Eintrag ohne Modellaufruf (z. B. Werkzeugaufrufe im REPL), kein Kontext (#1582)
         if r["actor"] == "main" and r["model"] != "<synthetic>":
             v["msgs"][r["session"]] += 1
+            kontext = r["input"] + r["cache_create"] + r["cache_read"]
+            v["ctx"][r["session"]] = max(v["ctx"][r["session"]], kontext)
     keep = sorted(days)[-tage:] if tage else sorted(days)
     out = {}
     for d in keep:
@@ -56,15 +61,17 @@ def je_tag(records: list[dict], tage: int | None = None) -> dict:
         out[d] = {"gew": round(v["gew"]), "opus": round(v["opus"] / t, 3),
                   "agent": round(v["agent"] / t, 3), "cache_read": round(v["cr"] / t, 3),
                   "sitzungen": len(v["sessions"]),
-                  "lang": sum(1 for n in v["msgs"].values() if n >= LANG)}
+                  "lang": sum(1 for n in v["msgs"].values() if n >= LANG),
+                  "ueber160k": round(sum(c > GROSS for c in v["ctx"].values())
+                                     / max(len(v["ctx"]), 1), 3)}
     return out
 
 
 def render(tage: dict, issues: dict, geliefert: int | None, md: bool) -> str:
     pct = lambda x: f"{x * 100:.0f} %"
-    head = ["Tag", "gew. (Mio)", "Opus", "Teilagenten", "Cache-Lesen", "Sitzungen", f"lang (>={LANG})"]
+    head = ["Tag", "gew. (Mio)", "Opus", "Teilagenten", "Cache-Lesen", "Sitzungen", f"lang (>={LANG})", "Kontext >160k"]
     rows = [[d, f"{v['gew'] / 1e6:.1f}", pct(v["opus"]), pct(v["agent"]), pct(v["cache_read"]),
-             str(v["sitzungen"]), str(v["lang"])] for d, v in tage.items()]
+             str(v["sitzungen"]), str(v["lang"]), pct(v["ueber160k"])] for d, v in tage.items()]
     top = sorted(((k, gew(c)) for k, c in issues.items()), key=lambda x: -x[1])[:10]
     lines = _tab(head, rows, md) + [""] + _tab(["Ticket", "gew. (Mio)"],
                                                 [[k, f"{w / 1e6:.2f}"] for k, w in top], md)
