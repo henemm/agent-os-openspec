@@ -1,11 +1,11 @@
-shell find $HOME/.config/herdr-app -maxdepth 2 | head -60; cat $HOME/.config/herdr-app/keys.json $HOME/.config/herdr-app/settings.json || true
-shell herdr-app status || true
-shell herdr-app ls || true
-bild 1-start
-shell xdotool search --onlyvisible --class herdr getwindowgeometry
-shell herdr-app shot herdr-fenster/1-shot.png
-taste super+k
-bild 2-super-k
+# Selbsttest des Prüffensters (#1772): echter Klick und echte Taste wirken in der App.
+pruefe herdr-app status | jq -e '.overlays | index("frame-welcome") != null'
+bild 1-willkommen
+klick 1105 234
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 2-nach-klick-geschlossen
+taste ctrl+shift+p
+pruefe herdr-app status | jq -e '.overlays | index("frame-palette") != null'
+bild 3-nach-taste-befehlssuche
 taste Escape
-klick 100 200
-bild 3-klick
+pruefe herdr-app status | jq -e '.overlays == []'

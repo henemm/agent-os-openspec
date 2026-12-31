@@ -1,5 +1,11 @@
+# Prüffenster für die Herdr-App (#1772), gestartet mit `python3 scripts/herdr_fenster.py starten <schritte>`.
 name: herdr-fenster
 on:
+  workflow_dispatch:
+    inputs:
+      schritte:
+        description: Datei mit den Schritten, relativ zum Repo
+        default: tests/herdr_fenster/probe.txt
   push:
     branches: [worktree-1772-prueffenster]
 permissions:
@@ -12,8 +18,11 @@ jobs:
       DO_NOT_TRACK: "1"
       HERDR_APP_NO_UPDATE: "1"
       ZED_ALLOW_EMULATED_GPU: "1"
+      SCHRITTE: ${{ inputs.schritte || 'tests/herdr_fenster/probe.txt' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Virtueller Bildschirm und Herdr
         run: |
           sudo apt-get update -qq
@@ -22,11 +31,11 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Schritte
         run: |
-          ldd ~/.local/share/herdr-app/herdr-app | grep 'not found' || true
+          set -o pipefail
+          mkdir -p herdr-fenster
+          herdr-app --version || true
           hc server start || true
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox & sleep 1; python3 scripts/herdr_fenster.py tests/herdr_fenster/probe.txt'
-      - if: always()
-        run: tail -50 herdr-fenster/app.log || true
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox & sleep 1; python3 scripts/herdr_fenster.py spielen "$SCHRITTE"' 2>&1 | tee herdr-fenster/ablauf.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:

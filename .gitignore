@@ -88,3 +88,4 @@ docs/artifacts/feat-285/*
 .claude/nachweis/
 .claude/claims/
 .claude/scheduled_tasks.lock
+/herdr-fenster/
