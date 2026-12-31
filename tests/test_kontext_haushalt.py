@@ -108,14 +108,14 @@ def test_transcript_tokens_none_without_usage(tmp_path):
     assert hook_utils.context_tokens_from_transcript(tmp_path / "missing.jsonl") is None
 
 
-@pytest.mark.parametrize("tokens,bucket", [(99_999, 0), (100_000, 1), (149_999, 1), (150_000, 2), (210_000, 3)])
+@pytest.mark.parametrize("tokens,bucket", [(99_999, 0), (100_000, 1), (119_999, 1), (120_000, 2), (140_000, 3)])
 def test_context_bucket(tokens, bucket):
     assert hook_utils.context_bucket(tokens, 100_000) == bucket
 
 
 def test_settings_default_literal_false_and_bad_threshold():
     assert hook_utils.context_budget_settings({}) == {"enabled": True, "threshold": 100_000,
-                                                      "growth": 75_000}
+                                                      "growth": 60_000}
     assert hook_utils.context_budget_settings({"context_budget": {"enabled": False}})["enabled"] is False
     assert hook_utils.context_budget_settings({"context_budget": {"enabled": "no"}})["enabled"] is True
     assert hook_utils.context_budget_settings({"context_budget": {"clear_threshold_tokens": 120_000}})["threshold"] == 120_000
@@ -145,13 +145,13 @@ def test_post_bash_announces_once_per_bucket(tmp_path):
     second = _run(root, "post_bash.py", stdin=_payload(tr))
     assert second.returncode == 0 and second.stdout.strip() == ""
     usage = json.loads((root / ".claude" / "context_usage" / "s1.json").read_text())
-    assert usage["tokens"] == 122_040 and usage["announced_bucket"] == 1
-    # naechste Stufe (+50k) -> erneuter Hinweis
+    assert usage["tokens"] == 122_040 and usage["announced_bucket"] == 2
+    # naechste Stufe (+20k) -> erneuter Hinweis
     _transcript(tr, 175_000)
     third = _run(root, "post_bash.py", stdin=_payload(tr))
     assert "KONTEXT-SCHWELLE" in third.stdout
     usage = json.loads((root / ".claude" / "context_usage" / "s1.json").read_text())
-    assert usage["tokens"] == 175_000 and usage["announced_bucket"] == 2
+    assert usage["tokens"] == 175_000 and usage["announced_bucket"] == 4
 
 
 def test_post_bash_below_threshold_records_silently(tmp_path):
