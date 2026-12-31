@@ -16,6 +16,8 @@ if [ "${1:-}" = daten ]; then # als Nutzer der Sitzung
   python3 "$2/tests/herdr_fenster/verlauf.py" "$PWD" "$sid" "$PWD/bild1.png" "$PWD/bild2.png"
   jq -n --arg w "$PWD" '{hasCompletedOnboarding: true, theme: "light",
     projects: {($w): {hasTrustDialogAccepted: true, hasCompletedProjectOnboarding: true}}}' > ~/.claude.json
+  # Wie auf den echten Rechnern: Klicks kommen nur im Vollbildmodus an, über ssh nicht von selbst.
+  mkdir -p ~/.claude && echo '{"tui": "fullscreen"}' > ~/.claude/settings.json
   exit
 fi
 
