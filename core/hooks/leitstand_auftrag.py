@@ -96,13 +96,12 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
     festgehaltenen Antworten beim Sitzungsstart als Text, sonst leer. Fail-open."""
     try:
         import leitstand_po
+        from leitstand_warte_hinweis import _ist_leitstand
 
-        if ereignis == "SessionStart":
-            import leitstand_warte_hinweis
-
-            text = leitstand_po.antworten_text(terminal)
-            return text if text and leitstand_warte_hinweis._ist_leitstand() else ""
-        if leitstand_po.lies(terminal).get("frage"):
+        if ereignis == "SessionStart":  # beim Komprimieren bleiben die Antworten im Verlauf
+            text = "" if payload.get("source") == "compact" else leitstand_po.antworten_text(terminal)
+            return text if text and _ist_leitstand() else ""
+        if leitstand_po.lies(terminal).get("frage") and _ist_leitstand():
             sys.path.insert(0, str(_HOOK_DIR.parents[1] / "scripts"))
             import entscheidung
 
@@ -124,8 +123,8 @@ def main() -> None:
         antworten = po_stand(ereignis, terminal, payload)
         if antworten:  # beides zusammen wäre zu lang: der Rollenhinweis folgt bei der nächsten Eingabe
             merken(zustandsdatei(payload.get("session_id")), "")
-            print(json.dumps({"hookSpecificOutput": {
-                "hookEventName": ereignis, "additionalContext": antworten}}))
+            sys.stdout.buffer.write(json.dumps({"hookSpecificOutput": {
+                "hookEventName": ereignis, "additionalContext": antworten}}, ensure_ascii=False).encode())
             return
         text = rollentext()
         stand = hashlib.sha256(text.encode("utf-8")).hexdigest()

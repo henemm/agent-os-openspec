@@ -572,9 +572,19 @@ def projektnamen(ich: dict) -> frozenset:
     return frozenset(p for p in (projekt_von(ich.get("labels"), cwd), projekt_von({}, cwd)) if p)
 
 
-def projekt_arbeitet(ich: dict, selbst: str) -> bool:
-    """#1763: Baut gerade eine Sitzung des Projekts? Nicht erreichbare Rechner zählen nicht."""
-    return bauend_zaehlen(_runde(rechner_liste(), projektnamen(ich), selbst)[0]) > 0
+def projekt_arbeitet(ich: dict, selbst: str, frist: float = 8) -> bool:
+    """#1763: Baut gerade eine Sitzung des Projekts? Ein Rechner, der die Verbindung ablehnt
+    (ssh gibt nach 5 s auf), zählt nicht; ist einer nach `frist` nicht fertig gelesen, gilt ja."""
+    namen, rechner = projektnamen(ich), [""] + rechner_liste()
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(rechner))
+    laeufe = [pool.submit(lambda r: bauend_zaehlen({r: lesen(r, namen, selbst)}), r) for r in rechner]
+    try:
+        for f in concurrent.futures.as_completed(laeufe, timeout=frist):
+            if f.exception() is None and f.result():
+                return True
+    except concurrent.futures.TimeoutError:
+        return True
+    return False
 
 
 def main() -> int:

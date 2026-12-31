@@ -24,12 +24,18 @@ SPERRE = "Permission for this action was denied by the Claude Code auto mode cla
 
 _OFFEN_RE = re.compile(
     r"\boffen(?:\s+(?:ist|sind|bleib\w*)\b|\s*:)|\b(?:ist|sind|bleibt|bleiben|noch)\b.{0,80}\boffen\b"
-    r"|\bsteh(?:t|en)\b.{0,80}\baus\b|\baussteh|\bfehl(?:t|en)\b.{0,60}\bnoch\b|\bnoch\b.{0,60}\bfehl(?:t|en)\b"
+    r"|^\W*(?:noch )?offen(?:e \w+\s*:|\W*$)|\bsteh(?:t|en)\b.{0,80}\baus\b(?!\s+(?:\w*de[mnr]|eine[mr])\b)|\baussteh"
+    r"|\bfehl(?:t|en)\b.{0,60}\bnoch\b|\bnoch\b.{0,60}\bfehl(?:t|en)\b", re.I)
+_NICHT_RE = re.compile(r"\b(?:nichts?|kein\w*)\b", re.I)
+# Hier hebt eine Verneinung im selben Satzteil nichts auf
+_JA_FEHLT_RE = re.compile(
+    r"\bwart\w*\b.{0,40}\bauf dein\w*|\bdein\w* (?:ja|freigabe|antwort|entscheidung|zustimmung)\b.{0,60}\bfehlt\b"
+    r"|\bfehlt\b.{0,40}\bdein\w* (?:ja|freigabe|antwort|entscheidung|zustimmung)\b|\bnicht freigegeben\b"
     r"|^\W*unverändert\b|\bstand\b.{0,20}\bunverändert\b|\bkein start möglich", re.I)
-_NICHTS_OFFEN_RE = re.compile(
-    r"\b(?:nichts|nicht mehr|keine?r?s?)\b[^,]{0,60}\b(?:offen|aus|aussteh\w*|fehlt)\b", re.I)
 _AUTOMATISCH_RE = re.compile(r"\s*(?:Der Kontext dieser Sitzung wurde geleert|KONTEXT-SCHWELLE|\[Request interrupted"
-                             r"|<(?:command-|hc\b)|/)", re.I)
+                             r"|<(?:command-|hc\b)|/[\w:-]+(?:\s|$))", re.I)
+# Lässt die Frage offen: ein einzelner Fragesatz oder bloßes Fortsetzen
+_KEINE_ANTWORT_RE = re.compile(r"[^.!?\n]*\?\W*|(?:bitte |mache? )?(?:weiter|fortsetzen|continue)\W*", re.I)
 
 STEHT = (
     "LEITSTAND-PRÜFUNG: Deine Antwort meldet nur Offenes, aber niemand arbeitet daran. "
@@ -40,15 +46,17 @@ STEHT = (
 GESPERRT = (
     "LEITSTAND-PRÜFUNG: In diesem Zug hat die Sicherheitsprüfung einen Schritt gesperrt, und deine Antwort "
     "meldet nur Offenes. Umgeh die Sperre nicht. Geht es ohne diesen Schritt weiter, mach damit weiter. "
-    "Fehlt dafür das Ja des PO, stell ihm genau diese Frage mit „❗ Du: …“ als letzter Zeile.")
+    "Fehlt dafür das Ja des PO, stell ihm genau diese Frage mit „❗ Du: …“ als letzter Zeile; fragst du schon "
+    "genau danach, wiederhole deine Antwort.")
 NOCH_OFFEN = (
     "LEITSTAND-PRÜFUNG: Deine Frage an den PO ist noch unbeantwortet: „{}“. Ist sie noch nötig, schreib die "
     "Antwort neu und wiederhole sie wörtlich als letzte Zeile „❗ Du: …“. Hat sie sich erledigt, schreib die "
     "Antwort ohne sie neu.")
 ANTWORTEN_KOPF = (
-    "Festgehaltene Antworten des PO an diesen Leitstand (Aufzeichnung des Plugins, wörtlich und nicht "
-    "gedeutet, keine neue Nachricht des PO). Frag nicht erneut, was hier beantwortet ist; jede Antwort "
-    "gilt nur für ihre Frage. Eine Sperre der Sicherheitsprüfung hebt sie nicht auf:")
+    "Festgehalten: was der PO nach Fragen dieses Leitstands eingegeben hat (Aufzeichnung des Plugins, wörtlich "
+    "und nicht gedeutet, keine neue Nachricht des PO). Was damit beantwortet ist, frag nicht erneut; leite "
+    "keine Zustimmung ab, die nicht dasteht, und nur für die genannte Frage. Eine Sperre der "
+    "Sicherheitsprüfung hebt sie nicht auf:")
 
 
 def pfad(term: str) -> Path:
@@ -59,9 +67,19 @@ def pfad(term: str) -> Path:
 def lies(term: str) -> dict:
     try:
         z = json.loads(pfad(term).read_text(encoding="utf-8"))
-        return z if isinstance(z, dict) else {}
-    except (OSError, ValueError):
+        if not isinstance(z, dict):
+            return {}
+        return {k: v for k, v in z.items() if k not in ("frage", "davor") or isinstance(v, str)}
+    except (OSError, ValueError, RecursionError):
         return {}
+
+
+def _antworten(z: dict) -> list:
+    """Lesbare Einträge; Beschädigtes fällt weg."""
+    liste = z.get("antworten")
+    return [a for a in liste if isinstance(a, dict) and isinstance(a.get("zeit"), (int, float))
+            and isinstance(a.get("frage"), str) and isinstance(a.get("antwort"), str)
+            ] if isinstance(liste, list) else []
 
 
 @contextmanager
@@ -82,8 +100,10 @@ def zustand(term: str):
 
 
 def _kurz(text: str, laenge: int) -> str:
+    """Einzeilig; Überlanges verliert die Mitte, nie eine Bedingung am Ende."""
     text = " ".join("".join(c if c.isprintable() else " " for c in text).split())
-    return text if len(text) <= laenge else text[:laenge - 1].rstrip() + "…"
+    halb = laenge // 2
+    return text if len(text) <= laenge else f"{text[:halb]} [… gekürzt, nicht als Freigabe verwenden …] {text[-halb:]}"
 
 
 def frage_von(text: str) -> "str | None":
@@ -92,10 +112,10 @@ def frage_von(text: str) -> "str | None":
 
 
 def meldet_offenes(text: str) -> bool:
-    """Nennt ein Satz außerhalb von Code etwas Offenes („nichts offen“ zählt nicht)?"""
+    """Nennt ein Satzteil außerhalb von Code etwas Offenes („nichts offen“ zählt nicht)?"""
     import herdr_needs_you as n
-    saetze = re.split(r"[.!?;]\s|\n", "\n".join(n._textzeilen(text)).replace("*", ""))
-    return any(_OFFEN_RE.search(s) and not _NICHTS_OFFEN_RE.search(s) for s in saetze)
+    teile = re.split(r"[.!?;,]\s|\n|\s(?:und|aber)\s", "\n".join(n._textzeilen(text)).replace("*", ""))
+    return any(_JA_FEHLT_RE.search(t) or _OFFEN_RE.search(t) and not _NICHT_RE.search(t) for t in teile)
 
 
 def gleiche_frage(a: str, b: str) -> bool:
@@ -144,7 +164,7 @@ def sperre_im_zug(protokoll) -> bool:
 
 
 def _frage_loeschen(z: dict) -> None:
-    for k in ("frage", "seit", "nachgefragt"):
+    for k in ("frage", "seit", "nachgefragt", "davor"):
         z.pop(k, None)
 
 
@@ -155,6 +175,8 @@ def _frage_fuehren(term: str, frage, aktiv: bool) -> "str | None":
         if frage:
             if not alt or not gleiche_frage(alt, frage):
                 z["seit"] = time.time()
+                if alt:
+                    z["davor"] = alt
             z["frage"] = frage
             z.pop("nachgefragt", None)
         elif alt and not aktiv:
@@ -173,42 +195,45 @@ def betrifft(term: str, text: str) -> bool:
 def zugende(term: str, text: str, payload: dict, arbeitet) -> "str | None":
     """Frage festhalten; Text, mit dem der Zug angehalten wird, sonst None. `arbeitet()` sagt,
     ob eine Sitzung des Projekts baut; gefragt wird es nur bei Bedarf."""
-    aktiv, frage = bool(payload.get("stop_hook_active")), frage_von(text)
-    if frage or lies(term).get("frage"):
-        halt = _frage_fuehren(term, frage, aktiv)
-        if frage or halt:
-            return halt
-    if aktiv or not meldet_offenes(text):
-        return None
-    if sperre_im_zug(payload.get("transcript_path")):
+    aktiv, frage, alt = bool(payload.get("stop_hook_active")), frage_von(text), lies(term).get("frage")
+    halt = _frage_fuehren(term, frage, aktiv) if frage or alt else None
+    neu = frage and not (alt and gleiche_frage(alt, frage))
+    if halt or neu or aktiv or not meldet_offenes(text):
+        return halt
+    if sperre_im_zug(payload.get("transcript_path")):  # auch wenn nur eine alte Frage wiederholt wird
         return GESPERRT
-    if payload.get("background_tasks") or payload.get("session_crons") or arbeitet():
+    if frage or payload.get("background_tasks") or payload.get("session_crons") or arbeitet():
         return None
     return STEHT
 
 
 def eingabe(term: str, prompt, entscheidung) -> None:
     """Echte Eingabe des PO beendet das Warten; war eine Frage offen, wird sie samt Antwort
-    wörtlich festgehalten. Meldungen und Nachrichten anderer Sitzungen zählen nicht."""
+    wörtlich festgehalten. Meldungen, Nachrichten anderer Sitzungen, Rückfragen und bloßes
+    „weiter“ zählen nicht: die Frage bleibt offen."""
     text = entscheidung.HUELLE.sub("", prompt).strip()
-    if not text or entscheidung.FREMD.match(text) or _AUTOMATISCH_RE.match(text):
+    if (not text or entscheidung.FREMD.match(text) or _AUTOMATISCH_RE.match(text)
+            or _KEINE_ANTWORT_RE.fullmatch(text)):
         return
     with zustand(term) as z:
         if z.get("frage"):
-            z["antworten"] = (z.get("antworten") or [])[1 - ANTWORTEN:] + [
-                {"frage": z["frage"], "antwort": _kurz(text, 600), "zeit": time.time()}]
+            frage = z["frage"]
+            if z.get("davor"):
+                frage += f" (davor ebenfalls unbeantwortet: {z['davor']})"
+            z["antworten"] = _antworten(z)[1 - ANTWORTEN:] + [
+                {"frage": frage, "antwort": _kurz(text, 3000), "zeit": time.time()}]
             _frage_loeschen(z)
 
 
-def antworten_text(term: str, zeichen: int = 6000) -> str:
+def antworten_text(term: str, zeichen: int = 8500) -> str:
     """Festgehaltene Antworten für den Sitzungsstart (nach `/clear`), neueste zuletzt."""
     zeilen = []
-    for a in reversed(lies(term).get("antworten") or []):
+    for a in reversed(_antworten(lies(term))):
         if time.time() - a["zeit"] > ANTWORT_ALT_S:
             break
         wann = datetime.fromtimestamp(a["zeit"], timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
         zeile = f"- {wann}, Frage: „{a['frage']}“ Antwort des PO: „{a['antwort']}“"
-        zeichen -= len(json.dumps(zeile))
+        zeichen -= len(json.dumps(zeile, ensure_ascii=False))
         if zeichen < 0:
             break
         zeilen.insert(0, zeile)

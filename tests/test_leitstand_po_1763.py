@@ -109,6 +109,11 @@ def welt(tmp_path):
     "**Offen:** die Umstellung",
     "Unverändert, kein Start möglich.",
     "Keine neuen Fehler, die Umstellung steht noch aus.",
+    "Ich habe nichts umgestellt und die Freigabe steht aus.",
+    "Keine Sitzung arbeitet und die Umstellung ist offen.",
+    "Offene Punkte: die Umstellung.", "**Offen**\n- Umstellung des Testdienstes",
+    "Die Umstellung wartet auf deine Freigabe.", "Ich warte auf dein Ja zur Umstellung.",
+    "Dein Ja zur Umstellung fehlt.", "Die Umstellung ist weiterhin nicht freigegeben.",
 ])
 def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
     grund = welt.stop(text)
@@ -119,7 +124,8 @@ def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
 @pytest.mark.parametrize("text", [
     "Alles ist fertig und geprüft.", "Es ist nichts mehr offen.", "Keine Frage ist offen.",
     "Es steht nichts mehr aus.", "Beispiel:\n```\noffen ist die Umstellung\n```\nFertig.",
-    "Der Code bleibt unverändert.",
+    "Der Code bleibt unverändert.", "Alles erledigt, offen ist nichts.", "Offen ist nichts mehr.",
+    "Die Kosten stehen nicht aus.", "Das steht so in der Regel aus dem Issue.",
 ])
 def test_nichts_offen_bleibt_frei(welt, text):
     assert welt.stop(text) == ""
@@ -151,15 +157,32 @@ def test_andere_rolle_frei(welt):
     assert welt.stop(f"❗ Du: {FRAGE}") == "" and not welt.datei.exists()
 
 
-def test_haengender_rechner_haelt_das_zugende_nicht_auf(welt):
+def _ssh(welt, skript):
     (welt.home / ".openspec").mkdir()
     (welt.home / ".openspec" / "leitstand.json").write_text('{"rechner": ["fern"]}')
     ssh = welt.home / ".local" / "bin" / "ssh"
-    ssh.write_text("#!/bin/sh\nexec sleep 25\n")
+    ssh.write_text("#!/bin/sh\n" + skript)
     ssh.chmod(0o755)
+
+
+def test_haengender_rechner_gilt_als_unbekannt_und_haelt_nicht_auf(welt):
+    _ssh(welt, "exec sleep 25\n")
     start = time.time()
-    assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+    assert welt.stop(NUR_OFFEN) == ""
     assert time.time() - start < 12  # Hook-Frist 15 s
+
+
+def test_nicht_erreichbarer_rechner_verdeckt_den_stillstand_nicht(welt):
+    _ssh(welt, "exit 255\n")
+    assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+
+
+def test_viele_langsam_gelesene_bauende_sitzungen_zaehlen(welt):
+    for i in range(5, 13):
+        welt.setze(f"t{i}", "working", {"openspec.turn": "claude"})
+    hc = welt.home / ".local" / "bin" / "hc"
+    hc.write_text(HC.replace("get) ", "get) sleep 0.5; "))
+    assert welt.stop(NUR_OFFEN) == ""
 
 
 # --- Sperre der Sicherheitsprüfung -------------------------------------------------------
@@ -184,6 +207,15 @@ def test_sperre_mit_frage_an_den_po_ist_frei(welt):
     welt.zug((SPERRE, True))
     assert welt.stop(f"Offen ist die Umstellung.\n❗ Du: {FRAGE}") == ""
     assert welt.zustand["frage"] == FRAGE
+
+
+def test_neue_sperre_wird_von_alter_frage_nicht_verdeckt(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    antwort = f"Offen ist das Löschen der Testdaten.\n❗ Du: {FRAGE}"
+    assert welt.stop(antwort) == ""
+    welt.zug((SPERRE, True))
+    assert "Umgeh die Sperre nicht" in welt.stop(antwort)
+    assert welt.stop(antwort, stop_hook_active=True) == "" and welt.zustand["frage"] == FRAGE
 
 
 # --- Offene Frage ------------------------------------------------------------------------
@@ -229,11 +261,58 @@ def test_antwort_steht_nach_clear_woertlich_am_anfang(welt):
     '<hc from="t9">ja, mach weiter</hc>', "<task-notification>fertig</task-notification>",
     "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- t5",
     "\n\n<pasted_content id=\"a1\">\nDer Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst …\n</pasted_content id=\"a1\">",
-    "/clear", "   "])
-def test_automatische_eingabe_ist_keine_antwort(welt, prompt):
+    "/clear", "/plugin:befehl x", "   ", "weiter", "Mach weiter!", "Was meinst du damit?"])
+def test_automatisches_rueckfrage_und_weiter_sind_keine_antwort(welt, prompt):
     welt.stop(f"❗ Du: {FRAGE}")
     welt.eingabe(prompt)
     assert welt.zustand["frage"] == FRAGE and "antworten" not in welt.zustand
+
+
+@pytest.mark.parametrize("antwort", [
+    "/tmp/Bildschirmfoto.png Ja, stell um.", "Ja. Wann bist du fertig?",
+    "Ja. " + "Aber erst sichern und dann prüfen. " * 20 + "NICHT vor Montag!"])
+def test_antwort_bleibt_ganz_erhalten(welt, antwort):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe(antwort)
+    assert f"„{antwort}“" in welt.start()
+
+
+def test_ueberlange_antwort_behaelt_das_ende_und_ist_gekennzeichnet(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja. " + "😀 " * 5000 + "NICHT vor Montag!")
+    text = welt.start()
+    assert "NICHT vor Montag!" in text and "nicht als Freigabe verwenden" in text and len(text) < 9500
+
+
+def test_antwort_nennt_auch_die_verdraengte_frage(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.stop("❗ Du: Welche Farbe bekommt der Knopf?")
+    welt.eingabe("Ja")
+    assert "Welche Farbe" in welt.start() and FRAGE in welt.start()
+
+
+def test_eingabe_ohne_leitstand_rolle_wird_nicht_festgehalten(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.setze("t1", "working", {})
+    welt.eingabe("Ja, stell um.")
+    assert "antworten" not in welt.zustand
+
+
+@pytest.mark.parametrize("kaputt", ["[" * 100_000, "[]", '{"antworten": 5, "frage": 7}',
+                                    '{"antworten": [1, {"frage": "x"}]}'])
+def test_beschaedigter_stand_heilt(welt, kaputt):
+    welt.datei.parent.mkdir(parents=True)
+    welt.datei.write_text(kaputt)
+    welt.start()
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja.")
+    assert "„Ja.“" in welt.start()
+
+
+def test_komprimieren_gibt_dem_rollenhinweis_vorrang(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja.")
+    assert welt.start("compact") == ""
 
 
 def test_eingabe_ohne_offene_frage_wird_nicht_festgehalten(welt):
@@ -253,7 +332,7 @@ def test_antworten_sind_nach_zahl_alter_und_laenge_begrenzt(welt, monkeypatch):
     assert len(welt.zustand["antworten"]) == po.ANTWORTEN
     text = welt.start()
     assert FRAGE in text and "Uralt?" not in text
-    assert len(json.dumps(text)) < 10_000  # Claude Code kürzt längere Hook-Ausgaben
+    assert len(json.dumps(text, ensure_ascii=False)) < 9_800  # Claude Code kürzt längere Hook-Ausgaben
 
 
 def test_andere_sitzung_im_selben_terminal_bekommt_keine_antworten(welt):
