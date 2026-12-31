@@ -1,0 +1,32 @@
+# #1693: Klick auf die Lupe unter dem Bild öffnet es fenstergroß; Layout „Leitstand“, Ansicht „Klassisch“.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/lupe.sh
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+bild 1-vorher
+klick 500 419
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 2-erstes-bild
+pruefe ! hc ls --json | grep -q openspec.bild
+klick 800 500
+pruefe herdr-app status | jq -e '.overlays == []'
+klick 500 509
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 3-zweites-bild
+taste Right
+warte 2
+bild 4-geblaettert
+taste Escape
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 5-geschlossen
+# Ohne das Cockpit holt niemand die Marke ab: die Lupe sagt es.
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('main'))"
+warte 3
+bild 6-ohne-cockpit
+klick 500 371
+warte 6
+bild 7-hinweis

@@ -1,0 +1,25 @@
+# #1693: wie lupe-1693.txt, die Sitzung läuft auf einem zweiten, per ssh angebundenen Rechner.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/lupe.sh fern
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+bild 1-vorher
+klick 500 401
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 2-erstes-bild
+pruefe ! hc ls --json | grep -q openspec.bild
+klick 800 500
+pruefe herdr-app status | jq -e '.overlays == []'
+klick 500 491
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 3-zweites-bild
+taste Right
+warte 2
+bild 4-geblaettert
+taste Escape
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 5-geschlossen
