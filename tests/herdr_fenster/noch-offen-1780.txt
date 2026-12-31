@@ -38,3 +38,14 @@ warte 4
 klick 1367 338
 warte 6
 bild 8-eine-abgehakt
+klick 1367 363
+warte 7
+bild 9-gutscheine-weg
+klick 230 768
+warte 4
+bild 10-probe-geschlossen-gewaehlt
+klick 1367 403
+pruefe python3 -c "import json, pathlib; d = json.loads((pathlib.Path.home() / '.openspec/fuer-dich/t9x.json').read_text()); assert all(e['abgehakt'] for e in d['eintraege'])"
+pruefe sudo bash -c 'cat /home/fern/.openspec/fuer-dich/*.json' | jq -e '.name == "Probe" and all(.eintraege[]; .abgehakt > 0)'
+warte 7
+bild 11-alles-abgehakt
