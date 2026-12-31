@@ -25,7 +25,7 @@ pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.ab
 bild 4-antwort-abgehakt
 klick 1167 297
 bild 5-ganz
-klick 1167 297
+klick 1167 330
 klick 1367 297
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true, true]'
 bild 6-alles-abgehakt
