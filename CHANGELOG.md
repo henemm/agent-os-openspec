@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.142.0] - 2026-12-31
+
+### Added — Abschlusszeilen vor dem Zusammenführen (#1767)
+- Ändert ein PR Programmcode, führen `ship.py` und `gh pr merge` ihn nur zusammen, wenn `Rot vorher:` und `Benutzt:` mit Inhalt im PR-Text stehen (`entfällt, weil …` zählt).
+- Reine Doku-, Konfigurations- und Release-Änderungen sind ausgenommen. Abschalten je Projekt: `abschluss_zeilen: false`.
+
 ## [4.141.0] - 2026-12-31
 
 ### Changed — Sitzungen früher frisch (#1766)
