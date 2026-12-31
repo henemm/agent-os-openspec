@@ -5,7 +5,8 @@ Ereignisse SessionStart und UserPromptSubmit (hooks/hooks.json): Ein Leitstand
 traegt seinen Auftrag als Startparameter (`claude --agents '<json>'`) und behaelt
 ihn bis zum Ende. Weicht dieser Text von core/agents/leitstand.md ab, gibt der
 Hook einmal je Sitzung und Textstand einen Hinweis aus; nach jedem SessionStart
-(auch `clear` und `compact`) erneut.
+(auch `clear` und `compact`) erneut. Dazu die Antworten des PO auf Fragen des
+Leitstands: bei der Eingabe festhalten, beim SessionStart ausgeben (#1763).
 
 Zustand: ~/.claude/openspec-leitstand/auftrag-<Sitzung>.txt mit dem Hash des
 gemeldeten Rollentexts. Nur in der neuen Herdr-App und mit eingeschaltetem
@@ -90,6 +91,35 @@ def ausgabe(ereignis: str, text: str) -> str:
     return aus
 
 
+def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
+    """#1763: Eingabe des PO beantwortet seine offene Frage (UserPromptSubmit); seine
+    festgehaltenen Antworten beim Sitzungsstart als Text, sonst leer. Fail-open."""
+    try:
+        import leitstand_po
+        from leitstand_warte_hinweis import _hc_get, _ist_leitstand
+        from leitstand_warten import projektnamen
+
+        if leitstand_po.abgeschaltet():
+            return ""
+        # beim Komprimieren bleiben die Antworten im Verlauf
+        if payload.get("source") == "compact" or not leitstand_po.pfad(terminal).is_file():
+            return ""
+        ich = _hc_get(terminal)
+        if not _ist_leitstand(ich):
+            return ""
+        leitstand_po.zuordnen(terminal, projektnamen(ich))
+        if ereignis == "SessionStart":
+            return leitstand_po.antworten_text(terminal)
+        if leitstand_po.lies(terminal).get("frage"):
+            sys.path.insert(0, str(_HOOK_DIR.parents[1] / "scripts"))
+            import entscheidung
+
+            leitstand_po.eingabe(terminal, payload.get("prompt"), entscheidung)
+    except Exception:
+        pass
+    return ""
+
+
 def main() -> None:
     try:
         import herdr_env
@@ -98,6 +128,12 @@ def main() -> None:
         ereignis = payload.get("hook_event_name")
         terminal, hc = herdr_env.hc_terminal(), herdr_env.hc_binary()
         if ereignis not in EREIGNISSE or not terminal or not hc:
+            return
+        antworten = po_stand(ereignis, terminal, payload)
+        if antworten:  # beides zusammen wäre zu lang: der Rollenhinweis folgt bei der nächsten Eingabe
+            merken(zustandsdatei(payload.get("session_id")), "")
+            sys.stdout.buffer.write(json.dumps({"hookSpecificOutput": {
+                "hookEventName": ereignis, "additionalContext": antworten}}, ensure_ascii=False).encode())
             return
         text = rollentext()
         stand = hashlib.sha256(text.encode("utf-8")).hexdigest()

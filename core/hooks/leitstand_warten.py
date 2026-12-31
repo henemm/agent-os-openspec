@@ -565,6 +565,48 @@ def _runde(rechner: list, projekt, selbst: str):
     return gelesen, aus
 
 
+def projektnamen(ich: dict) -> frozenset:
+    """Namen des Projekts aus `hc get` des Leitstands. #1378 F002/F008: Label (Repo-Name) und
+    Haupt-Repo-Ordner gelten beide, wie im Cockpit; mehrere Repos stehen mit Komma im Label."""
+    cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
+    namen = projekt_von(ich.get("labels"), cwd).split(",") + [projekt_von({}, cwd)]
+    return frozenset(p.strip() for p in namen if p.strip())
+
+
+def projekt_arbeitet(ich: dict, selbst: str, frist: float = 8) -> bool:
+    """#1763: Baut gerade eine Sitzung des Projekts? Ein anderer Rechner, der die Verbindung ablehnt
+    (ssh gibt nach 5 s auf), zählt nicht; ist der eigene unlesbar oder einer nach `frist` nicht
+    fertig gelesen, gilt ja. Einzeln abgefragt werden nur Sitzungen mit Status `working`."""
+    namen, rechner = projektnamen(ich), [""] + rechner_liste()
+
+    def baut(r: str) -> bool:
+        for t in _hc(r, ["ls", "--json"])["terminals"]:
+            adr = t.get("address")
+            if (_status(t) != "working" or not t.get("agent") or not isinstance(adr, str)
+                    or not ADRESSE_RE.fullmatch(adr) or not r and adr == selbst):
+                continue
+            try:
+                labels = _hc(r, ["get", adr, "--json"]).get("labels") or {}
+            except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+                if _passt(t, namen):
+                    return True
+                continue
+            passt = projekt_von(labels, "") in namen if labels.get("openspec.projekt") else _passt(t, namen)
+            if passt and labels.get("openspec.rolle") != "leitstand" and ist_bauend("working", labels.get("openspec.turn")):
+                return True
+        return False
+
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(rechner))
+    laeufe = {pool.submit(baut, r): r for r in rechner}
+    try:
+        for f in concurrent.futures.as_completed(laeufe, timeout=frist):
+            if f.exception() is not None and not laeufe[f] or f.exception() is None and f.result():
+                return True
+    except concurrent.futures.TimeoutError:
+        return True
+    return False
+
+
 def main() -> int:
     ereignis = None
     try:
@@ -582,9 +624,7 @@ def main() -> int:
             return 0
     except Exception:
         return 0
-    cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
-    # #1378 F002/F008: Label (Repo-Name) und Haupt-Repo-Ordner gelten beide, wie im Cockpit
-    projekt = frozenset(p for p in (projekt_von(labels, cwd), projekt_von({}, cwd)) if p)
+    projekt = projektnamen(ich)
     if not projekt:
         return 0
 
