@@ -414,8 +414,22 @@ def selbststart(term: str, binary: str, msg, cwd) -> None:
     return None
 
 
+def fuer_dich_zug(event: str, payload: dict, term: str) -> None:
+    """#1779: Fragen und Antworten für „Für dich“ ablegen. Fail-open."""
+    try:
+        import fuer_dich
+        fuer_dich.zug(event, payload, term, sys.modules[__name__])
+    except Exception:
+        pass
+
+
 def handle(payload: dict) -> None:
     event = payload.get("hook_event_name") if isinstance(payload, dict) else None
+    if event in ("PreToolUse", "PostToolUse"):  # nur AskUserQuestion (hooks.json)
+        ziel = _ziel()
+        if ziel is not None:
+            fuer_dich_zug(event, payload, ziel[1])
+        return
     if event not in ("Stop", "UserPromptSubmit", "SessionEnd"):
         return
     ziel = _ziel()
@@ -423,6 +437,7 @@ def handle(payload: dict) -> None:
         return
     binary, term, dev = ziel
     thema_zug(event, payload, term, binary)
+    fuer_dich_zug(event, payload, term)
     if event == "UserPromptSubmit":
         _turn_claude(binary, term)
     msg = None
