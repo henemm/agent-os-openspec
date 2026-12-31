@@ -653,3 +653,57 @@ def test_ac8_ohne_keys_json_keine_neue(app):
     assert "Befehlssuche" in lauf.stdout, lauf.stdout
     skript(app, "entfernen")
     assert not app["keys"].exists()
+
+
+# --- Lupe unter dem Bild: Marke am Terminal → Großansicht -------------------------------
+
+def startbild(terminal, start, kopie=OK):
+    return js("""
+const notify = [];
+const deps = {
+  ordner: '/app/cache/openspec-bilder', anzeige: 'cache/openspec-bilder', zeilen: [], cwd: null,
+  lesbar: async () => true, notify: n => { notify.push(n); },
+  exec: async c => c === 'python3' ? {code: 0, stdout: '/x/c.png\\n/x/a.png\\n', stderr: ''} : e.kopie,
+};
+return {bild: await b.startbild(e.start, e.t, deps), alle: await b.ergaenze(e.start, e.t, deps), notify};""",
+              t=terminal, start=start, kopie=kopie)
+
+
+@braucht_node
+@pytest.mark.parametrize("terminal", ["t5", "imac/t5"])
+def test_lupe_zeigt_das_angeklickte_bild_die_uebrigen_dahinter(terminal):
+    a = startbild(terminal, ["/x/a.png", "/x/b.png"])
+    assert a["bild"]["index"] == 0 and a["bild"]["liste"] == ["/x/a.png", "/x/b.png"]
+    assert a["alle"] == ["/x/a.png", "/x/b.png", "/x/c.png"]
+    assert not a["notify"]
+
+
+@braucht_node
+def test_lupe_nimmt_nie_ersatzweise_ein_anderes_bild():
+    a = startbild("t5", ["/x/a.png", "/x/b.png"], kopie={"code": 1, "stdout": "", "stderr": ""})
+    assert a["bild"] is None and "nicht geladen" in text(a["notify"])
+
+
+def bildklick(marke, terminal="t5", aktiv=True, zuletzt=None):
+    modul = ROOT / "core/herdr-app/openspec-cockpit/bildklick.js"
+    url = "data:text/javascript;base64," + base64.b64encode(modul.read_bytes()).decode()
+    return js("const k = await import(e.url);"
+              "return k.bildklick([{address: 't4'}, {address: 't5', labels: {[k.MARKE]: e.marke}}],"
+              " {aktiv: e.aktiv, terminal: e.t}, e.z);", url=url, marke=marke, t=terminal, aktiv=aktiv, z=zuletzt)
+
+
+MARKE = json.dumps({"n": "7", "p": ["/x/a.png"]})
+
+
+@braucht_node
+def test_marke_oeffnet_nur_im_bedienten_terminal_und_nur_einmal():
+    assert bildklick(MARKE) == {"adresse": "t5", "n": "7", "start": ["/x/a.png"]}
+    assert bildklick(MARKE, terminal="t4") is None, "anderes Terminal bedient"
+    assert bildklick(MARKE, aktiv=False) is None, "Fenster im Hintergrund"
+    assert bildklick(MARKE, zuletzt="7") is None, "derselbe Klick noch einmal"
+
+
+@braucht_node
+@pytest.mark.parametrize("marke", ["", "kaputt", "null", '{"n":"1","p":[]}', '{"n":"1","p":["rel.png"]}', '{"p":["/x/a.png"]}'])
+def test_unbrauchbare_marke_oeffnet_nichts(marke):
+    assert bildklick(marke) is None

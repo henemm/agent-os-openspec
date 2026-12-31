@@ -23,19 +23,21 @@ const nurBilder = (liste: unknown[]): string[] =>
 
 const text = (n: number) => '\u{1F50D} Groß ansehen' + (n > 1 ? ` (${n} Bilder)` : '')
 
-export const register: Register = (on) => {
-  const mitLupe = async ($: any, e: any, zeile: any, pfade: string[]) => {
-    const terminal = undefined // OFFEN #1693: Umgebungsvariable HC_TERMINAL_ID über die Mod-Schnittstelle lesen
-    if (!pfade.length || !terminal || e.surface !== 'terminal') return zeile
-    const { Box, Button } = $.ui.resolve(e)
-    const oeffnen = async () => {
-      const marke = JSON.stringify({ n: String(Math.random()).slice(2), p: pfade })
-      const lauf = await $.process.run(['sh', '-c', RUFEN, 'sh', terminal, marke]).catch(() => null)
-      if (lauf?.exitCode !== 0) $.ui.toast(MELDUNG)
-    }
-    return <Box flexDirection="column">{zeile}<Box><Button key="openspec-lupe" plain onPress={oeffnen}>{text(pfade.length)}</Button></Box></Box>
-  }
+async function oeffnen($: any, terminal: string, pfade: string[]) {
+  const marke = JSON.stringify({ n: String(Math.random()).slice(2), p: pfade })
+  const lauf = await $.process.run(['sh', '-c', RUFEN, 'sh', terminal, marke]).catch(() => null)
+  if (lauf?.exitCode !== 0) $.ui.toast(MELDUNG)
+}
 
+async function mitLupe($: any, e: any, zeile: any, pfade: string[]) {
+  if (!pfade.length || e.surface !== 'terminal') return zeile
+  const terminal = await $.env.get('HC_TERMINAL_ID')
+  if (!terminal) return zeile
+  const { Box, Button } = $.ui.resolve(e)
+  return <Box flexDirection="column">{zeile}<Box><Button key="openspec-lupe" plain onPress={() => oeffnen($, terminal, pfade)}>{text(pfade.length)}</Button></Box></Box>
+}
+
+export const register: Register = (on) => {
   on('ui.render', { component: 'ToolGroup' }, async ($, e, next) => {
     const zeile = await next(e)
     const fertig = e.props.calls.filter(c => c.tool === 'Read' && !c.isRunning && !c.isErrored && !c.isInterrupted)
