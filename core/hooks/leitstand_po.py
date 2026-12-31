@@ -29,7 +29,7 @@ _OFFEN_RE = re.compile(
     r"\boffen(?:\s+(?:ist|sind|bleib\w*)\b|\s*:(?!\W*$))|\b(?:ist|sind|bleibt|bleiben|noch)\b.{0,80}\boffen\b(?! war)"
     r"|^\W*(?:noch )?offene \w+\s*:|\boffen[.!\s]*$|\bsteh(?:t|en)\b.{0,80}\baus\b(?!\s+(?:\w*de[mnr]|eine[mr])\b)|\baussteh"
     r"|\bfehl(?:t|en)\b.{0,60}\bnoch\b|\bnoch\b.{0,60}\bfehl(?:t|en)\b"
-    r"|\b(?:brauch\w*|benötig\w*|fehlt)\b.{0,40}\b(?:ja|freigabe|zustimmung|entscheidung)\b"
+    r"|\b(?:brauch\w*|benötig\w*|fehlt)\b.{0,40}\b(?:(?:dein|das|sein|ein) ja|freigabe|zustimmung|entscheidung)\b"
     r"|\bwart\w*\b.{0,20}\bauf (?:den po|henning)\b|\bliegt (?:\w+ )?(?:bei dir|beim po|bei henning)\b", re.I)
 _NICHT_RE = re.compile(r"\b(?:nichts?|kein\w*|niemand)\b", re.I)
 # Hier hebt eine Verneinung im selben Satzteil nichts auf
@@ -44,8 +44,9 @@ _AUTOMATISCH_RE = re.compile(r"\s*(?:Der Kontext dieser Sitzung wurde geleert|KO
 _WEITER_RE = re.compile(r"(?:(?:ok|okay|gut|bitte|dann|jetzt|einfach|mache?)\b\W*)*(?:weiter|weitermachen|fortsetzen"
                         r"|fortfahren|continue)\b(?:\W+(?:so|bitte|machen)\b)*\W*", re.I)
 _JA_NEIN_RE = re.compile(r"\W*(?:ja|nein|jep|nö|nee|yes|no)\b", re.I)
-_KLAR_RE = re.compile(r"\W*(?:ok|okay|gern\w*|klar|einverstanden|passt|freigegeben|nimm|variante|option"
-                      r"|genau|richtig|stimmt|[a-d1-9])\b", re.I)
+# Nur als ganze Eingabe eine Antwort: „1 Moment“ und „Genau das verstehe ich nicht“ sind keine
+_KLAR_RE = re.compile(r"\W*(?:ok|okay|gern|gerne|klar|einverstanden|passt|freigegeben|genau|richtig|stimmt"
+                      r"|(?:nimm )?(?:variante |option |nummer )?[a-d1-9])\W*", re.I)
 
 STEHT = (
     "LEITSTAND-PRÜFUNG: Deine Antwort meldet nur Offenes, aber niemand arbeitet daran. "
@@ -143,6 +144,8 @@ def meldet_offenes(text: str) -> bool:
 def gleiche_frage(a: str, b: str) -> bool:
     """Gleich oder nur ergänzt bzw. gekürzt; ein ausgetauschtes Wort macht eine andere Frage."""
     wa, wb = (set(re.findall(r"\w+", x.lower())) for x in (a, b))
+    if any(_NICHT_RE.fullmatch(w) or w in ("nicht", "nie") for w in wa ^ wb):
+        return False
     return a == b or bool(wa and wb) and (wa <= wb or wb <= wa) and len(wa & wb) / len(wa | wb) >= 0.6
 
 
@@ -217,6 +220,7 @@ def _eingang_uebernehmen(z: dict) -> bool:
     neu = _antworten(z, "eingang")
     z.pop("eingang", None)
     if neu:
+        z.pop("davor", None)
         z["antworten"] = (_antworten(z) + neu)[-ANTWORTEN:]
     return bool(neu)
 
@@ -253,12 +257,11 @@ def eingabe(term: str, prompt, entscheidung) -> None:
         return
     with zustand(term) as z:
         if z.get("frage"):
-            frage = z["frage"]
+            neu = {"frage": z["frage"], "antwort": _kurz(text, 3000), "zeit": time.time()}
             if z.get("davor"):
-                frage += f" (davor ebenfalls unbeantwortet: {z['davor']})"
-            z["eingang"] = _antworten(z, "eingang")[1 - ANTWORTEN:] + [
-                {"frage": frage, "antwort": _kurz(text, 3000), "zeit": time.time()}]
-            if ja_nein or _KLAR_RE.match(text):
+                neu["davor"] = z["davor"]
+            z["eingang"] = _antworten(z, "eingang")[1 - ANTWORTEN:] + [neu]
+            if ja_nein or _KLAR_RE.fullmatch(text):
                 _eingang_uebernehmen(z)
                 _frage_loeschen(z)
 
@@ -271,11 +274,16 @@ def _nur_fragen(text: str) -> bool:
 def antworten_text(term: str, zeichen: int = 8500) -> str:
     """Festgehaltene Antworten für den Sitzungsstart (nach `/clear`), neueste zuletzt."""
     zeilen, z = [], lies(term)
-    for a in reversed(_antworten(z) + _antworten(z, "eingang")):
+    offen = [dict(a, offen=True) for a in _antworten(z, "eingang")]
+    for a in reversed(_antworten(z) + offen):
         if time.time() - a["zeit"] > ANTWORT_ALT_S:
             break
         wann = datetime.fromtimestamp(a["zeit"], timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
-        zeile = f"- {wann}, Frage: „{a['frage']}“ Antwort des PO: „{a['antwort']}“"
+        zeile = f"- {wann}, Frage: „{a['frage']}“ Danach schrieb der PO: „{a['antwort']}“"
+        if a.get("offen"):
+            zeile += " (nicht als Antwort erkannt, die Frage ist noch offen)"
+        if isinstance(a.get("davor"), str):
+            zeile += f" (Davor blieb unbeantwortet: „{a['davor']}“; das ist kein Ja dazu)"
         zeichen -= len(json.dumps(zeile, ensure_ascii=False))
         if zeichen < 0:
             break

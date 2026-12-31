@@ -100,10 +100,12 @@ def po_stand(ereignis: str, terminal: str, payload: dict) -> str:
         from leitstand_warten import projektnamen
 
         # beim Komprimieren bleiben die Antworten im Verlauf
-        if (payload.get("source") == "compact" or not leitstand_po.pfad(terminal).is_file()
-                or not _ist_leitstand()):
+        if payload.get("source") == "compact" or not leitstand_po.pfad(terminal).is_file():
             return ""
-        leitstand_po.zuordnen(terminal, projektnamen(_hc_get(terminal)))
+        ich = _hc_get(terminal)
+        if not _ist_leitstand(ich):
+            return ""
+        leitstand_po.zuordnen(terminal, projektnamen(ich))
         if ereignis == "SessionStart":
             return leitstand_po.antworten_text(terminal)
         if leitstand_po.lies(terminal).get("frage"):

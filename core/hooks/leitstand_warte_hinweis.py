@@ -56,10 +56,11 @@ def _status(daten) -> "str | None":
     return status if isinstance(status, str) and status else None
 
 
-def _ist_leitstand() -> bool:
+def _ist_leitstand(ich=None) -> bool:
+    """`ich`: schon gelesenes `hc get` des eigenen Terminals."""
     if herdr_env.umgebung() != "hc":
         return False
-    daten = _hc_get(herdr_env.hc_terminal() or "")
+    daten = ich or _hc_get(herdr_env.hc_terminal() or "")
     labels = daten.get("labels") if isinstance(daten, dict) else None
     return isinstance(labels, dict) and labels.get("openspec.rolle") == "leitstand"
 

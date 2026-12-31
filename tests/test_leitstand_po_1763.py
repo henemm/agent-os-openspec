@@ -132,7 +132,7 @@ def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
     "Es steht nichts mehr aus.", "Beispiel:\n```\noffen ist die Umstellung\n```\nFertig.",
     "Der Code bleibt unverändert.", "Alles erledigt, offen ist nichts.", "Offen ist nichts mehr.",
     "Unverändert: alle Tests grün.", "Der Stand ist unverändert gut, alles erledigt.",
-    "Was noch offen war, ist jetzt erledigt.", "Offen: -", "**Offen:** –", "Dafür brauche ich keine Freigabe.",
+    "Was noch offen war, ist jetzt erledigt.", "Offen: -", "Das fehlt ja auch in der Anleitung, ich habe es ergänzt.", "**Offen:** –", "Dafür brauche ich keine Freigabe.",
     "Die Kosten stehen nicht aus.", "Das steht so in der Regel aus dem Issue.",
 ])
 def test_nichts_offen_bleibt_frei(welt, text):
@@ -183,6 +183,12 @@ def test_haengender_rechner_gilt_als_unbekannt_und_haelt_nicht_auf(welt):
 def test_nicht_erreichbarer_rechner_verdeckt_den_stillstand_nicht(welt):
     _ssh(welt, "exit 255\n")
     assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+
+
+def test_leitstand_mit_mehreren_repos_sieht_alle_bauenden_sitzungen(welt):
+    welt.setze("t1", "working", {"openspec.rolle": "leitstand", "openspec.projekt": "demo,repo-b"})
+    welt.setze("t5", "working", {"openspec.turn": "claude"}, cwd="/x/repo-b")
+    assert welt.stop(NUR_OFFEN) == ""
 
 
 def test_viele_ruhende_sitzungen_auf_langsamem_rechner_verdecken_den_stillstand_nicht(welt):
@@ -291,6 +297,29 @@ def test_automatisches_rueckfrage_und_weiter_sind_keine_antwort(welt, prompt):
     assert welt.zustand["frage"] == FRAGE and not {"antworten", "eingang"} & set(welt.zustand)
 
 
+@pytest.mark.parametrize("prompt", [
+    "1 Moment, ich schaue nach.", "Genau das verstehe ich nicht.", "Ok. Was genau heißt das?",
+    "Richtig verstanden habe ich das nicht, erklär es bitte."])
+def test_antwortwort_am_anfang_macht_noch_keine_antwort(welt, prompt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe(prompt)
+    assert welt.zustand["frage"] == FRAGE and "die Frage ist noch offen" in welt.start()
+    assert FRAGE in welt.stop("Erledigt.")
+    welt.stop(f"❗ Du: {FRAGE}", stop_hook_active=True)
+    welt.eingabe("Ja.")
+    assert [a["antwort"] for a in welt.zustand["antworten"]] == ["Ja."]
+
+
+def test_ja_steht_nur_bei_der_frage_auf_die_es_folgte(welt):
+    welt.stop("❗ Du: Soll ich die Kundendaten löschen?")
+    welt.stop("❗ Du: Welche Farbe bekommt der Knopf?")
+    welt.eingabe("Zeig mir erst ein Bild.")
+    welt.stop("❗ Du: Soll ich die Anleitung kürzen?")
+    welt.eingabe("Ja.")
+    zeile = [z for z in welt.start().splitlines() if "„Ja.“" in z]
+    assert len(zeile) == 1 and "Anleitung" in zeile[0] and "löschen" not in zeile[0]
+
+
 def test_unklare_eingabe_laesst_die_frage_offen_bis_der_leitstand_entscheidet(welt):
     welt.stop(f"❗ Du: {FRAGE}")
     welt.eingabe("Prüf bitte zuerst das andere Ticket.")
@@ -332,6 +361,7 @@ def test_gleichzeitiges_schreiben_verliert_nichts(welt, monkeypatch):
 
 @pytest.mark.parametrize("a, b", [
     ("Soll ich die Daten von Server A löschen?", "Soll ich die Daten von Server B löschen?"),
+    ("Soll ich heute umstellen?", "Soll ich heute nicht umstellen?"),
     ("Soll ich den Testdienst umstellen?", "Soll ich den Testdienst löschen?")])
 def test_ausgetauschtes_wort_ist_eine_andere_frage(a, b):
     import leitstand_po as po

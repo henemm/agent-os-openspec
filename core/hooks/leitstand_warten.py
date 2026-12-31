@@ -567,9 +567,10 @@ def _runde(rechner: list, projekt, selbst: str):
 
 def projektnamen(ich: dict) -> frozenset:
     """Namen des Projekts aus `hc get` des Leitstands. #1378 F002/F008: Label (Repo-Name) und
-    Haupt-Repo-Ordner gelten beide, wie im Cockpit."""
+    Haupt-Repo-Ordner gelten beide, wie im Cockpit; mehrere Repos stehen mit Komma im Label."""
     cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
-    return frozenset(p for p in (projekt_von(ich.get("labels"), cwd), projekt_von({}, cwd)) if p)
+    namen = projekt_von(ich.get("labels"), cwd).split(",") + [projekt_von({}, cwd)]
+    return frozenset(p.strip() for p in namen if p.strip())
 
 
 def projekt_arbeitet(ich: dict, selbst: str, frist: float = 8) -> bool:
