@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1768: Antworten und Fragen je Sitzung zum Abhaken</title>
+<!-- Nur erfundene Daten. Rendern: rendern.sh. #vergleich = Heute/A/B, #zustaende = Zustände von A -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{--bg:#f1f1ee;--karte:#fff;--sel:#e0e0dd;--text:#121214;--leise:#717173;--dim:#9a9a9c;--rand:#dcdcda;--schalter:#e6e6e3;--aktiv:#d6d6d3;--blau:#16697a;--gelb:#9a6700;
+font:13px/1.5 "Inter","Helvetica Neue",Arial,sans-serif;background:#fff;color:var(--text);padding:32px 40px}
+h2{font-size:21px;font-weight:600}.sub{color:var(--leise);font-size:14.5px;margin:3px 0 12px;min-height:44px}
+.g{display:grid;gap:34px 32px}.g2{grid-template-columns:900px 900px}.g4{grid-template-columns:repeat(4,340px);gap:34px 28px}
+.f{height:800px;background:var(--bg);border:1px solid var(--rand);border-radius:12px;overflow:hidden;position:relative}
+.kopf{height:48px;display:flex;align-items:center;padding:0 12px 0 88px}.ampel{position:absolute;left:16px;top:18px;display:flex;gap:8px}.ampel i{width:12px;height:12px;border-radius:50%;background:#cfcfcc}
+.sch{display:flex;gap:2px;background:var(--schalter);border:1px solid var(--rand);border-radius:9px;padding:2px;font-weight:600;font-size:12px;color:var(--leise)}.sch span{padding:3px 10px;border-radius:7px}.sch .an{background:var(--aktiv);color:var(--text)}
+.m{display:flex;height:752px}
+.l{width:230px;padding:8px 9px;color:var(--leise);flex:none}.l p{height:31px;padding:0 9px;display:flex;align-items:center;gap:9px;border-radius:8px;white-space:nowrap}.l .s{background:var(--sel);color:var(--text)}.l u{margin-left:auto;text-decoration:none;font-size:11.5px}.q{width:11px;height:11px;border-radius:3px;flex:none}.l .gr{margin-top:14px;font-size:12px}
+.z{margin-left:auto;min-width:19px;height:19px;border-radius:10px;background:var(--blau);color:#fff;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;line-height:1}
+.t{flex:1;background:var(--karte);border-radius:12px 12px 0 0;padding:14px 16px;font:13px/20px Menlo,"DejaVu Sans Mono",monospace}.t i{font-style:normal;color:var(--dim)}
+.r{width:340px;background:var(--karte);border-left:1px solid var(--rand);margin-left:9px;flex:none}
+.o{height:40px;border-bottom:1px solid var(--rand);display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;font-size:12.5px;color:var(--leise)}.o em{margin-left:auto;font-style:normal;font-weight:400}.o .z{margin-left:0}.o.mitte{border-top:1px solid var(--rand)}
+.o .um{display:flex;gap:2px;background:var(--schalter);border-radius:8px;padding:2px;margin-left:-6px}.um span{padding:2px 9px;border-radius:6px;display:flex;gap:6px;align-items:center}.um .an{background:var(--karte);color:var(--text)}
+.i{padding:16px;display:flex;flex-direction:column;gap:16px}.i h3{font-size:22px;line-height:26px;font-weight:600}.ziel{font-size:17px;line-height:23px;font-weight:600;margin-top:-8px}
+.lab{font-size:10.5px;letter-spacing:.05em;font-weight:600;color:var(--leise);margin-bottom:3px}.i hr{border:0;border-top:1px solid var(--rand)}
+.kn{display:inline-block;border:1px solid var(--rand);border-radius:8px;padding:4px 11px;font-weight:600;font-size:12.5px;background:var(--karte)}
+.ks{padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.k{background:var(--karte);border:1px solid var(--rand);border-radius:10px;padding:11px 13px}.k.fr{border-left:3px solid var(--gelb)}.k.an{border-left:3px solid var(--blau)}
+.k .a{display:flex;font-weight:600;font-size:12px;color:var(--blau)}.k.fr .a{color:var(--gelb)}.k .a em{margin-left:auto;font-style:normal;font-weight:400;color:var(--dim)}
+.k .du{color:var(--leise);margin-top:5px}.k .du b{font-weight:600}.k .tx{margin-top:5px;font-size:13.5px;line-height:20px}.k .tx p+p{margin-top:7px}.kurz{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.k .u{display:flex;align-items:center;margin-top:9px}.k .u .kn{margin-left:auto}.mehr{color:var(--blau);font-weight:600;font-size:12.5px}.vor{font-size:12px;color:var(--leise);margin-top:5px}
+.fuss{font-size:12.5px;color:var(--leise);display:flex;padding:0 3px}.fuss b{margin-left:auto;color:var(--blau);font-weight:600}
+.sp{border:1px solid var(--rand);border-radius:12px;overflow:hidden;height:560px;background:var(--karte)}.sp .r{border:0;margin:0;width:100%}.sp .l{width:100%;height:100%;background:var(--bg)}
+.txt{font-size:15px;line-height:23px;align-self:center;max-width:700px}.txt p{margin-top:12px}
+body:not(.zust) #zustaende,body.zust #vergleich{display:none}body:not(.zust){width:1912px}body.zust{width:1524px}
+</style></head><body><script>
+if(location.hash==="#zustaende")document.body.className="zust";
+const ticket=`<div class="i"><h3>shop</h3><div class="ziel">Kunden lösen ihren Gutschein beim Bezahlen selbst ein.</div>
+<div><div class="lab">WARUM</div>Heute schreiben sie eine Mail, und jemand trägt den Rabatt von Hand ein.</div>
+<div><div class="lab">WAS SICH ÄNDERT</div>• Feld für den Gutschein im Warenkorb<br>• Rabatt erscheint sofort in der Summe</div>
+<div><div class="lab">NICHT DABEI</div>Gutscheine verschenken</div><hr>
+<div><span style="color:var(--leise)">Issue #120 · beispiel/shop</span><div style="font-size:16px;margin:2px 0 9px">Gutscheine einlösen</div><span class="kn">Ganzes Issue öffnen</span></div></div>`;
+const karte=(o)=>`<div class="k ${o.f?"fr":"an"}"><div class="a">${o.f?"Frage an dich":"Antwort für dich"}<em>${o.z}</em></div>
+${o.v?`<div class="vor">Aus der vorigen Sitzung</div>`:""}${o.du?`<div class="du"><b>Du:</b> ${o.du}</div>`:""}
+<div class="tx ${o.kurz?"kurz":""}">${o.t}</div><div class="u">${o.m?`<span class="mehr">${o.m}</span>`:""}<span class="kn">✓ Abhaken</span></div></div>`;
+const du="Was passiert mit abgelaufenen Gutscheinen?";
+const lang=["Abgelaufene Gutscheine werden beim Einlösen abgelehnt. Der Kunde sieht das Ablaufdatum und kann ohne Gutschein weiter bezahlen.","Der Warenkorb bleibt dabei unverändert. Wer den Gutschein am letzten Tag einlöst, hat bis Mitternacht Zeit.","Im letzten Jahr waren 14 von 210 Gutscheinen abgelaufen. Eine Verlängerung von Hand bleibt in der Verwaltung möglich."];
+const antwort=(x={})=>karte({z:"10:42",du,t:lang[0]+" "+lang[1],kurz:1,m:"Ganz zeigen",...x});
+const frage=(x={})=>karte({f:1,z:"11:05",t:"Soll ein Gutschein auch für die Versandkosten gelten? Empfehlung: nein, nur für Waren.",...x});
+const kopf=(n,titel="Für dich")=>`<div class="o">${titel}${n?`<span class="z">${n}</span>`:""}<em>Ausblenden</em></div>`;
+const tkopf=`<div class="o mitte">Ticket dieser Sitzung</div>`;
+const nurTicket=`<div class="o">Ticket dieser Sitzung<em>Ausblenden</em></div>${ticket}`;
+const A=`${kopf(2)}<div class="ks">${frage()}${antwort()}</div>${tkopf}${ticket}`;
+const B=`<div class="o"><div class="um"><span class="an">Für dich <span class="z">2</span></span><span>Ticket</span></div><em>Ausblenden</em></div><div class="ks" style="height:712px">${frage()}${antwort()}</div>`;
+const zeile=(c,n,z,s)=>`<p class="${s?"s":""}"><i class="q" style="background:${c}"></i>${n}${z?`<span class="z">${z}</span>`:""}</p>`;
+const links=(h,zu)=>`<div class="l"><p class="s" style="margin-bottom:6px">Search or run<u>⇧⌘P</u></p><p>Spaces<u>＋</u></p>${zeile("#9a6700","#118 Versandkosten",h&&1)}${zeile("#16697a","#120 Gutscheine",h&&2,!zu)}${zeile("#1a7f37","Leitstand shop")}${zu?`<p class="gr">Geschlossen, noch offen</p>${zeile("#9a9a9c","#112 Rechnung als PDF",1,1)}`:""}</div>`;
+const f=(r,h)=>`<div class="f"><div class="ampel"><i></i><i></i><i></i></div><div class="kopf"><div class="sch"><span>Cockpit</span><span class="an">Klassisch</span><span>Backlog</span></div></div><div class="m">${links(h)}
+<div class="t"><i>❯ /clear</i><br><br>● Ich baue das Feld<br>&nbsp; für den Gutschein<br>&nbsp; weiter.<br><br>❯ </div><div class="r">${r}</div></div></div>`;
+const s=(t,u,x)=>`<section><h2>${t}</h2><div class="sub">${u}</div>${x}</section>`;
+const p=(t,u,x)=>s(t,u,`<div class="sp">${x}</div>`),r=x=>`<div class="r">${x}</div>`;
+document.body.insertAdjacentHTML("beforeend",`<div id="vergleich" class="g g2">
+${s("Heute","Nach dem Leeren der Sitzung sind Antwort und Frage weg. Rechts steht nur das Ticket.",f(nurTicket))}
+${s("Entwurf A (empfohlen): „Für dich“ über dem Ticket","Offenes steht oben und bleibt, bis du es abhakst. Beantwortete Fragen verschwinden von selbst. Das Ticket rutscht darunter. Links zeigt eine Zahl, wo etwas offen ist.",f(A,1))}
+${s("Alternative B: Umschalter in der Spalte","„Für dich“ und „Ticket“ teilen sich die Spalte. Du siehst immer nur eins von beiden.",f(B,1))}
+<div class="txt"><h2>Der Unterschied</h2><p><b>A</b> zeigt Offenes und Ticket zusammen, ohne Klick. Ist nichts offen, bleibt höchstens eine Zeile über dem Ticket. Bei viel Offenem musst du zum Ticket nach unten scrollen.</p><p><b>B</b> lässt mehr Platz für lange Antworten, kostet aber einen Klick für das Ticket, und der Umschalter ist immer da, auch wenn nichts offen ist.</p></div></div>
+<div id="zustaende" class="g g4">
+${p("Lange Antwort, aufgeklappt","„Ganz zeigen“ öffnet den vollen Text in der Karte.",r(kopf(1)+`<div class="ks">${karte({z:"10:42",du,t:lang.map(x=>`<p>${x}</p>`).join(""),m:"Weniger zeigen"})}</div>`+tkopf+ticket))}
+${p("Alles abgehakt","Eine Zeile bleibt, damit du Abgehaktes zurückholen kannst.",r(kopf(0)+`<div class="ks"><div class="fuss">Alles abgehakt<b>Abgehaktes zeigen (2)</b></div></div>`+tkopf+ticket))}
+${p("Noch nie etwas offen","Der Bereich fehlt ganz, die Spalte ist wie heute.",r(nurTicket))}
+${p("Sitzung ohne Ticket","Heute klappt die Spalte dann weg. Ist etwas offen, bleibt sie da.",r(kopf(1)+`<div class="ks">${frage()}</div>`))}
+${p("Hinweis links","Die Zahl zählt Offenes je Sitzung und verschwindet mit dem letzten Haken.",links(1))}
+${p("Nachfolgerin übernimmt","Offenes zieht in die neue Sitzung um und sagt, woher es kommt.",r(kopf(2)+`<div class="ks">${frage({v:1})}${antwort({v:1})}</div>`+tkopf+ticket))}
+${p("Geschlossen ohne Nachfolgerin","Die Sitzung bleibt links unter „Geschlossen, noch offen“ stehen.",links(1,1))}
+${p("Geschlossene geöffnet","Rechts steht das Offene. Nach dem letzten Haken verschwindet die Zeile links.",r(kopf(1)+`<div class="ks">${karte({z:"gestern 17:20",du:"Geht die Rechnung auch auf Englisch?",t:"Ja. Die Sprache richtet sich nach der Lieferadresse."})}</div>`))}
+</div>`);
+</script></body></html>
