@@ -215,8 +215,8 @@ export function zielTerminal(fokus, panes) {
   return gueltig(pane?.terminal);
 }
 
-// Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus den Read-Aufrufen des Claude-Verlaufs der
-// Sitzung im Terminal, lesbar, je Pfad einmal, zuletzt gelesenes zuerst. Liest nur, gibt nur Pfade aus.
+// Python (python3 -I -c SUCHSKRIPT <terminal>): Bildpfade aus dem Claude-Verlauf der Sitzung im
+// Terminal (mit Read gelesen oder mit SendUserFile geschickt), lesbar, je Pfad einmal, neuestes zuerst. Liest nur, gibt nur Pfade aus.
 export const SUCHSKRIPT = `import glob, json, os, subprocess, sys
 ENDUNGEN = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 
@@ -247,20 +247,30 @@ def sitzung(wurzel):
         offen.extend(kinder.get(pid, []))
     return None
 
+def genannte(teil):
+    eingabe = teil.get("input")
+    if teil.get("type") != "tool_use" or not isinstance(eingabe, dict):
+        return []
+    if teil.get("name") == "Read":
+        return [eingabe.get("file_path")]
+    dateien = eingabe.get("files") if teil.get("name") == "SendUserFile" else None
+    return dateien if isinstance(dateien, list) else []
+
 def bilder(datei):
     zuletzt = {}
     with open(datei, encoding="utf-8", errors="replace") as f:
         for n, zeile in enumerate(f):
             try:
-                inhalt = json.loads(zeile).get("message", {}).get("content")
+                eintrag = json.loads(zeile)
+                inhalt = eintrag.get("message", {}).get("content")
             except Exception:
                 continue
             for teil in inhalt if isinstance(inhalt, list) else []:
-                if not isinstance(teil, dict) or teil.get("type") != "tool_use" or teil.get("name") != "Read":
-                    continue
-                pfad = (teil.get("input") or {}).get("file_path")
-                if isinstance(pfad, str) and pfad.lower().endswith(ENDUNGEN):
-                    zuletzt[pfad] = n
+                for pfad in genannte(teil) if isinstance(teil, dict) else []:
+                    if isinstance(pfad, str) and pfad.lower().endswith(ENDUNGEN):
+                        pfad = os.path.normpath(os.path.join(str(eintrag.get("cwd") or ""), pfad))
+                        if os.path.isabs(pfad):
+                            zuletzt[pfad] = n
     return [p for p in sorted(zuletzt, key=zuletzt.get, reverse=True)
             if os.path.isfile(p) and os.access(p, os.R_OK)]
 

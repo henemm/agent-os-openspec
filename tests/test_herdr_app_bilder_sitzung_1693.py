@@ -186,6 +186,34 @@ def test_ac1_suchskript_liefert_lesbare_bilder_neuestes_zuerst(suchskript, heim,
     assert "t5" in heim["hc_log"].read_text(), "hc get mit der Terminal-Kennung"
 
 
+def schicken(i, dateien, cwd=None):
+    e = {"type": "assistant", "uuid": f"u{i}", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": f"toolu_{i}", "name": "SendUserFile",
+         "input": {"files": dateien, "caption": "Entwurf", "status": "normal"}}]}}
+    return {**e, "cwd": cwd} if cwd else e
+
+
+@braucht_python
+def test_geschickte_bilder_zaehlen_mit(suchskript, heim, baum):
+    """PO 31.12.2026: nur mit SendUserFile geschickte Bilder ergaben „Keine Bilder in dieser Sitzung“."""
+    shell, programm = baum(1)
+    sitzung(heim, programm, heim["sid"])
+    p, ordner = heim["p"], os.path.dirname(heim["p"]["a.png"])
+    schreibe_verlauf(heim["home"] / ".claude/projects/-w-projekt" / f"{heim['sid']}.jsonl", [
+        schicken(1, [p["alt.png"], p["notiz.md"]]),
+        lesen(2, p["a.png"]),
+        schicken(3, ["./c.webp", "../bilder/b.JPG", "weg.png"], cwd=ordner),
+        schicken(4, ["neu.gif"]),            # relativ ohne Arbeitsordner: nicht auffindbar
+        schicken(5, "neu.gif", cwd=ordner),  # unerwartete Form
+        schicken(6, [None, 7], cwd=ordner),
+        schicken(7, [p["alt.png"]]),
+        lesen(8, p["a.png"]),
+        schicken(9, ["a.png"], cwd=ordner),  # dasselbe Bild relativ: nur einmal
+    ])
+    lauf = suche(suchskript, heim, shell)
+    assert lauf.stdout.splitlines() == [p["a.png"], p["alt.png"], p["c.webp"], p["b.JPG"]], lauf.stdout + lauf.stderr
+
+
 @braucht_python
 def test_ac1_neuer_verlauf_nach_clear_gilt(suchskript, heim, baum):
     shell, programm = baum()
