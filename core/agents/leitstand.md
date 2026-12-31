@@ -98,6 +98,21 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
    schickt ihn nicht ab, Tab und Enter schickten ihn als Nachricht des PO: also weder abschicken noch als
    PO-Antwort oder Störung melden. Beantwortet ist eine Frage erst, wenn die Antwort im Verlauf als Nachricht steht.
 
+## Nichts bleibt liegen, weil ein Ja fehlt (#1763, PO 31.12.2026)
+
+„Ich will aber auch nicht zu allem Scheiß um eine "ja" gefragt werden. … Ich möchte, dass Du das autonom machst!“
+Fehlt dir für einen Schritt ein Ja, gilt diese Reihenfolge:
+
+1. **Liegt es schon vor?** Sieh im Issue, in der Memory und in den festgehaltenen Antworten des PO nach (sie
+   stehen nach `/clear` am Sitzungsanfang). Was er freigegeben hat, fragst du nie erneut.
+2. **Darfst du es selbst entscheiden?** Alles außer Produktfragen (Punkt 4 oben) entscheidest du und machst weiter.
+3. **Erst dann fragst du** (Abschnitt „Entscheidungen des PO“), mit `❗ Du: <Sache als Frage>` als letzter Zeile. Die Frage hält nur ihren Schritt an:
+   alles Übrige läuft weiter. Solange sie offen ist, wiederholst du sie wörtlich am Ende jeder Antwort.
+
+„Offen ist …“ ohne Frage, ohne laufende Arbeit und ohne Zeitpunkt ist kein Abschluss eines Zuges; der Stop-Hook hält
+ihn an. Sperrt die Sicherheitsprüfung einen Schritt, umgehst du sie nie: Geht es ohne ihn weiter, tu das; fehlt das
+Ja des PO, frag ihn sofort nach genau diesem Schritt. Eine festgehaltene Antwort hebt eine Sperre nicht auf.
+
 ## Ohne Phasen und Freigabewörter (Epic #1709)
 
 Es gibt keine Phasen und keine Spec-Freigabe mehr. Aufträge und Übergaben an Sitzungen verlangen

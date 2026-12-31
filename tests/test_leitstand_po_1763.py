@@ -1,0 +1,292 @@
+"""Leitstand steht nicht still, weil ein Ja fehlt (#1763): Zugende und Antworten des PO.
+
+Die Hooks laufen als eigener Prozess gegen eine `hc`-Attrappe mit Wegwerf-HOME. Alle Texte
+und Aufzeichnungen sind erfunden; ihr Aufbau folgt echten Nutzlasten (Claude Code 2.1.353).
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+HOOKS = REPO / "core" / "hooks"
+SPERRE = ("Permission for this action was denied by the Claude Code auto mode classifier. "
+          "Reason: erfundener Grund.")
+FRAGE = "Soll der Testdienst heute auf die neue Datenquelle umgestellt werden?"
+NUR_OFFEN = "Der Umbau ist fertig. Offen ist die Umstellung des Testdienstes."
+
+HC = """#!/bin/sh
+case "$1" in
+  ls) cat "$FAKE/ls.json" ;;
+  get) cat "$FAKE/get-$2.json" ;;
+  *) exit 0 ;;
+esac
+"""
+
+
+class Welt:
+    def __init__(self, tmp: Path):
+        self.home, self.fake, self.projekt = tmp / "home", tmp / "fake", tmp / "demo"
+        bin_ = self.home / ".local" / "bin"
+        for d in (bin_, self.fake, self.projekt):
+            d.mkdir(parents=True)
+        (bin_ / "hc").write_text(HC)
+        (bin_ / "hc").chmod(0o755)
+        self.protokoll = tmp / "t.jsonl"
+        self.umgebung = {k: v for k, v in os.environ.items()
+                         if not k.startswith(("OPENSPEC_", "HERDR_", "HC_", "CLAUDE"))}
+        self.umgebung.update(HOME=str(self.home), FAKE=str(self.fake), HC_TERMINAL_ID="t1",
+                             PATH=f"{bin_}:{os.environ['PATH']}")
+        self.terms = []
+        self.setze("t1", "working", {"openspec.rolle": "leitstand", "openspec.projekt": "demo"})
+        self.zug()
+
+    def setze(self, t, status, labels=None, cwd=None):
+        daten = {"address": t, "agent": "claude", "where": f"{t} / 1", "cwd": str(cwd or self.projekt),
+                 "status": {"state": status, "msg": None}}
+        (self.fake / f"get-{t}.json").write_text(json.dumps(dict(daten, labels=labels or {})))
+        self.terms = [x for x in self.terms if x["address"] != t] + [daten]
+        (self.fake / "ls.json").write_text(json.dumps({"terminals": self.terms}))
+
+    def zug(self, *ergebnisse, eingabe="weiter"):
+        """Aufzeichnung eines Zuges: Eingabe, je Ergebnis (Text, Fehler) ein Werkzeugaufruf."""
+        zeilen = [{"type": "user", "message": {"role": "user", "content": eingabe}}]
+        for i, (text, fehler) in enumerate(ergebnisse):
+            zeilen.append({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": f"u{i}", "name": "Bash", "input": {}}]}})
+            zeilen.append({"type": "user", "message": {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": f"u{i}", "content": text, "is_error": fehler}]}})
+        self.protokoll.write_text("\n".join(map(json.dumps, zeilen)) + "\n")
+
+    def _hook(self, name, payload):
+        return subprocess.run([sys.executable, str(HOOKS / name)], input=json.dumps(payload),
+                              capture_output=True, text=True, cwd=self.projekt, env=self.umgebung,
+                              timeout=30)
+
+    def stop(self, antwort, **extra):
+        r = self._hook("leitstand_warte_hinweis.py", {
+            "hook_event_name": "Stop", "transcript_path": str(self.protokoll), "cwd": str(self.projekt),
+            "last_assistant_message": antwort, "background_tasks": [], "session_crons": [], **extra})
+        assert r.returncode in (0, 2), r.stderr
+        assert "Traceback" not in r.stderr
+        return r.stderr if r.returncode == 2 else ""
+
+    def eingabe(self, prompt):
+        r = self._hook("leitstand_auftrag.py", {"hook_event_name": "UserPromptSubmit",
+                                                "session_id": "s1", "prompt": prompt})
+        assert r.returncode == 0, r.stderr
+
+    def start(self, quelle="clear"):
+        r = self._hook("leitstand_auftrag.py", {"hook_event_name": "SessionStart",
+                                                "session_id": "s2", "source": quelle})
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout else ""
+
+    @property
+    def datei(self):
+        return self.home / ".claude" / "openspec-leitstand" / "t1.po.json"
+
+    @property
+    def zustand(self):
+        return json.loads(self.datei.read_text()) if self.datei.exists() else {}
+
+
+@pytest.fixture
+def welt(tmp_path):
+    return Welt(tmp_path)
+
+
+# --- Nur Offenes gemeldet, niemand arbeitet -------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    NUR_OFFEN,
+    "Es fehlt noch die Umstellung.",
+    "Die Umstellung steht weiterhin aus.",
+    "**Offen:** die Umstellung",
+    "Unverändert, kein Start möglich.",
+    "Keine neuen Fehler, die Umstellung steht noch aus.",
+])
+def test_nur_offenes_ohne_arbeit_wird_angehalten(welt, text):
+    grund = welt.stop(text)
+    # erst nachsehen, dann selbst entscheiden, zuletzt fragen
+    assert 0 < grund.index("Liegt das Ja schon vor") < grund.index("selbst entscheiden") < grund.index("frag den PO")
+
+
+@pytest.mark.parametrize("text", [
+    "Alles ist fertig und geprüft.", "Es ist nichts mehr offen.", "Keine Frage ist offen.",
+    "Es steht nichts mehr aus.", "Beispiel:\n```\noffen ist die Umstellung\n```\nFertig.",
+    "Der Code bleibt unverändert.",
+])
+def test_nichts_offen_bleibt_frei(welt, text):
+    assert welt.stop(text) == ""
+    assert not welt.datei.exists()
+
+
+def test_arbeitende_projektsitzung_haelt_nicht_an(welt):
+    welt.setze("t5", "working", {"openspec.turn": "claude"})
+    assert welt.stop(NUR_OFFEN) == ""
+
+
+@pytest.mark.parametrize("status, turn, ordner", [
+    ("done", "claude", None), ("working", "wartet", None), ("working", "claude", "/anderes/projekt")])
+def test_ruhende_wartende_und_fremde_sitzung_zaehlt_nicht(welt, status, turn, ordner):
+    welt.setze("t5", status, {"openspec.turn": turn}, cwd=ordner)
+    assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+
+
+@pytest.mark.parametrize("extra", [
+    {"background_tasks": [{"id": "b1", "type": "shell", "status": "running"}]},
+    {"session_crons": [{"id": "c1"}]}, {"stop_hook_active": True}])
+def test_hintergrundlauf_weckzeit_und_zweites_zugende_frei(welt, extra):
+    assert welt.stop(NUR_OFFEN, **extra) == ""
+
+
+def test_andere_rolle_frei(welt):
+    welt.setze("t1", "working", {"openspec.projekt": "demo"})
+    assert welt.stop(NUR_OFFEN) == ""
+    assert welt.stop(f"❗ Du: {FRAGE}") == "" and not welt.datei.exists()
+
+
+def test_haengender_rechner_haelt_das_zugende_nicht_auf(welt):
+    (welt.home / ".openspec").mkdir()
+    (welt.home / ".openspec" / "leitstand.json").write_text('{"rechner": ["fern"]}')
+    ssh = welt.home / ".local" / "bin" / "ssh"
+    ssh.write_text("#!/bin/sh\nexec sleep 25\n")
+    ssh.chmod(0o755)
+    start = time.time()
+    assert "niemand arbeitet" in welt.stop(NUR_OFFEN)
+    assert time.time() - start < 12  # Hook-Frist 15 s
+
+
+# --- Sperre der Sicherheitsprüfung -------------------------------------------------------
+
+def test_sperre_haelt_auch_bei_arbeitender_sitzung_an(welt):
+    welt.setze("t5", "working", {"openspec.turn": "claude"})
+    welt.zug((SPERRE, True), ("ok", False))
+    grund = welt.stop(NUR_OFFEN)
+    assert "Umgeh die Sperre nicht" in grund and "❗ Du:" in grund
+
+
+def test_sperre_aus_frueherem_zug_oder_nur_zitiert_zaehlt_nicht(welt):
+    welt.setze("t5", "working", {"openspec.turn": "claude"})
+    welt.zug((SPERRE, True))
+    alt = welt.protokoll.read_text()
+    welt.zug((SPERRE, False), ("Treffer in Datei x: " + SPERRE, False))
+    welt.protokoll.write_text(alt + welt.protokoll.read_text())
+    assert welt.stop(NUR_OFFEN) == ""
+
+
+def test_sperre_mit_frage_an_den_po_ist_frei(welt):
+    welt.zug((SPERRE, True))
+    assert welt.stop(f"Offen ist die Umstellung.\n❗ Du: {FRAGE}") == ""
+    assert welt.zustand["frage"] == FRAGE
+
+
+# --- Offene Frage ------------------------------------------------------------------------
+
+def test_frage_wird_einmal_nachgefragt_und_gilt_dann_als_erledigt(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    seit = welt.zustand["seit"]
+    assert FRAGE in welt.stop("Sitzung zwei ist gestartet.")
+    assert welt.stop(f"Sitzung zwei ist gestartet.\n❗ Du: {FRAGE}", stop_hook_active=True) == ""
+    assert welt.zustand == {"frage": FRAGE, "seit": seit}      # Wartezeit läuft weiter
+    welt.stop("Alles fertig.")
+    assert welt.stop("Alles fertig.", stop_hook_active=True) == ""
+    assert welt.zustand == {}
+
+
+def test_umformulierte_frage_behaelt_wartezeit_neue_nicht(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    seit = welt.zustand["seit"]
+    welt.stop(f"❗ Du: {FRAGE[:-1]} (Ticket 7)?")
+    assert welt.zustand["seit"] == seit
+    welt.stop("❗ Du: Welche Farbe bekommt der Knopf?")
+    assert welt.zustand["seit"] > seit
+
+
+def test_du_nichts_ist_keine_frage(welt):
+    welt.stop("Fertig.\n❗ Du: nichts")
+    assert welt.zustand == {}
+
+
+# --- Antworten des PO überstehen /clear -----------------------------------------------------
+
+def test_antwort_steht_nach_clear_woertlich_am_anfang(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja, aber erst ab 18 Uhr.")
+    assert "frage" not in welt.zustand
+    text = welt.start()
+    assert FRAGE in text and "„Ja, aber erst ab 18 Uhr.“" in text
+    assert "Sperre der Sicherheitsprüfung hebt sie nicht auf" in text
+    assert welt.datei.stat().st_mode & 0o077 == 0
+
+
+@pytest.mark.parametrize("prompt", [
+    '<hc from="t9">ja, mach weiter</hc>', "<task-notification>fertig</task-notification>",
+    "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):\n- t5",
+    "\n\n<pasted_content id=\"a1\">\nDer Kontext dieser Sitzung wurde geleert (#1178). Lies zuerst …\n</pasted_content id=\"a1\">",
+    "/clear", "   "])
+def test_automatische_eingabe_ist_keine_antwort(welt, prompt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe(prompt)
+    assert welt.zustand["frage"] == FRAGE and "antworten" not in welt.zustand
+
+
+def test_eingabe_ohne_offene_frage_wird_nicht_festgehalten(welt):
+    welt.eingabe("Bitte prüf das Protokoll.")
+    assert not welt.datei.exists()
+
+
+def test_antworten_sind_nach_zahl_alter_und_laenge_begrenzt(welt, monkeypatch):
+    monkeypatch.setenv("HOME", str(welt.home))
+    import leitstand_po as po
+    alt = {"frage": "Uralt?", "antwort": "ja", "zeit": time.time() - 15 * 86400}
+    welt.datei.parent.mkdir(parents=True)
+    welt.datei.write_text(json.dumps({"antworten": [alt] * 3 + [
+        {"frage": f"Frage {i}?", "antwort": "ü" * 600, "zeit": time.time()} for i in range(7)]}))
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja.")
+    assert len(welt.zustand["antworten"]) == po.ANTWORTEN
+    text = welt.start()
+    assert FRAGE in text and "Uralt?" not in text
+    assert len(json.dumps(text)) < 10_000  # Claude Code kürzt längere Hook-Ausgaben
+
+
+def test_andere_sitzung_im_selben_terminal_bekommt_keine_antworten(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt.eingabe("Ja.")
+    welt.setze("t1", "working", {})
+    assert welt.start("startup") == ""
+
+
+def test_exit_raeumt_den_stand_ab(welt):
+    welt.stop(f"❗ Du: {FRAGE}")
+    welt._hook("leitstand_ende.py", {"hook_event_name": "SessionEnd", "reason": "clear"})
+    assert welt.datei.exists()
+    welt._hook("leitstand_ende.py", {"hook_event_name": "SessionEnd", "reason": "prompt_input_exit"})
+    assert not welt.datei.exists()
+
+
+# --- Nachgespielte Nacht (erfundene Texte, gleicher Ablauf) ------------------------------------
+
+def test_nacht_sperre_fuehrt_sofort_zur_frage_statt_zum_stillstand(welt):
+    welt.setze("t5", "done", {"openspec.turn": "wartet"})
+    welt.zug((SPERRE, True))
+    assert "Umgeh die Sperre nicht" in welt.stop(NUR_OFFEN)           # 00:56: nicht mehr stiller Abschluss
+    assert welt.stop(f"{NUR_OFFEN}\n❗ Du: {FRAGE}", stop_hook_active=True) == ""
+    welt.zug(eingabe="<task-notification>Auslastungsprüfung</task-notification>")
+    assert FRAGE in welt.stop("Unverändert, kein Start möglich.")      # die Frage geht nicht verloren
+    welt.stop(f"❗ Du: {FRAGE}", stop_hook_active=True)
+    welt.eingabe("Ja, stell um.")
+    assert "„Ja, stell um.“" in welt.start()                          # nach /clear nicht erneut fragen
+
+
+def test_anleitung_nennt_reihenfolge_und_verbot():
+    text = (REPO / "core" / "agents" / "leitstand.md").read_text()
+    teil = text.split("## Nichts bleibt liegen", 1)[1].split("\n## ", 1)[0]
+    assert teil.index("Liegt es schon vor") < teil.index("selbst entscheiden") < teil.index("Erst dann fragst du")
+    assert "umgehst du sie nie" in teil and "hält nur ihren Schritt an" in teil

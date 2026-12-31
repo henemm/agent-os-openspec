@@ -565,6 +565,18 @@ def _runde(rechner: list, projekt, selbst: str):
     return gelesen, aus
 
 
+def projektnamen(ich: dict) -> frozenset:
+    """Namen des Projekts aus `hc get` des Leitstands. #1378 F002/F008: Label (Repo-Name) und
+    Haupt-Repo-Ordner gelten beide, wie im Cockpit."""
+    cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
+    return frozenset(p for p in (projekt_von(ich.get("labels"), cwd), projekt_von({}, cwd)) if p)
+
+
+def projekt_arbeitet(ich: dict, selbst: str) -> bool:
+    """#1763: Baut gerade eine Sitzung des Projekts? Nicht erreichbare Rechner zählen nicht."""
+    return bauend_zaehlen(_runde(rechner_liste(), projektnamen(ich), selbst)[0]) > 0
+
+
 def main() -> int:
     ereignis = None
     try:
@@ -582,9 +594,7 @@ def main() -> int:
             return 0
     except Exception:
         return 0
-    cwd = ich.get("cwd") if isinstance(ich.get("cwd"), str) and ich.get("cwd") else os.getcwd()
-    # #1378 F002/F008: Label (Repo-Name) und Haupt-Repo-Ordner gelten beide, wie im Cockpit
-    projekt = frozenset(p for p in (projekt_von(labels, cwd), projekt_von({}, cwd)) if p)
+    projekt = projektnamen(ich)
     if not projekt:
         return 0
 
