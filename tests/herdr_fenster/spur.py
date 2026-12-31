@@ -15,9 +15,14 @@ neu = alt + """
       const probe = async (name, c, a) => {
         try { spur[name] = await exec(c, a, { timeout: 20000 }); } catch (e) { spur[name] = "FEHLER " + String(e); }
       };
-      await probe("orte", "sh", ["-c", "command -v python3 hc sips; pwd"]);
+      await probe("orte", "sh", ["-c", "for p in python3 hc sips; do command -v $p || echo fehlt $p; done; echo $PATH"]);
       await probe("get", "hc", ["get", "--json", String(terminal)]);
       await probe("suche", "python3", ["-I", "-c", SUCHSKRIPT, String(terminal)]);
+      spur.deps = deps();
+      const protokoll = [];
+      const exec2 = async (c, a, o) => { try { const r = await exec(c, a, o); protokoll.push([a.slice(-3), o, r]); return r; } catch (e) { protokoll.push([a.slice(-3), o, "FEHLER " + String(e)]); throw e; } };
+      try { spur.hole = await hole("/home/runner/probe/bild3.png", null, { ...deps(), exec: exec2 }); } catch (e) { spur.hole = "FEHLER " + String(e); }
+      spur.protokoll = protokoll;
       await exec("sh", ["-c", 'printf "%s" "$1" > "$2"', "sh", JSON.stringify(spur, null, 1), "ZIEL"], {});
 """.replace("ZIEL", str(ziel))
 text = text.replace(alt, neu).replace('rechnerVon } from "./bild.js"', 'rechnerVon, SUCHSKRIPT } from "./bild.js"')
