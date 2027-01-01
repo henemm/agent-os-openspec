@@ -875,7 +875,8 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
         deadline = time.monotonic() + timeout_ms / 1000.0
         state = _hc_state(binary, prev)
         # schon weg zaehlt ohne Beleg: das Aufraeumen loescht den Auftrag mit dem Vermerk
-        if state != "gone" and not fertig and not _hc_marker_for(prev):
+        beleg = not fertig and _hc_marker_for(prev)  # vor dem Schliessen, es loescht den Vermerk
+        if state != "gone" and not fertig and not beleg:
             return False, f"kein Beleg, dass {prev} übergeben hat"
         while state != "gone":
             if state in HC_REST:
@@ -889,7 +890,7 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
                 return False, f"{prev} nicht geschlossen, Frist um, Zustand {state}"
             time.sleep(min(max(0.05, retry), left))
             state = _hc_state(binary, prev)
-        if me and not fertig:  # `fertig`: der Dirigent raeumt auf, er ist keine Nachfolgerin
+        if me and beleg:  # nur die Nachfolgerin; wer bloss aufraeumt (auch `fertig`), ist keine
             _offenes_uebernehmen(binary, prev, me)
         return True, f"{prev} ist weg"
     except Exception as exc:

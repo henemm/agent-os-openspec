@@ -14,9 +14,15 @@ taste Return
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.art) == ["antwort", "frage"]'
 warte 4
 bild 1-vor-der-uebergabe
+tippe #12 uebergib bitte
+taste Return
+warte 6
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map([.art, .abgehakt]) == [["antwort", 0], ["frage", 0]]'
+shell hc ls --json | jq -c '.terminals[] | [.address, .status, .where, .cwd]'
 shell bash tests/herdr_fenster/fuer-dich.sh nachfolgerin
 warte 15
 bild 2-nachfolgerin-startet
+shell hc ls --json | jq -c '.terminals[] | [.address, .status, .where, .cwd]'; cat ~/probe/.claude/herdr_*.log || true
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'any(.[]; .name == "Nachfolgerin" and (.eintraege | map([.art, .vorig, .abgehakt]) == [["antwort", true, 0], ["frage", true, 0]]))'
 pruefe hc ls --json | jq -e '[.terminals[] | select(.cwd | endswith("/probe"))] | length == 1'
 pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'map(.eintraege | length) | sort == [0, 2]'

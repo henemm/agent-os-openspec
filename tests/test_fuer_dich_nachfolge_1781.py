@@ -93,6 +93,23 @@ def test_startauftrag_hakt_uebernommenes_nicht_ab(fd, monkeypatch):  # noqa: F81
     assert liste(fd)[0]["abgehakt"] > 0
 
 
+STARTZEILE = ["claude", "--model", "opus", "--permission-mode", "auto"]
+
+
+@pytest.mark.parametrize("argv, prompt, zu", [
+    ([*STARTZEILE, "Bitte Issue 5 bauen."], "opus", True), ([*STARTZEILE, "Bitte Issue 5 bauen."], "auto", True),
+    ([*STARTZEILE, "Bitte Issue 5 bauen."], "Bitte Issue 5 bauen.", False), (STARTZEILE, "auto", True)])
+def test_nur_der_auftrag_zaehlt_als_startauftrag(hnu, monkeypatch, argv, prompt, zu):  # noqa: F811
+    """Die Antwort des PO darf wie ein Schalterwert der Startzeile lauten."""
+    import herdr_resume
+    lege(hnu.home, "t9", OFFEN[0])
+    monkeypatch.setattr(herdr_resume, "process_table", dict)
+    monkeypatch.setattr(herdr_resume, "find_claude", lambda *a: (1,))
+    monkeypatch.setattr(herdr_resume, "process_argv", lambda pid: argv)
+    ein(hnu, prompt)
+    assert bool(liste(hnu)[0]["abgehakt"]) is zu
+
+
 # --- Übergabe ---------------------------------------------------------------------------
 
 def _heim(a):
@@ -144,6 +161,15 @@ def test_close_prev_ohne_beleg_laesst_alles_liegen(tmp_path):
     a, _ = _world(tmp_path, "p")
     lege(_heim(a), PREV, *OFFEN)
     assert "CLOSED=no" in _close(a, PREV, me=ME).stdout
+    assert ids(_heim(a), PREV) == ["q1", "a1"] and lies(_heim(a), ME) is None
+
+
+def test_close_prev_einer_verschwundenen_ohne_beleg_zieht_nichts_um(tmp_path):
+    """Wer nur aufräumt, ist keine Nachfolgerin: weg gilt als Erfolg, das Offene bleibt liegen."""
+    a, _ = _world(tmp_path, "p")
+    lege(_heim(a), PREV, *OFFEN)
+    a.welt({ME: CLAUDE})
+    assert _close(a, PREV, me=ME).stdout.strip() == "CLOSED=yes"
     assert ids(_heim(a), PREV) == ["q1", "a1"] and lies(_heim(a), ME) is None
 
 

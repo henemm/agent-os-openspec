@@ -90,11 +90,14 @@ def uebernehmen(prev: str, me: str, name: str = "") -> None:
 
 
 def startauftrag(text: str) -> bool:
-    """Kam die Eingabe als Auftrag beim Start mit (`claude "<Auftrag>"`), nicht vom PO?"""
+    """Kam die Eingabe als Auftrag beim Start mit (`claude "<Auftrag>"`), nicht vom PO? Der Auftrag steht
+    bei allen Startwegen zuletzt; ein einzelnes Wort dort kann auch ein Schalterwert sein (`--model opus`)."""
     try:
         import herdr_resume
+        if len(text.split()) < 2:
+            return False
         gefunden = herdr_resume.find_claude(herdr_resume.process_table(), os.getppid())
-        return bool(gefunden) and text.strip() in [a.strip() for a in herdr_resume.process_argv(gefunden[0])[1:]]
+        return bool(gefunden) and text.strip() == herdr_resume.process_argv(gefunden[0])[1:][-1].strip()
     except Exception:
         return False
 
