@@ -23,6 +23,7 @@ class Terminal:
         self.verlauf = ["❯ Merke dir KIWI-42", "⏺ gemerkt."]
         self.menue = None  # Index der Auswahl, wenn das Remote-Control-Menü offen ist
         self.tasten = []
+        self.fertig = "  ⎿  Session resumed"
 
     def bild(self):
         if self.menue is not None:
@@ -49,7 +50,7 @@ class Terminal:
         self.verlauf.append(f"❯ {befehl}")
         if befehl == "/restart":
             self.verlauf.append("  ⎿  Can't restart while Remote Control is connected."
-                                if self.rc else "  ⎿  Session resumed")
+                                if self.rc else self.fertig)
         elif befehl == "/remote-control":
             self.menue = 2
 
@@ -156,3 +157,22 @@ def test_main_ausgabe(n, monkeypatch, capsys):
 def test_workflow_kennt_befehl():
     import workflow
     assert "neustarten" in workflow.COMMANDS
+
+
+@pytest.mark.parametrize("meldung", [
+    "  ⎿  Successfully updated from 2.1.354 to version 2.1.358",
+    "  ⎿  Successfully downgraded from 2.1.358 to version 2.1.354",
+])
+@pytest.mark.parametrize("rc", [False, True])
+def test_versionswechsel_zaehlt_als_erfolg(n, monkeypatch, meldung, rc):
+    """#1760: bringt der Neustart eine andere Version mit, fehlt „Session resumed“."""
+    t = Terminal(rc=rc)
+    t.fertig = meldung
+    _fake(monkeypatch, t)
+    ok, grund = n.neustarten("t1j1", schlafen=lambda s: None)
+    assert ok, grund
+    assert t.verlauf[-1] == meldung
+
+
+def test_modul_nennt_modell_einschraenkung(n):
+    assert "Kurznamen" in n.__doc__
