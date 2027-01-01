@@ -164,6 +164,7 @@ def test_frueher_versionierter_pycache_haelt_nicht(repo):
     {".claude/scheduled_tasks.json": "x"}, {".claude/dist/idee.md": "x"},
     {".claude/settings.local.json": '{"env": {"TOKEN": "x"}}'},
     {".claude/settings.local.json": '{"permissions": {"allow": ["Bash(ls)"]}}'},
+    {".claude/settings.local.json": '{"disableAllHooks": false}'}, {"venv/manager.py": "x"},
     {".claude/settings.local.json": "kaputt"}, {".claude/settings.local.json": "[1]"}])
 @pytest.mark.parametrize("ignoriert", [".claude/\n", ""])
 def test_eigenes_neben_laufzeitdateien_bleibt(repo, dateien, ignoriert):
@@ -172,6 +173,39 @@ def test_eigenes_neben_laufzeitdateien_bleibt(repo, dateien, ignoriert):
     _schreibe(p, {**LAUFZEIT, **dateien})
     altern(p)
     assert next(iter(dateien)) in _bleibt(repo, p)
+
+
+def test_inhalt_im_nicht_eingerichteten_untermodul_bleibt(repo):
+    sha = git(repo, "rev-parse", "HEAD")
+    git(repo, "update-index", "--add", "--cacheinfo", f"160000,{sha},vendor/sub")
+    git(repo, "commit", "-qm", "sub")
+    git(repo, "push", "-q", "origin", "main")
+    leer, p = kopie(repo, "k2"), kopie(repo)
+    _schreibe(p, {"vendor/sub/notiz.txt": "x"})
+    altern(p)
+    assert "vendor/sub" in _bleibt(repo, p)
+    assert not leer.exists()
+
+
+def test_symlink_aus_dem_hauptordner_ist_kein_zweites_exemplar(repo):
+    p = kopie(repo)
+    _schreibe(p, {"notizen/n.md": "x"})
+    (repo / "notizen").symlink_to(p / "notizen")
+    altern(p)
+    _bleibt(repo, p)
+
+
+def test_waehrend_der_pruefung_entstandenes_bleibt(repo):
+    p = kopie(repo)
+    lsof = repo.parent / "bin" / "lsof"
+    _skript(lsof, lsof.read_text().replace("#!/bin/sh\n", f"#!/bin/sh\necho x > {p}/spaet.txt\n"))
+    assert "spaet.txt" in _bleibt(repo, p)
+
+
+def test_wachhalter_von_claude_code_haelt_nicht(repo):
+    p = kopie(repo)
+    (repo.parent / "cwds").write_text(f"p77\nccaffeinate\nfcwd\nn{p}\n")
+    assert lauf(repo) == {"k1": None}
 
 
 def _bleibt(repo, p, **kw):
@@ -286,9 +320,11 @@ def test_server_nicht_erreichbar_bleibt(repo):
     _bleibt(repo, p)
 
 
-def test_abgeschaltet_bleibt(repo):
+@pytest.mark.parametrize("text", ["worktree:\n  required: true\n  aufraeumen: false  # nein\n",
+                                  "worktree: {required: true, aufraeumen: false}\n"])
+def test_abgeschaltet_bleibt(repo, text):
     p = kopie(repo)
-    (repo / "openspec.yaml").write_text("worktree:\n  required: true\n  aufraeumen: false  # nein\n")
+    (repo / "openspec.yaml").write_text(text)
     _bleibt(repo, p)
 
 

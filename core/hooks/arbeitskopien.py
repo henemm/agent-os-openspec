@@ -79,7 +79,7 @@ def _abgeschaltet(main: Path) -> bool:
     import config_loader
     datei = config_loader.find_config_file(main)
     return datei is not None and re.search(
-        r"(?m)^worktree:[^\n]*\n(?:(?:[ \t][^\n]*|#[^\n]*)?\n)*?[ \t]+aufraeumen:\s*[\"']?(?:false|no|off)\b",
+        r"(?m)^worktree:(?:[ \t]*\{[^}\n]*?|[^\n]*\n(?:(?:[ \t][^\n]*|#[^\n]*)?\n)*?[ \t]+)\baufraeumen:\s*[\"']?(?:false|no|off)\b",
         datei.read_text(encoding="utf-8", errors="replace"), re.I) is not None
 
 
@@ -134,7 +134,7 @@ def _nur_vom_plugin(datei: Path) -> bool:
         daten = json.loads(datei.read_text(encoding="utf-8"))
         daten.pop("enabledPlugins", None)
         daten.get("env", {}).pop("OPENSPEC_ACTIVE_WORKFLOW", None)
-        return not any(daten.values())
+        return all(wert in ({}, []) for wert in daten.values())
     except (OSError, ValueError, TypeError, AttributeError):
         return False
 
@@ -154,7 +154,9 @@ def _schuetzt(main: Path, kopie: Path, name: str) -> "str | None":
     if pfad.is_dir() and not pfad.is_symlink():
         innen = (_schuetzt(main, kopie, f"{name}/{x.name}") for x in sorted(pfad.iterdir()))
         return next(filter(None, innen), None)
-    return None if _gleich(pfad, main / name) else name
+    # Zeigt der Hauptordner per Symlink hierher, ist das kein zweites Exemplar.
+    eigen = kopie.resolve() not in (main / name).resolve().parents
+    return None if eigen and _gleich(pfad, main / name) else name
 
 
 def _offen(main: Path, kopie: Path, art: str, name: str) -> "str | None":
@@ -165,7 +167,7 @@ def _offen(main: Path, kopie: Path, art: str, name: str) -> "str | None":
             return None
         return _schuetzt(main, kopie, name.rstrip("/"))
     # Versionierte Dateien zaehlen immer, ausser frueher einmal eingecheckten Python-Zwischenstaenden.
-    weg = _WEG if art == "??" else {"__pycache__"}
+    weg = _WEG - {"venv"} if art == "??" else {"__pycache__"}
     return None if teile & weg or art == "??" and _laufzeit(kopie, name) else name
 
 
@@ -178,6 +180,10 @@ def _pruefe_gesichert(main: Path, kopie: Path) -> None:
             raise Bleibt(f"angefangener Git-Vorgang oder Untermodul ({name})")
     if re.search(r"(?m)^(?:[a-z]|S) ", _git(kopie, "ls-files", "-v")):
         raise Bleibt("Dateien sind von der Aenderungspruefung ausgenommen")
+    for zeile in _git(kopie, "ls-files", "-s", "-z").split("\0"):  # status schweigt zu Inhalt darin
+        name = zeile.partition("\t")[2]
+        if zeile.startswith("160000 ") and (kopie / name).is_dir() and any((kopie / name).iterdir()):
+            raise Bleibt(f"Untermodul mit Inhalt: {name}")
     status = _git(kopie, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
                   "--ignored=matching", "--ignore-submodules=none")
     for zeile in filter(None, status.split("\0")):
@@ -215,12 +221,17 @@ def _pruefe_unbenutzt(main: Path, kopie: Path, eigene_pid: int) -> None:
             except (OSError, ValueError, TypeError, AttributeError) as exc:
                 raise Bleibt(f"Sitzungsdatei unlesbar ({datei.name})") from exc
     lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-    zeilen = subprocess.run([lsof, "-w", "-d", "cwd", "-Fpn"], capture_output=True, text=True,
+    zeilen = subprocess.run([lsof, "-w", "-d", "cwd", "-Fpcn"], capture_output=True, text=True,
                             errors="replace", timeout=60).stdout.splitlines()
     if f"p{os.getpid()}" not in zeilen or not str(kopie).isascii():  # lsof verfremdet Umlaute
         raise Bleibt("laufende Programme nicht feststellbar")
-    if any(z.startswith("n") and _darin(z[1:], kopie) for z in zeilen):
-        raise Bleibt("wird benutzt (laufendes Programm)")
+    programm = ""
+    for z in zeilen:
+        if z[:1] in ("p", "c"):
+            programm = z[1:]
+        elif z[:1] == "n" and _darin(z[1:], kopie) and programm != "caffeinate":
+            # caffeinate: Wachhalter von Claude Code, ueberlebt die Sitzung um Minuten
+            raise Bleibt(f"wird benutzt (laufendes Programm {programm})")
 
 
 def _ruht_seit(kopie: Path) -> float:
@@ -244,8 +255,8 @@ def _entferne(main: Path, felder: dict, std: str, eigene_pid: int = 0, probe=Fal
         raise Bleibt("gesperrt (Sitzung laeuft oder bewusst gehalten)")
     if not eigene_pid and kopie.is_dir() and _ruht_seit(kopie) < RUHE_S:
         raise Bleibt("vor weniger als 6 Stunden benutzt")
-    _pruefe_inhalt(main, felder, std)
     _pruefe_unbenutzt(main, kopie, eigene_pid)
+    _pruefe_inhalt(main, felder, std)  # zuletzt: kurz vor dem Loeschen
     if _eintrag(main, str(kopie)) != felder:
         raise Bleibt("hat sich gerade geaendert")
     if probe:
