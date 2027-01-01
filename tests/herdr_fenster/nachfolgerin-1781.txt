@@ -1,0 +1,36 @@
+# #1781: Eine Sitzung mit offener Antwort und offener Frage übergibt; die Nachfolgerin schließt sie und übernimmt beides.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/fuer-dich.sh
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+klick 500 500
+tippe #Q Welcher Zug faehrt zuerst nach Basel?
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.art) == ["antwort"]'
+tippe Bitte den Fahrplan bauen
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.art) == ["antwort", "frage"]'
+warte 4
+bild 1-vor-der-uebergabe
+tippe #12 uebergib bitte
+taste Return
+warte 6
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map([.art, .abgehakt]) == [["antwort", 0], ["frage", 0]]'
+shell hc ls --json | jq -c '.terminals[] | [.address, .status, .where, .cwd]'
+shell bash tests/herdr_fenster/fuer-dich.sh nachfolgerin
+warte 15
+bild 2-nachfolgerin-startet
+shell hc ls --json | jq -c '.terminals[] | [.address, .status, .where, .cwd]'; cat ~/probe/.claude/herdr_*.log || true
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'any(.[]; .name == "Nachfolgerin" and (.eintraege | map([.art, .vorig, .abgehakt]) == [["antwort", true, 0], ["frage", true, 0]]))'
+pruefe hc ls --json | jq -e '[.terminals[] | select(.cwd | endswith("/probe"))] | length == 1'
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se 'map(.eintraege | length) | sort == [0, 2]'
+warte 8
+bild 3-uebernommen
+klick 500 500
+tippe Ja, einen eigenen
+taste Return
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -se '[.[].eintraege[] | [.art, .abgehakt > 0]] == [["antwort", false], ["frage", true]]'
+warte 4
+bild 4-beantwortet

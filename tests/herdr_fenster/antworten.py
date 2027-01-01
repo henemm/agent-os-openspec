@@ -14,7 +14,8 @@ AUSWAHL = {"questions": [{"question": "Welche Farbe soll der Fahrplan bekommen?"
                           "options": [{"label": "Blau", "description": "ruhig"},
                                       {"label": "Grün", "description": "frisch"}]}]}
 ANTWORTEN = (("welcher zug", LANG),
-             ("fahrplan bauen", "Der Fahrplan steht.\n\n❗ Du: Soll der Sonntag einen eigenen Fahrplan bekommen?"))
+             ("fahrplan bauen", "Der Fahrplan steht.\n\n❗ Du: Soll der Sonntag einen eigenen Fahrplan bekommen?"),
+             ("uebergib", "Übergeben.\n\n⏳ Die Nachfolgerin übernimmt."))
 
 
 def eingabe(anfrage):

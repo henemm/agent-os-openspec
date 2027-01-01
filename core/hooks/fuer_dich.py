@@ -72,12 +72,32 @@ def neu(stand: dict, art: str, text: str, du: str = "", ganz: str = "", **mehr) 
     return e
 
 
+def uebernehmen(prev: str, me: str, name: str = "") -> None:
+    """Offenes der beendeten Vorgängerin in die Ablage der Nachfolgerin verschieben (#1781). Das Ziel
+    wird zuerst geschrieben: ein Abbruch dazwischen verliert nichts, die Kennung verhindert Doppeltes."""
+    if pfad(prev) == pfad(me) or not pfad(prev).exists():
+        return
+    with ablage(prev) as alt:
+        offen = [e for e in alt["eintraege"] if not e.get("abgehakt")]
+        if not offen:
+            return
+        with ablage(me) as stand:
+            da = {e.get("id") for e in stand["eintraege"]}
+            stand["eintraege"] += [{**e, "vorig": True} for e in offen if e.get("id") not in da]
+            if name and not stand.get("name"):
+                stand["name"] = name
+        alt["eintraege"] = [e for e in alt["eintraege"] if e.get("abgehakt")]
+
+
 def startauftrag(text: str) -> bool:
-    """Kam die Eingabe als Auftrag beim Start mit (`claude "<Auftrag>"`), nicht vom PO?"""
+    """Kam die Eingabe als Auftrag beim Start mit (`claude "<Auftrag>"`), nicht vom PO? Der Auftrag steht
+    bei allen Startwegen zuletzt; ein einzelnes Wort dort kann auch ein Schalterwert sein (`--model opus`)."""
     try:
         import herdr_resume
+        if len(text.split()) < 2:
+            return False
         gefunden = herdr_resume.find_claude(herdr_resume.process_table(), os.getppid())
-        return bool(gefunden) and text.strip() in [a.strip() for a in herdr_resume.process_argv(gefunden[0])[1:]]
+        return bool(gefunden) and text.strip() == herdr_resume.process_argv(gefunden[0])[1:][-1].strip()
     except Exception:
         return False
 
@@ -109,8 +129,9 @@ def _eingabe(stand: dict, payload: dict, h) -> None:
     marke = e.MARKE.match(text)
     eigen = _EINGEFUEGT.sub(" ", text)
     fragt = not marke and bool(re.match(r"#Q\d*\b", text) or _fragt(_KNOPF.sub("", eigen, count=1), h))
-    if (fragt and startauftrag(text)) or (not fragt and _TICKET.match(text)):
-        return
+    offen = any(f.get("art") == "frage" and not f.get("abgehakt") for f in stand["eintraege"])
+    if (not fragt and _TICKET.match(text)) or ((fragt or offen) and startauftrag(text)):
+        return  # der Startauftrag fragt nicht für den PO und hakt Übernommenes nicht ab (#1781)
     zug, esc = stand.get("zug"), h.abgebrochen(payload.get("transcript_path"))
     if zug and (zug.get("id") or (esc and not zug.get("esc"))):  # beantwortet oder mit Esc abgebrochen
         zug = stand["zug"] = None
