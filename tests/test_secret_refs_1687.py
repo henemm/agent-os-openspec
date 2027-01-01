@@ -32,7 +32,7 @@ MENTIONS = {
     "herdr_task": 'herdr-app do space.new --name "#1 x" --task "Lies nie die .env, nutze cat nur fuer Notizen" --focus false | head -3',
     "herdr_task_backticks": "herdr-app do space.new --task 'Die Datei `.env` bleibt zu' | head -3",
     "hc_send": 'hc send mbp/t1 "Die Datei .env wird nicht gelesen" && hc read t1 | tail -3',
-    "hc_run_claude": 'hc run --bg --cwd /tmp/x -- claude "Die .env nicht lesen"; hc ls | head -3',
+    "hc_run_claude": 'hc run --bg --label herdr.space=sp1 --cwd /tmp/x -- claude "Die .env nicht lesen"; hc ls | head -3',
     "melden": 'python3 core/hooks/workflow.py melden mbp/t1 "Fehlalarm bei .env behoben" | tail -2',
     "melden_heredoc": "python3 core/hooks/workflow.py melden mbp/t1 \"$(cat <<'EOF'\nDie \"Datei\" .env und credentials.json\nEOF\n)\" | tail -2",
     "echo_text": 'echo "keine .env angefasst"; cat notiz.md',
