@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.13] - 2027-01-01
+
+### Changed — Leitstand fragt den PO seltener (#1725, #1672, #1701)
+
+- Vor jeder Frage an den PO prüft der Leitstand, ob übliche Praxis die Antwort gibt; dann entscheidet er selbst (#1725).
+- Entwürfe legt er nur noch vor, wenn das Bedienkonzept dafür keine Regel hat (#1701).
+- Tickets, die älter als vier Wochen sind, prüft er vor dem Start und schließt überholte mit Beleg (#1672).
+
 ## [4.150.12] - 2027-01-01
 
 ### Fixed — Suchausdruck ohne Schlüssel gilt nicht mehr als eingetragener Schlüssel (#1761)
