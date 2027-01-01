@@ -29,7 +29,7 @@ _TEXT_HEREDOC_RE = re.compile(r"\"\$\(cat <<-?[ \t]*(['\"])(\w+)\1\n(.*?)\n\s*\2
 
 # Alles, womit ein Programm lesen oder einen Befehl starten kann (`json.loads` liest nur Text).
 _READER = r"\w*(?:open|read|load(?!s\b)|file|input|dotenv|getline|copy|run|call|exec|spawn|system|output)\w*"
-_PY_READ_RE = re.compile(rf"\b{_READER}\s*\(|\bsubprocess\b|env_file|\w+Env\(", re.I)
+_PY_READ_RE = re.compile(rf"\b{_READER}\s*\(|\bsubprocess\b|env_file|RepositoryEnv\(|\bConfig\(", re.I)
 # Ruby, Perl, PHP: Aufruf auch ohne Klammer; Node liest JSON per require/import.
 _CODE_READ_RE = re.compile(rf"\b(?:{_READER}|require|import|foreach)\b|`", re.I)
 # Lesen einer woertlich genannten Datei: `open("x.md")`, `Path("x.md").read_text()`, `p = Path("x.md")`.
@@ -102,8 +102,10 @@ def _written_text_is_harmless(opener: str, body: str, patterns: list) -> bool:
         return False
     before, after = opener.split("<<", 1)
     own = re.split(r"[;&|(]", before)[-1] + " " + re.split(r"[;&|]|\s#", after)[0]
-    targets = re.findall(r">\s*([^\s<>]+)|\btee\s+(?:-a\s+)?([^\s<>]+)", own)
-    ends = {os.path.splitext((a or b).strip("\"'"))[1] for a, b in targets}
+    targets = re.findall(r">\s*([^\s<>]+)", own)
+    for names in re.findall(r"\btee\s+([^<>]+)", own):
+        targets += [n for n in names.split() if not n.startswith("-")]
+    ends = {os.path.splitext(t.strip("\"'"))[1] for t in targets}
     if ends == {".md"}:
         return True
     if ends == {".py"}:

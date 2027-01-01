@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -61,7 +62,12 @@ MENTIONS = {
         "cat > /tmp/pruef.sh <<'EOF'\njq -r .x .claude/settings.json\nEOF\nbash /tmp/pruef.sh | head"),
     "text_names_settings_path": "printf 'siehe .claude/settings.json\\n' > /tmp/iss.md",
     "loop_reads_transcripts": 'for f in ~/.claude/projects/*.jsonl; do grep -c x "$f"; jq -r .a "$f"; done',
-    "ssh_heredoc_mention": "ssh host bash <<'EOF'\necho 'ohne .env'\nls | head\nEOF",
+    "python_getenv": "python3 - <<'EOF'\nimport os\nroot = os.getenv('ROOT')\nprint('fertig, siehe cat .env')\nEOF",
+    "python_test_with_setenv": (
+        "cat > test_x.py <<'EOF'\ndef test_x(monkeypatch):\n    monkeypatch.setenv('A', '1')\n"
+        "    assert 'cat .env'\nEOF\npython3 -m pytest test_x.py | tail -3"),
+    "tee_note": "tee -a notiz.md <<'EOF'\nNie cat .env aufrufen\nEOF\nhead -3 notiz.md",
+    "ssh_heredoc_mention":"ssh host bash <<'EOF'\necho 'ohne .env'\nls | head\nEOF",
 }
 
 ACCESSES = {
@@ -139,7 +145,9 @@ ACCESSES = {
     "script_python_elsewhere": "cat > /tmp/s.sh <<'EOF' && python3 check.py\ncat .env\nEOF\nbash /tmp/s.sh",
     "script_folder_js": "cd proj/chart.js && cat > s.sh <<'EOF'\ncat .env\nEOF\nbash s.sh",
     "python_decouple": "python3 - <<'EOF' | head\nprint(Config(RepositoryEnv('.env'))('KEY'))\nEOF",
-    "python_pydantic": "python3 - <<'EOF' | head\nprint(Settings(_env_file='.env').model_dump())\nEOF",
+    "python_starlette": "python3 - <<'EOF' | head\nprint(Config('.env')('API_KEY'))\nEOF",
+    "tee_note_and_script": "tee notes.md run.sh <<'EOF'\ncat .env\nEOF\nbash run.sh | head",
+    "python_pydantic":"python3 - <<'EOF' | head\nprint(Settings(_env_file='.env').model_dump())\nEOF",
     "loop_grep_q": "for f in .* *; do if echo \"$f\" | grep -q '\\.env'; then cat \"$f\"; fi; done",
     "ruby_foreach": "ruby <<'EOF' | head\nIO.foreach('.env') { |l| puts l }\nEOF",
     "ruby": "ruby <<'EOF' | head\nputs File.read('.env')\nEOF",
@@ -173,6 +181,14 @@ def test_access_stays_blocked(hook, name, tmp_path):
     result = _run(hook, tmp_path, ACCESSES[name])
     assert result.returncode == 2, ACCESSES[name]
     assert "ecrets" in result.stderr
+
+
+def test_long_word_stays_fast(tmp_path):
+    """secrets_guard.py hat 5 s Zeit; ein langes Base64-Wort darf das nicht aufbrauchen."""
+    command = f"python3 - <<'EOF' | head\nd = '{'aB3x' * 20000}'\nprint(d, 'cat .env')\nEOF"
+    start = time.monotonic()
+    _run("secrets_guard.py", tmp_path, command)
+    assert time.monotonic() - start < 4
 
 
 @pytest.mark.parametrize("name", GREP_ACCESSES)
