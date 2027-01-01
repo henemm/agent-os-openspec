@@ -21,6 +21,7 @@ Leitplanken (bewusste Ausnahme von „herdr tippt nie“, #662/#663):
     direkt vor dem Senden erneut geprüft; im Zweifel wird nicht gesendet
   - Senden wie beim /clear-Weg aus #1178: `hc keys` (Zeichen, dann Prüfung der Zeile, dann
     enter), Lesen der Eingabezeile über `hc attach --observe`; nie `hc send` (#1358)
+  - nie, solange der Helfer zum Kontext-Leeren dort arbeitet (gemeinsame Dateisperre, #1723)
   - Abschalten: `plugin_refresh.enabled: false` oder OPENSPEC_PLUGIN_REFRESH=0
 
 Exit ist immer 0 (fail-open); Hooks schreiben nichts auf stdout/stderr außer dem
@@ -44,6 +45,7 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 PLUGIN_NAME = "agent-os-openspec"
@@ -1035,6 +1037,37 @@ def _valid_pane(pane) -> bool:
     return isinstance(pane, str) and bool(pane) and not pane.startswith("-")
 
 
+@contextmanager
+def _typing_lock(pane: str):
+    """#1723: dieselbe Datei hält `herdr_kontext.py helfer`, solange er im Terminal arbeitet.
+    False = belegt. Die Sperre endet mit dem Prozess, alte Dateien stören also nie."""
+    import fcntl
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", pane)
+    path = _home() / ".claude" / "openspec-kontext" / f"{name}.tippen.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+            return
+        yield True
+
+
+def _reload_pane(herdr: Herdr, pane: str) -> bool:
+    """Neuladen senden, wenn kein Helfer dort arbeitet und Status und Eingabebox es sicher
+    erlauben (zweimal geprüft, zuletzt direkt vor dem Senden)."""
+    with _typing_lock(pane) as free:
+        if not free or not input_box_empty(herdr.screen(pane)):
+            return False
+        if herdr.status_of(pane) not in SENDABLE_STATUS or not input_box_empty(
+                herdr.screen(pane)):
+            return False
+        sent = herdr.send_reload(pane)
+    _log(f"gesendet an {pane}: {'ok' if sent else 'ohne Bestätigung'}")
+    return sent
+
+
 def reload_round(herdr: Herdr, clock: Clock) -> bool:
     """Eine Runde; True = es bleibt etwas offen (pending)."""
     state = load_state()
@@ -1063,21 +1096,7 @@ def reload_round(herdr: Herdr, clock: Clock) -> bool:
         started = process_start(pid)
         if started is not None and started >= arrived + START_GRACE_S:
             continue
-        # Neuladen nötig; senden nur, wenn Status und Eingabebox es sicher erlauben.
-        if agent.get("agent_status") not in SENDABLE_STATUS:
-            pending = True
-            continue
-        if not input_box_empty(herdr.screen(pane)):
-            pending = True
-            continue
-        # Erneute Prüfung direkt vor dem Senden.
-        if herdr.status_of(pane) not in SENDABLE_STATUS or not input_box_empty(
-                herdr.screen(pane)):
-            pending = True
-            continue
-        sent = herdr.send_reload(pane)
-        _log(f"gesendet an {pane}: {'ok' if sent else 'ohne Bestätigung'}")
-        if sent:
+        if agent.get("agent_status") in SENDABLE_STATUS and _reload_pane(herdr, pane):
             done.append(key)
         else:
             pending = True

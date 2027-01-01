@@ -102,7 +102,8 @@ if cmd == "get":
     else:
         state = "done"
     print(json.dumps({{"id": term, "state": "live",
-                      "status": {{"state": state, "app": plan.get("app")}},
+                      "status": {{"state": state, "app": plan.get("app"),
+                                 "msg": plan.get("msg")}},
                       "labels": (plan.get("labels") or {{}}) if term == {own!r} else {{}}}}))
 elif cmd == "ls":
     print(json.dumps({{"terminals": [{{"address": "x/" + term, "id": term}}]}}))
@@ -222,7 +223,8 @@ class Welt:
                    OPENSPEC_KONTEXT_GERAET=str(self.tmp / "ttys999"),
                    OPENSPEC_KONTEXT_SYNC="1", OPENSPEC_KONTEXT_FRIST="3",
                    OPENSPEC_KONTEXT_START_FRIST="3", OPENSPEC_KONTEXT_TAKT="0.05",
-                   OPENSPEC_KONTEXT_RUHE="0", OPENSPEC_KONTEXT_NACHLAUF="0.3")
+                   OPENSPEC_KONTEXT_RUHE="0", OPENSPEC_KONTEXT_NACHLAUF="0.3",
+                   OPENSPEC_KONTEXT_HINTERGRUND_FRIST="0")  # Warter: eigene Tests (#1723)
         env.update(extra)
         return env
 
