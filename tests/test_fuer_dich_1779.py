@@ -233,7 +233,7 @@ def test_fehler_haelt_die_meldung_nicht_auf(fd, monkeypatch):
 def test_registriert():
     h = json.loads((REPO_ROOT / "hooks/hooks.json").read_text())["hooks"]
     for ereignis in ("PreToolUse", "PostToolUse"):
-        (g,) = [g for g in h[ereignis] if g.get("matcher") == "AskUserQuestion"]
+        (g,) = [g for g in h[ereignis] if "AskUserQuestion" in (g.get("matcher") or "").split("|")]
         assert g["hooks"][0]["command"].endswith("core/hooks/herdr_needs_you.py")
 
 

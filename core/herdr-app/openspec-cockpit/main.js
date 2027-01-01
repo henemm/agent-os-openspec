@@ -56,13 +56,14 @@ const THEMEN_LESEN = ["import json, os, pathlib, shutil, subprocess", "w = pathl
   "def eins(p):", "    s = t(p)", "    return {'schluessel': p.parent.name, 'text': s, 'live': live(s) if s is not None else None}",
   "print(json.dumps([eins(p) for p in sorted(w.glob('*/thema.json'))]))"].join("\n");
 // Ein Bild aus dem Themenordner (#1394), lokal per Kopie, sonst per `hc exec --on` vom Rechner des Leitstands (Base64), höchstens $6 Byte.
+// Schlüssel „-“ (#1784): der Bildspeicher von „Für dich“. `touch`: Gezeigtes fällt nicht unter das Aufräumen nach 14 Tagen.
 // $1 Rechner ("" = dieser Mac), $2 Schlüssel, $3 Datei (bilder/…), $4 Name im Bildspeicher, $5 Bildspeicher, $6 Höchstgröße, $7 BILD_FERN.
-const BILD_FERN = 'q="${OPENSPEC_THEMEN_DIR:-$HOME/.openspec/themen}/$1/$2"; [ -f "$q" ] && [ $(wc -c < "$q") -le "$3" ] && base64 < "$q"';
+const BILD_FERN = 'q="${OPENSPEC_THEMEN_DIR:-$HOME/.openspec/themen}/$1/$2"; [ "$1" = - ] && q="$HOME/.openspec/fuer-dich/bilder/$2"; [ -f "$q" ] && [ $(wc -c < "$q") -le "$3" ] && base64 < "$q"';
 const BILD_HOLEN = 'mkdir -p "$5" && find "$5" -type f -mtime +14 -delete; [ -s "$5/$4" ] || { if [ -z "$1" ]; then '
-  + 'q="${OPENSPEC_THEMEN_DIR:-$HOME/.openspec/themen}/$2/$3"; [ -f "$q" ] && [ $(wc -c < "$q") -le "$6" ] && cp "$q" "$5/$4.tmp"; '
+  + 'q="${OPENSPEC_THEMEN_DIR:-$HOME/.openspec/themen}/$2/$3"; [ "$2" = - ] && q="$HOME/.openspec/fuer-dich/bilder/$3"; [ -f "$q" ] && [ $(wc -c < "$q") -le "$6" ] && cp "$q" "$5/$4.tmp"; '
   + 'else PATH="$HOME/.local/bin:$PATH" hc exec --on "$1" -- sh -c "$7" sh "$2" "$3" "$6" | base64 -d > "$5/$4.tmp"; fi '
   + '&& [ -s "$5/$4.tmp" ] && [ $(wc -c < "$5/$4.tmp") -le "$6" ] && mv "$5/$4.tmp" "$5/$4" || { rm -f "$5/$4.tmp"; exit 1; }; } '
-  + '&& sips -g pixelWidth -g pixelHeight "$5/$4"';
+  + '&& touch "$5/$4" && sips -g pixelWidth -g pixelHeight "$5/$4"';
 const maschineVon = a => (a?.includes("/") ? a.slice(0, a.lastIndexOf("/")) : ""); // "" = dieser Mac
 const graphql = async q => {
   const r = await exec("gh", ["api", "graphql", "-H", "GraphQL-Features: sub_issues", "-f", `query=${q}`], { timeout: 30000 });
@@ -371,8 +372,19 @@ export default class OpenspecCockpit extends View {
         const roh = await readTextFile(`${r ? "" : `${home()}/`}.openspec/fuer-dich/${fd.ablageName(s.address)}.json`, { on: r || null });
         const liste = roh === a.roh || haken !== a.haken ? null : fd.lesen(roh); // während des Lesens abgehakt: dieser Stand ist überholt
         if (liste) { Object.assign(a, { roh, liste }); cx.notify(); }
+        this.fuerDichBilder(a.liste, r, cx);
       } catch { /* nicht erreichbar */ } finally { Object.assign(a, { laedt: false, um: Date.now() }); }
     });
+  }
+
+  // Bilder an den Karten (#1784) in den Bildspeicher holen: nach einem Fehler nach einer Minute erneut, sonst täglich auffrischen.
+  fuerDichBilder(liste, rechner, cx) {
+    const um = (this.bildUm ??= {}), jetzt = Date.now();
+    for (const { datei } of liste.flatMap(e => fd.bilder(e, jetzt))) {
+      if (this.bilder[datei] === "laedt" || jetzt - (um[datei] ?? 0) < (this.bilder[datei] === "fehlt" ? 60000 : 86400000)) continue;
+      um[datei] = jetzt;
+      this.themaBildLaden({ rechner, schluessel: "-" }, datei, datei, cx, true);
+    }
   }
 
   fuerDichHaken(s, e, cx) {
@@ -905,7 +917,8 @@ export default class OpenspecCockpit extends View {
     const aus = (_e, cx) => { merke(stand().ticketBreit === false ? { ticketTrotzdem: false } : { ticket: false }); cx.notify(); }; // schmal: nur „trotzdem“ zurück
     const f = this.fuerDich(ziel.s), fuer = f.offen.length + f.alte.length > 0, unten = leit || lage || inhalt, name = leit ? "Stand des Projekts" : "Ticket dieser Sitzung"; // „Für dich“ steht darüber (#1779)
     const kopfText = s => div().min_w(0).truncate().text_size(12.5).font_semibold().text_color(t.muted).child(s);
-    return v_flex().id("lw-ticket").size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
+    return v_flex().id("lw-ticket").on_size_change((g, cx) => { const b = g.width / (settings()?.zoom || 1); if (Math.abs(b - (this.spalte ?? 0)) > 1) { this.spalte = b; cx.notify(); } })
+      .size_full().overflow_hidden().bg(t.background).text_color(t.foreground).border_l(1).border_color(t.border)
       .child(h_flex().flex_none().w_full().h(40).pl(12).pr(8).gap(8).items_center().border_b(1).border_color(t.border)
         .child(kopfText(fuer ? "Für dich" : name))
         .when(f.offen.length > 0, el => el.child(div().flex_none().px(6).py(1).rounded(10).bg(t.accent).text_size(11.5).font_semibold().text_color(t.background).child(String(f.offen.length))))
@@ -1001,6 +1014,7 @@ export default class OpenspecCockpit extends View {
           .children(k.vorig ? [this.still(t, "Aus der vorigen Sitzung")] : []) // Nachfolgerin übernahm es (#1781)
           .children(k.du ? [this.still(t, `Du: ${k.du}`).w_full().when(!ganz, el => el.truncate())] : [])
           .child(ganz ? this.mdText(t, `f-text-${e.id}`, k.ganz) : div().w_full().text_size(13.5).line_height("20px").text_color(t.foreground).child(k.kurz))
+          .children(this.fuerDichKacheln(t, e, jetzt))
           .children(this.ablagen[s.address].fehler === e.id ? [this.still(t, `${e.abgehakt ? "Zurückholen" : "Abhaken"} hat gerade nicht geklappt.`)] : [])
           .child(h_flex().w_full().mt(4).items_center()
             .children(k.mehr ? [div().id(`lw-f-mehr-${e.id}`).flex_none().text_size(12.5).font_semibold().text_color(t.accent).cursor_pointer().hover(x => x.opacity(0.75))
@@ -1010,6 +1024,23 @@ export default class OpenspecCockpit extends View {
     return [...(offen.length ? offen.map(karte) : [this.still(t, "Alles abgehakt")]),
       ...(alte.length ? [h_flex().w_full().child(this.knopf(t, "lw-f-alte", alteAuf ? "Abgehaktes ausblenden" : `Abgehaktes zeigen (${alte.length})`, klapp(s.address), "leer"))] : []),
       ...(alteAuf ? alte.map(karte) : [])];
+  }
+
+  // Bilder einer Karte (#1784, Entwurf A): zwei je Zeile, ein einzelnes in voller Breite; Klick öffnet groß, dort blättern alle der Karte.
+  fuerDichKacheln(t, e, jetzt) {
+    const alle = fd.bilder(e, jetzt), da = alle.filter(b => this.bilder[b.datei] > 0), innen = (this.spalte ?? 340) - 61; // Ränder von Spalte und Karte
+    const gross = b => openOverlay({ mod: "openspec-bild", kind: "dialog", width: 1, height: 1, props: { pfad: `${BILDER}/${b.datei}`, ...this.masse[b.datei],
+      liste: da.map(x => `${appHome()}/${BILDER}/${x.datei}`), index: da.indexOf(b) } });
+    const kachel = (b, breite) => {
+      const v = this.bilder[b.datei], rahmen = div().id(`lw-f-bild-${e.id}-${alle.indexOf(b)}`).flex_none().w(breite).rounded(8).border(1).border_color(t.border).overflow_hidden();
+      const titel = div().w_full().px(8).py(5).text_size(12).text_color(t.foreground).truncate().child(b.titel);
+      if (!(v > 0)) return rahmen.child(titel).child(div().px(8).pb(6).child(this.still(t, v === "fehlt" ? "Bild lässt sich gerade nicht laden." : "Bild wird geladen …")));
+      const hoehe = Math.min(320, (breite - 2) * v); // ein Hochformat füllt nicht die ganze Spalte
+      return rahmen.cursor_pointer().hover(x => x.bg(t.hover)).tooltip(b.titel).on_click(() => gross(b))
+        .child(h_flex().w_full().justify_center().child(image(`${BILDER}/${b.datei}`).w(hoehe / v).h(hoehe))).child(titel);
+    };
+    return fd.bildZeilen(alle).map(z => (z.zu !== undefined ? this.still(t, z.zu)
+      : h_flex().w_full().gap(8).items_start().children(z.bilder.map(b => kachel(b, z.einzeln ? innen : Math.floor((innen - 8) / 2))))));
   }
 
   // „Stand des Projekts“ einer Leitstand-Sitzung (#1367, Entwurf B): zuerst was wartet, dann was läuft, darunter die Epics nur mit Balken.
@@ -1171,10 +1202,10 @@ export default class OpenspecCockpit extends View {
     }
   }
 
-  // Ein Bild aus dem Themenordner in den Bildspeicher, mit seinen Maßen; schlägt es fehl, bleibt die Unterschrift (kein zweiter Versuch).
-  themaBildLaden(a, datei, name, cx) {
-    if (this.bilder[name] !== undefined) return;
-    this.bilder[name] = "laedt";
+  // Ein Bild aus dem Themenordner in den Bildspeicher, mit seinen Maßen; schlägt es fehl, bleibt die Unterschrift (zweiter Versuch nur mit `neu`).
+  themaBildLaden(a, datei, name, cx, neu = false) {
+    if (this.bilder[name] !== undefined && !neu) return;
+    this.bilder[name] ??= "laedt";
     cx.spawn(async cx => {
       let mass = null;
       try {

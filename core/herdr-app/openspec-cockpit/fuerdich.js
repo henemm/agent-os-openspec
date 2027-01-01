@@ -45,6 +45,23 @@ export function karte(e, jetzt) {
     kurz: kurz.length > HOECHSTENS ? `${teil.slice(0, ende > 0 ? ende : HOECHSTENS).replace(/[\s.,;:…–-]+$/, "")}…` : kurz, mehr: kurz.length > HOECHSTENS || einfach(ganz) !== kurz };
 }
 
+// Bilder einer Karte (#1784), je { datei, titel, zu }; einen Tag nach dem Abhaken räumt der Hook sie weg, dann zeigt auch die Karte sie nicht mehr.
+export function bilder(e, jetzt) {
+  if (!Array.isArray(e.bilder) || (e.abgehakt && jetzt - e.abgehakt * 1000 > 86400000)) return [];
+  return e.bilder.filter(b => /^[0-9a-f]{24}\.(png|jpe?g|gif|webp)$/.test(text(b?.datei))).map(b => ({ datei: b.datei, titel: text(b.titel), zu: text(b.zu) }));
+}
+
+// Zeilen der Kacheln: { zu } ist die Zeile über den Bildern einer Sendung, { bilder, einzeln } eine Reihe mit höchstens zweien.
+export function bildZeilen(liste) {
+  const gruppen = [], raus = [];
+  for (const b of liste) { if (gruppen.at(-1)?.[0].zu === b.zu) gruppen.at(-1).push(b); else gruppen.push([b]); }
+  for (const g of gruppen) {
+    if (g[0].zu) raus.push({ zu: g[0].zu });
+    for (let n = 0; n < g.length; n += 2) raus.push({ bilder: g.slice(n, n + 2), einzeln: g.length === 1 });
+  }
+  return raus;
+}
+
 // Alle Ablagen eines Rechners (#1780): Terminal, Name, Zahl und jüngste Zeit des Offenen, keine Inhalte.
 export const OFFENE = ["import json, pathlib", "aus = []", "for p in sorted((pathlib.Path.home() / '.openspec' / 'fuer-dich').glob('*.json')):",
   "    try:", "        d = json.loads(p.read_text(encoding='utf-8'))",
