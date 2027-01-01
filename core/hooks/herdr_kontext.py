@@ -7,9 +7,9 @@ Unterbefehle (Hook-Eingabe als JSON auf stdin, Exit immer 0, fail-open):
            Dateisperre je Sitzung; Aufrufe von Teilagenten (`agent_id`) zaehlen nicht.
 - `stop`   Stop: ueber der Schwelle ohne gesicherten Stand einmal je Ueberschreitung
            `decision: block` mit der Aufforderung `herdr_kontext.py stand`; mit Stand
-           startet der losgeloeste Helfer. Nichts, wenn die Sitzung auf den PO wartet,
-           Hintergrundaufgaben laufen, die Stop-Sperre gilt, sie uebergeben hat oder das
-           Selbstschliessen (#1214) greift.
+           startet der losgeloeste Helfer. Nichts, wenn die Sitzung auf den PO wartet, die
+           Stop-Sperre gilt, sie uebergeben hat oder das Selbstschliessen (#1214) greift.
+           Laufen Hintergrundaufgaben, startet statt des Helfers ein Warter (#1723).
 - `prompt` UserPromptSubmit: neue Marke je Terminal (laufende Helfer brechen ab).
 - `start`  SessionStart: bei `source=clear` Marke „geleert“ je Terminal.
 - `stand`  Text auf stdin -> `~/.claude/openspec-kontext/<Terminal>.stand.md`, gueltig nur
@@ -18,6 +18,12 @@ Unterbefehle (Hook-Eingabe als JSON auf stdin, Exit immer 0, fail-open):
            Eingabezeile (`hc attach --observe` im eigenen Pseudo-Terminal), tippt `/clear`,
            wartet auf `SessionStart` (source=clear) und sendet dann den Auftrag. Steht
            angefangener Text da, uebernimmt eine frische Sitzung, die alte bleibt offen.
+           Haelt waehrenddessen `<Terminal>.tippen.lock`, damit `plugin_refresh.py` nicht
+           zugleich tippt (#1723).
+- `warter <terminal> <token> <hc> <daten-base64>` (#1723): ein Hintergrundbefehl, der nie
+           endet, hielte das Leeren fuer immer auf. Wartet `OPENSPEC_KONTEXT_HINTERGRUND_FRIST`
+           Sekunden (0 = aus) und wird dann zum Helfer; das naechste Zugende oder eine
+           Eingabe entwertet ihn.
 
 Abschaltbar mit `OPENSPEC_KONTEXT_LEEREN=0` bzw. `context_budget.enabled: false`.
 Protokoll: `~/.openspec/kontext.log`.
@@ -46,6 +52,9 @@ from hook_utils import (auftrag_autark_open, context_bucket, context_budget_sett
 
 FRIST_S = 600.0
 RUHE_S = 600.0  # so lange muss angefangener Text unveraendert stehen (Ersatzsitzung)
+# #1723: so lange darf ein Hintergrundbefehl das Leeren aufhalten (gemessen: in 75 % der
+# Faelle ist er nach 28 bis 34 Minuten fertig)
+HINTERGRUND_FRIST_S = 1800.0
 START_FRIST_S = 20.0
 TAKT_S = 1.0
 NACHLAUF_S = 15.0  # #1613: so lange nach fehlgeschlagenem `hc keys /clear` die Zeile lesen
@@ -54,6 +63,7 @@ LESE_S = 1.5
 # ebenfalls damit (Betriebsbefund 19.12.2026).
 _ABFRAGEN = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c"
 _FERTIG = ("done", "idle")
+_NUR_HINTERGRUND_RE = re.compile(r"\d+ .*\bstill running")
 _SID_RE = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 _KOPF = "<!-- openspec-kontext sitzung={} marke={} -->"
 _TOKEN_RE = re.compile(r"\x1b\[([0-9;:]*)m|\x1b\[[0-?]*[ -/]*[@-~]"
@@ -319,21 +329,55 @@ def _startschalter() -> list:
         return []
 
 
+def _kodiert(daten: dict) -> str:
+    return base64.b64encode(json.dumps(daten).encode("utf-8")).decode("ascii")
+
+
+def _losgeloest(befehl: str, *argv) -> None:
+    """Unterbefehl `helfer`/`warter` losgeloest starten, mit SYNC=1 im Prozess."""
+    if os.environ.get("OPENSPEC_KONTEXT_SYNC") == "1":
+        {"helfer": helfer, "warter": warter}[befehl](*argv)
+        return
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), befehl, *argv],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+
+
 def starte(binary: str, term: str, sid: str, auftrag: str, offen: bool = False) -> None:
-    """Neue Marke setzen und den Helfer starten (losgeloest, mit SYNC=1 im Prozess)."""
+    """Neue Marke setzen und den Helfer starten."""
     daten = {"auftrag": auftrag, "flags": _startschalter(), "cwd": os.getcwd(), "sid": sid,
              "offen": offen}
-    b64 = base64.b64encode(json.dumps(daten).encode("utf-8")).decode("ascii")
     with _sperre(term):
         marke = _setze(term)
         _zustand_setze(term, sid, helfer=marke)
-    argv = [term, marke, binary, b64]
-    if os.environ.get("OPENSPEC_KONTEXT_SYNC") == "1":
-        helfer(*argv)
-        return
-    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "helfer", *argv],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+    _losgeloest("helfer", term, marke, binary, _kodiert(daten))
+
+
+def _hintergrund_frist() -> float:
+    return _zahl("OPENSPEC_KONTEXT_HINTERGRUND_FRIST", HINTERGRUND_FRIST_S)
+
+
+def _warter_entwerten(term: str, sid: str) -> bool:
+    """Neues Zugende: ein frueherer Warter gilt nicht mehr. True, wenn es einen gab."""
+    with _sperre(term):
+        if not _zustand(term, sid).get("warter"):
+            return False
+        _zustand_setze(term, sid, warter=None)
+    return True
+
+
+def _warter_starten(binary: str, term: str, sid: str, halten: list, hintergrund: str) -> None:
+    """#1723: Warter bis zur Frist. Sie zaehlt ab dem ersten Zugende mit dem juengsten der
+    aufhaltenden Eintraege, damit Zwischenmeldungen eines Dauerbefehls sie nicht verlaengern."""
+    jetzt, token = time.time(), uuid.uuid4().hex
+    with _sperre(term):
+        alt = _zustand(term, sid).get("hintergrund_seit")
+        alt = alt if isinstance(alt, dict) else {}
+        seit = {k: alt.get(k, jetzt) for k in map(_kurz, halten)}
+        _zustand_setze(term, sid, warter=token, hintergrund_seit=seit)
+    daten = {"flags": _startschalter(), "cwd": os.getcwd(), "sid": sid, "offen": False,
+             "hintergrund": hintergrund, "ende": max(seit.values()) + _hintergrund_frist()}
+    _losgeloest("warter", term, token, binary, _kodiert(daten))
 
 
 def _stand_anfordern(term: str, sid: str, stufe: int, tokens: int, schwelle: int,
@@ -410,11 +454,14 @@ def _leitstand(info: dict) -> bool:
 
 
 def _ruhend(info: dict) -> bool:
-    """done/idle; beim Leitstand auch `blocked` der App (❗ Du), nie ein Dialog von Claude."""
+    """done/idle; beim Leitstand auch `blocked` der App (❗ Du), nie ein Dialog von Claude.
+    Zug zu Ende, nur Hintergrund laeuft (#1723): `hc` meldet dann `working` mit
+    „1 shell still running“. Ob der Hintergrund aufhaelt, hat `stop` schon entschieden."""
     status = info.get("status") if isinstance(info.get("status"), dict) else {}
-    state = status.get("state")
-    return state in _FERTIG or (state == "blocked" and status.get("app") == "openspec"
-                                and _leitstand(info))
+    state, app = status.get("state"), status.get("app")
+    if state == "working" and app == "claude-code":
+        return bool(_NUR_HINTERGRUND_RE.fullmatch(str(status.get("msg") or "").strip()))
+    return state in _FERTIG or (state == "blocked" and app == "openspec" and _leitstand(info))
 
 
 def _frage_anhaengen(stand: Path, text: str, info: dict) -> None:
@@ -510,13 +557,14 @@ def _aufhaltend(tasks, transcript) -> list:
             or str(t["id"]) in (belege if t.get("type") in _START_ARTEN else alles)]
 
 
-def _haelt_hintergrund(term: str, sid: str, info: dict, tasks, payload: dict) -> bool:
-    """Bausitzung: laufende Tests nicht verlieren; Leitstand leert trotzdem (Auftrag listet sie)."""
+def _haelt_hintergrund(term: str, sid: str, info: dict, tasks, payload: dict) -> list:
+    """Bausitzung: laufende Tests nicht verlieren, hoechstens bis zur Frist des Warters (#1723);
+    Leitstand leert trotzdem (Auftrag listet sie)."""
     halten = [] if _leitstand(info) else _aufhaltend(tasks, payload.get("transcript_path"))
     if halten:
         _nicht(term, sid, "Hintergrundbefehle laufen ("
                + ", ".join(_kurz(t) for t in halten[:5]) + ")")
-    return bool(halten)
+    return halten
 
 
 def _uebergeben_aktiv(binary: str, term: str, sid: str, neu) -> bool:
@@ -538,6 +586,7 @@ def stop(payload: dict) -> None:
         return
     binary, term = z
     sid = str(payload.get("session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+    gewartet = _warter_entwerten(term, sid)
     root = find_project_root()
     m = _messung(payload, root)
     if m is None:
@@ -560,7 +609,8 @@ def stop(payload: dict) -> None:
     hintergrund = payload.get("background_tasks") or None
     if hintergrund or _wartet(message):
         info = _info(binary, term)
-    if hintergrund and _haelt_hintergrund(term, sid, info, hintergrund, payload):
+    halten = _haelt_hintergrund(term, sid, info, hintergrund, payload) if hintergrund else []
+    if halten and not _hintergrund_frist():
         return
     if _wartet(message):
         if not _leitstand(info):
@@ -579,10 +629,17 @@ def stop(payload: dict) -> None:
     if _schliesst_selbst(message):
         _nicht(term, sid, "Sitzung schließt sich selbst")
         return
+    if gewartet:
+        with _sperre(term):  # seither lief ein Zug: der Stand von vorher kennt ihn nicht
+            _setze(term)
     stand = _stand(term, sid)
     if stand is None:
         _protokoll(f"{term}: Stop, Grund {m[4] or 'schwelle'} ({m[0]} Token), Stand fehlt, angefordert")
         _stand_anfordern(term, sid, m[2], m[0], m[1], offen)
+        return
+    if halten:
+        _protokoll(f"{term}: Stop, Stand da, Warter startet (Frist {_hintergrund_frist():.0f} s, #1723)")
+        _warter_starten(binary, term, sid, halten, _hintergrund_text(hintergrund))
         return
     _protokoll(f"{term}: Stop, Grund {m[4] or 'schwelle'} ({m[0]} Token), Stand da, Fortsetzung startet")
     frage = zustand.get("frage") if isinstance(zustand.get("frage"), dict) else {}
@@ -1008,7 +1065,46 @@ def _beobachten(binary: str, term: str, marke: str, daten: dict) -> bool:
         time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
 
 
+def _warter_gilt(term: str, token: str, sid: str) -> bool:
+    return (not _abgeschaltet() and _zustand(term, sid).get("warter") == token
+            and _stand(term, sid) is not None)
+
+
+def warter(term: str, token: str, binary: str, b64: str) -> bool:
+    """#1723: bis zur Frist warten, dann im selben Prozess zum Helfer werden (der Plugin-Ordner
+    kann inzwischen ersetzt sein, daher `herdr_app` vorab laden). Endet still, sobald ein
+    Zugende oder eine Eingabe ihn entwertet hat."""
+    import herdr_app  # noqa: F401
+    daten = json.loads(base64.b64decode(b64).decode("utf-8"))
+    sid = str(daten.get("sid") or "")
+    while _warter_gilt(term, token, sid) and time.time() < daten["ende"]:
+        time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
+    schluss = time.monotonic() + _zahl("OPENSPEC_KONTEXT_FRIST", FRIST_S)
+    while _warter_gilt(term, token, sid) and not _ruhend(_info(binary, term)):
+        if time.monotonic() >= schluss or _beendet(binary, term):
+            _protokoll(f"{term}: Warter beendet, Sitzung ruht nicht, nächstes Zugende entscheidet")
+            return False
+        time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
+    if not _warter_gilt(term, token, sid):
+        return False
+    daten["auftrag"] = _auftrag(_stand(term, sid), None, False, daten.get("hintergrund", ""),
+                                _live_wartepunkte(binary, term, daten["cwd"]))
+    with _sperre(term):
+        if not _warter_gilt(term, token, sid):
+            return False
+        marke = _setze(term)
+        _zustand_setze(term, sid, helfer=marke, warter=None)
+    _protokoll(f"{term}: Hintergrundbefehle laufen nach der Frist weiter, Leeren startet (#1723)")
+    return helfer(term, marke, binary, _kodiert(daten))
+
+
 def helfer(term: str, marke: str, binary: str, b64: str) -> bool:
+    """Ein Helfer je Terminal; solange er laeuft, tippt `plugin_refresh.py` dort nicht (#1723)."""
+    with _datei_sperre(_pfad(term, "tippen.lock")):
+        return _helfer_lauf(term, marke, binary, b64)
+
+
+def _helfer_lauf(term: str, marke: str, binary: str, b64: str) -> bool:
     """Einmaliger Helfer: warten, Eingabezeile beobachten, leeren oder frisch starten.
     Nach jedem Fehlschlag gilt der Versuch als beendet (naechstes Zugende: neuer Versuch)."""
     daten = json.loads(base64.b64decode(b64).decode("utf-8"))
@@ -1083,7 +1179,10 @@ def prompt(payload: dict) -> None:
 def start(payload: dict) -> None:
     term = _terminal()
     if term and payload.get("source") == "clear":
-        _setze(term, "geleert")
+        try:  # #1723: der Warter der geleerten Sitzung darf die neue nicht leeren
+            _warter_entwerten(term, json.loads(_lies(_pfad(term, "zustand.json")) or "{}").get("sid"))
+        finally:
+            _setze(term, "geleert")
 
 
 def stand(text: str) -> None:
@@ -1105,6 +1204,8 @@ def main() -> None:
         args = sys.argv[1:]
         if len(args) == 5 and args[0] == "helfer":
             helfer(*args[1:])
+        elif len(args) == 5 and args[0] == "warter":
+            warter(*args[1:])
         elif len(args) == 4 and args[0] == "abgeben":
             _senden(args[2], args[1], base64.b64decode(args[3]).decode("utf-8"))
         elif args[:1] == ["stand"]:

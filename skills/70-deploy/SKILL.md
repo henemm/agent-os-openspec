@@ -58,6 +58,6 @@ Ergebnis in Alltagssprache melden: was jetzt live ist, und bei einem Fehlschlag 
 Letzte Nachricht endet so (Gründe: `docs/befehle/fusszeile.md`):
 
 ❗ Du: `/<befehl> #<N>` — <ein Halbsatz, warum>
-⚙ /70-deploy · agent-os-openspec 4.150.2
+⚙ /70-deploy · agent-os-openspec 4.150.3
 
 Erste Zeile genau einmal, in einer Form: `✅ Erledigt: <was>. …` (abgeschlossen), `⏳ Läuft noch: <worauf gewartet wird>. …` oder `❗ Du: …` (PO ist dran, auch wenn du nur auf ihn wartest; dringend `‼️`). Platzhalter ersetzen; nach dem Übergabe-Block, ⚙-Zeile wörtlich zuletzt, auch wenn die übrigen Zeilen entfallen.
