@@ -263,10 +263,10 @@ def eingabe(term: str, prompt, entscheidung) -> None:
     text = entscheidung.HUELLE.sub("", prompt).strip()
     if not text or entscheidung.FREMD.match(text) or _AUTOMATISCH_RE.match(text):
         return
-    from fuer_dich import _MELDUNG, _TICKET  # Meldungen ohne Umschlag erkennt #1786
+    from fuer_dich import _MELDUNG  # Meldungen ohne Umschlag erkennt #1786
     ja_nein = _JA_NEIN_RE.match(text)
     antwort = ja_nein or not (_WEITER_RE.fullmatch(text) or _nur_fragen(text))
-    if _MELDUNG.match(text) or (antwort and _TICKET.match(text)):
+    if _MELDUNG.match(text):
         return
     with zustand(term) as z:
         for k in ("ziel", "stop", "geweckt", "gemeldet"):  # der PO ist da: Wecken und Melden zählen neu

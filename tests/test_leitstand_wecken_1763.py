@@ -275,13 +275,22 @@ def test_gesendet_dann_eingabe_zaehlt_die_benachrichtigung_trotzdem(welt, prompt
 
 @pytest.mark.parametrize("meldung", [
     "#1781 (imac/t1m0): Danke, keine Überschneidung.", "imac/t1m0: Die Änderung ist drin.",
-    "Von t1m0: Der Umbau ist durch.", "#1779 (Für dich, Teil 1) fertig: ausgeliefert."])
+    "Von t1m0: Der Umbau ist durch."])
 def test_meldung_ohne_umschlag_ist_keine_eingabe_des_po(welt, meldung):
     welt.stop(DU)
     welt.eingabe(meldung)
     assert not welt.zustand.get("eingang")
     welt.spaeter(6)
     assert "PushNotification" in welt.weckt()
+
+
+@pytest.mark.parametrize("antwort", ["#475 ja, schalte um", "#475: Ja.", "demo#475 ist freigegeben"])
+def test_antwort_mit_nummer_vorn_bleibt_eine_antwort_des_po(welt, antwort):
+    welt.stop(DU)
+    welt.eingabe(antwort)
+    assert welt.zustand["eingang"][-1]["antwort"] == antwort
+    welt.spaeter(6)
+    assert welt.stumm()                   # gerade beantwortet, keine Benachrichtigung
 
 
 def test_eingabe_ohne_offene_frage_hebt_die_obergrenze_auf(welt):
