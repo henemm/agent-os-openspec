@@ -438,7 +438,7 @@ def fuer_dich_zug(event: str, payload: dict, term: str, binary: str = "") -> Non
 
 def handle(payload: dict) -> None:
     event = payload.get("hook_event_name") if isinstance(payload, dict) else None
-    if event in ("PreToolUse", "PostToolUse"):  # nur AskUserQuestion (hooks.json)
+    if event in ("PreToolUse", "PostToolUse"):  # nur AskUserQuestion und SendUserFile (hooks.json)
         ziel = _ziel()
         if ziel is not None:
             fuer_dich_zug(event, payload, ziel[1], ziel[0])

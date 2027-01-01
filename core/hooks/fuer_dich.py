@@ -3,9 +3,12 @@
 ~/.openspec/fuer-dich/<Terminal>.json (0600, unter Dateisperre, atomar): `eintraege` mit id, art
 (antwort|frage), zeit, du, text, ganz, abgehakt (Zeitpunkt oder 0). Die Datei hängt am Terminal, nicht
 am Verlauf: `/clear`, `/reload-plugins` und `/restart` rühren sie nicht an. Offenes wird nie gelöscht.
+Bilder, die die Sitzung mit SendUserFile zeigt, liegen als Kopie in `bilder/` und hängen als `bilder` (datei,
+titel, zu) an der Frage, die darauf folgt (#1784); weggeräumt werden sie einen Tag nach dem Abhaken.
 Aufruf nur aus herdr_needs_you.py (als `h` übergeben); anzeigen und abhaken macht das Cockpit.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -15,6 +18,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 BEHALTEN = 50  # abgehakte Einträge
+BILD_ENDUNGEN = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+BILD_HOECHSTENS = 10 * 1024 * 1024  # wie BILD_HOECHSTENS im Cockpit
+BILD_BLEIBT = 86400  # Sekunden nach dem Abhaken
 NACHTRAEGE = 3  # so oft hängt eine Folgeantwort nach „⏳ Läuft noch“ an
 _EINGEFUEGT = re.compile(r"<pasted_content\b.*?</pasted_content[^>]*>", re.S)
 _FRAGE = re.compile(r"\?(?=[\s\"“”»«')\]*_!?]|$)")
@@ -57,7 +63,7 @@ def ablage(term: str):
         weg = {id(e) for e in zu[:-BEHALTEN]}
         stand["eintraege"] = [e for e in stand["eintraege"] if id(e) not in weg]
         neu = json.dumps(stand, ensure_ascii=False)
-        if neu != alt and (alt or stand["eintraege"] or stand.get("zug")):
+        if neu != alt and (alt or stand["eintraege"] or stand.get("zug") or stand.get("bilder")):
             tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
             with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
                            encoding="utf-8", errors="replace") as f:
@@ -70,6 +76,78 @@ def neu(stand: dict, art: str, text: str, du: str = "", ganz: str = "", **mehr) 
          "ganz": ganz if ganz != text else "", "abgehakt": 0, **mehr}
     stand["eintraege"].append(e)
     return e
+
+
+def _bild_ablegen(quelle: Path) -> str:
+    """Kopie im Bildspeicher, benannt nach dem Inhalt; leer, wenn es kein passendes Bild ist."""
+    endung = quelle.suffix.lower()
+    try:
+        if endung not in BILD_ENDUNGEN or not quelle.is_file() or not 0 < quelle.stat().st_size <= BILD_HOECHSTENS:
+            return ""
+        inhalt = quelle.read_bytes()
+        ordner = pfad("x").parent / "bilder"
+        ordner.mkdir(mode=0o700, parents=True, exist_ok=True)
+        ziel = ordner / (hashlib.sha256(inhalt).hexdigest()[:24] + endung)
+        if ziel.exists():
+            os.utime(ziel)  # zählt beim Aufräumen wieder als neu
+        else:
+            tmp = ziel.with_name(f"{ziel.name}.{os.getpid()}.tmp")
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                f.write(inhalt)
+            os.replace(tmp, ziel)
+        return ziel.name
+    except OSError:
+        return ""
+
+
+def _bilder_merken(term: str, payload: dict) -> None:
+    """SendUserFile: Bilder kopieren und für die nächste Frage vormerken."""
+    ein = payload.get("tool_input")
+    ein = ein if isinstance(ein, dict) else {}
+    dateien = ein.get("files") if isinstance(ein.get("files"), list) else []
+    wege = [Path(payload.get("cwd") or os.getcwd(), d) for d in dateien if isinstance(d, str) and d]
+    bilder = [(w, name) for w in wege for name in [_bild_ablegen(w)] if name]
+    if not bilder:
+        return
+    satz = ein["caption"].strip() if isinstance(ein.get("caption"), str) else ""
+    einzeln = len(bilder) == 1 and satz
+    with ablage(term) as stand:
+        stand["bilder"] = [*stand.get("bilder", []), *(
+            {"datei": name, "titel": satz if einzeln else re.sub(r"[-_]+", " ", w.stem).strip() or w.name,
+             "zu": "" if einzeln else satz} for w, name in bilder)]
+
+
+def _bilder_anhaengen(stand: dict, e: dict) -> None:
+    alle = {}
+    for b in [*e.get("bilder", []), *stand.pop("bilder", [])]:
+        alle.setdefault(b.get("datei"), {k: v for k, v in b.items() if k != "alt"})
+    if alle:
+        e["bilder"] = list(alle.values())
+
+
+def _genannte() -> set:
+    """Bilder, die noch gebraucht werden: vorgemerkt, an Offenem oder an kürzlich Abgehaktem."""
+    namen, grenze = set(), time.time() - BILD_BLEIBT
+    for p in pfad("x").parent.glob("*.json"):
+        stand = json.loads(p.read_text(encoding="utf-8"))
+        traeger = [stand, *(e for e in stand.get("eintraege", []) if not e.get("abgehakt") or e["abgehakt"] > grenze)]
+        namen |= {b.get("datei") for t in traeger for b in t.get("bilder", [])}
+    for p in pfad("x").parent.glob("*.kaputt"):  # beiseitegelegt: alles, was sich darin noch lesen lässt
+        namen |= set(re.findall(r"\b[0-9a-f]{24}\.\w+", p.read_text(encoding="utf-8", errors="replace")))
+    return namen
+
+
+def aufraeumen() -> None:
+    """Nicht mehr gebrauchte Bilder löschen. Zwei Blicke, weil ein Eintrag gerade umziehen kann (erst Ziel,
+    dann Quelle geschrieben); eine unlesbare Ablage bricht ab, dann bleibt alles."""
+    grenze = time.time() - BILD_BLEIBT
+    alte = [p for p in (pfad("x").parent / "bilder").glob("*") if p.stat().st_mtime < grenze]
+    if not alte:
+        return
+    behalten = _genannte() | _genannte()
+    for p in alte:
+        if p.name not in behalten and p.stat().st_mtime < grenze:
+            p.unlink()
 
 
 def uebernehmen(prev: str, me: str, name: str = "") -> None:
@@ -120,6 +198,9 @@ def frage_an_po(antwort: str, h) -> str:
 
 
 def _eingabe(stand: dict, payload: dict, h) -> None:
+    bilder = [b for b in stand.pop("bilder", []) if not b.get("alt")]  # der vorige Zug blieb ohne Frage
+    if bilder and not h.abgebrochen(payload.get("transcript_path")):  # nach Esc kam kein Stop
+        stand["bilder"] = bilder
     prompt, e = payload["prompt"], h._entscheidung()
     ganz = _EINGEFUEGT.fullmatch(prompt.strip()) and prompt.count("</pasted_content") == 1
     text = (e.HUELLE.sub("", prompt) if ganz else prompt).strip()  # die App hüllt Eingaben ganz ein
@@ -143,6 +224,11 @@ def _eingabe(stand: dict, payload: dict, h) -> None:
                 f["abgehakt"] = int(time.time())
 
 
+def _laeuft_noch(text: str, h) -> bool:
+    enden = [z for z in h._textzeilen(text) if _FUSSZEILE.match(z)]
+    return bool(enden) and "⏳" in enden[-1]
+
+
 def _antwort(stand: dict, text: str, nochmal: bool, ersetzen: bool, h) -> None:
     """Antwort zur vorgemerkten Frage anlegen, anhängen oder (nach Zurückweisung) ersetzen."""
     zug = stand.get("zug")
@@ -162,8 +248,7 @@ def _antwort(stand: dict, text: str, nochmal: bool, ersetzen: bool, h) -> None:
     else:
         stand["zug"] = None
         return
-    enden = [z for z in h._textzeilen(text) if _FUSSZEILE.match(z)]
-    zug["laeuft"] = bool(enden) and "⏳" in enden[-1] and zug["folgen"] < NACHTRAEGE
+    zug["laeuft"] = _laeuft_noch(text, h) and zug["folgen"] < NACHTRAEGE
 
 
 def _stop(stand: dict, payload: dict, h) -> None:
@@ -175,14 +260,22 @@ def _stop(stand: dict, payload: dict, h) -> None:
     _antwort(stand, text, nochmal, bool(letzter.get("ersetzen")), h)
     frage = frage_an_po(text, h)
     if nochmal and letzter.get("ersetzen"):  # neue Fassung derselben Antwort
-        stand["eintraege"] = [e for e in stand["eintraege"]
-                              if e.get("abgehakt") or e.get("id") != letzter.get("frage")]
+        weg = [e for e in stand["eintraege"] if not e.get("abgehakt") and e.get("id") == letzter.get("frage")]
+        stand["eintraege"] = [e for e in stand["eintraege"] if e not in weg]
+        zurueck = [b for e in weg for b in e.get("bilder", [])]
+        if zurueck:
+            stand["bilder"] = zurueck + stand.get("bilder", [])
     e = next((e for e in stand["eintraege"] if frage and e.get("art") == "frage"
               and not e.get("abgehakt") and e.get("text") == frage), None)
     if e:
         e["zeit"] = int(time.time())
     elif frage:
         e = neu(stand, "frage", frage, ganz=text)
+    if e:
+        _bilder_anhaengen(stand, e)
+    elif not _laeuft_noch(text, h):
+        for b in stand.get("bilder", []):
+            b["alt"] = True  # verfällt mit der nächsten Eingabe, nicht schon bei einer Nachbesserung
     from klartext_gate import pruefe
     stand["letzter"] = {"frage": e["id"] if e else "", "ersetzen": bool(pruefe(payload))}
 
@@ -202,7 +295,7 @@ def _auswahl(stand: dict, payload: dict, fertig: bool) -> None:
             "- " + ": ".join(t for t in (o.get("label"), o.get("description")) if t)
             for o in q.get("options") or []]))
     if any(fragen):
-        neu(stand, "frage", "\n".join(fragen), ganz="\n\n".join(ganz), auswahl=kennung)
+        _bilder_anhaengen(stand, neu(stand, "frage", "\n".join(fragen), ganz="\n\n".join(ganz), auswahl=kennung))
 
 
 @contextmanager
@@ -216,11 +309,15 @@ def _benannt(term: str, h, binary: str):
 
 
 def zug(event: str, payload: dict, term: str, h, binary: str = "") -> None:
-    """Ein Ereignis der Sitzung in die Ablage übernehmen; SessionEnd ändert nichts."""
+    """Ein Ereignis der Sitzung in die Ablage übernehmen; SessionEnd räumt nur Bilder weg."""
     if event in ("PreToolUse", "PostToolUse"):
         if payload.get("tool_name") == "AskUserQuestion":
             with _benannt(term, h, binary) as stand:
                 _auswahl(stand, payload, event == "PostToolUse")
+        elif payload.get("tool_name") == "SendUserFile" and event == "PostToolUse":
+            _bilder_merken(term, payload)
+    elif event == "SessionEnd":
+        aufraeumen()
     elif event == "UserPromptSubmit" and isinstance(payload.get("prompt"), str):
         with ablage(term) as stand:
             _eingabe(stand, payload, h)
