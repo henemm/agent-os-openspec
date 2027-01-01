@@ -9,7 +9,7 @@ die feste Schwelle (100k) stand dort dauerhaft auf `CONTEXT_CUT=on`. Neu:
   neuen Wert und `announced_bucket` = 0, wenn der Messwert mehr als 30 % unter dem
   vorigen liegt, Zeichen fuer `/clear`/`/compact`).
 - `context_budget_settings` liefert zusaetzlich `growth` (`context_budget.growth_tokens`,
-  int >= 1000, Default `CONTEXT_BUDGET_DEFAULT_GROWTH` = 75000 im Code).
+  int >= 1000, Default `CONTEXT_BUDGET_DEFAULT_GROWTH` = 60000 im Code (#1766)).
 - `effective_context_threshold(settings, baseline)` = `max(threshold, baseline + growth)`,
   Baseline None/kein int -> nur `threshold`.
 - `post_bash.py` stuft relativ zur wirksamen Schwelle; `workflow.py context` meldet
@@ -36,7 +36,9 @@ sys.path.insert(0, str(HOOKS))
 
 import hook_utils  # noqa: E402
 
-CONFIG = "context_budget:\n  enabled: true\n  clear_threshold_tokens: 100000\n"
+# growth_tokens fest: die Rechnungen hier pruefen die Regel, nicht den Default (#1766)
+CONFIG = ("context_budget:\n  enabled: true\n  clear_threshold_tokens: 100000\n"
+          "  growth_tokens: 75000\n")
 KILL_CONFIG = "context_budget:\n  enabled: false\n  clear_threshold_tokens: 100000\n"
 
 
@@ -181,15 +183,15 @@ def test_baseline_resets_on_drop_over_30_percent(tmp_path):
 # --- AC-3: Formel der wirksamen Schwelle, Default und Override -------------------
 
 def test_effective_threshold_formula_default_and_override():
-    assert hook_utils.CONTEXT_BUDGET_DEFAULT_GROWTH == 75_000
+    assert hook_utils.CONTEXT_BUDGET_DEFAULT_GROWTH == 60_000
 
     default = hook_utils.context_budget_settings({})
     assert default["threshold"] == 100_000
-    assert default["growth"] == 75_000
+    assert default["growth"] == 60_000
     eff = hook_utils.effective_context_threshold
-    assert eff(default, 100_000) == 175_000          # Cloud: Baseline + Wachstum
+    assert eff(default, 100_000) == 160_000          # Cloud: Baseline + Wachstum
     assert eff(default, 25_000) == 100_000           # lokal: absolute Schwelle gewinnt
-    assert eff(default, 25_001) == 100_001
+    assert eff(default, 40_001) == 100_001
     assert eff(default, None) == 100_000             # alte Messdatei ohne Baseline
     assert eff(default, "100000") == 100_000         # kein int -> nur absolute Schwelle
 
@@ -204,7 +206,7 @@ def test_effective_threshold_formula_default_and_override():
 
     for bad in ("75k", "50000", 999, 0, -5, 60000.0, True, None):
         s = hook_utils.context_budget_settings({"context_budget": {"growth_tokens": bad}})
-        assert s["growth"] == 75_000, (bad, s)
+        assert s["growth"] == 60_000, (bad, s)
         assert s["threshold"] == 100_000 and s["enabled"] is True
 
 
@@ -270,7 +272,7 @@ def test_post_bash_buckets_relative_to_effective_threshold(tmp_path):
     note = _post_bash(root, 225_000)  # +50k ueber der wirksamen Schwelle
     assert note is not None and "~225.000" in note and "Schwelle 175.000" in note, note
     usage = _usage(root)
-    assert usage["announced_bucket"] == 2 and usage.get("baseline_tokens") == 100_000, usage
+    assert usage["announced_bucket"] == 3 and usage.get("baseline_tokens") == 100_000, usage
 
 
 # --- AC-8: alte Messdatei ohne baseline_tokens ----------------------------------------

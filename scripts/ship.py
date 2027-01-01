@@ -223,6 +223,20 @@ def ohne_ci_hindernis(number: int, state: str) -> "str | None":
             "`Tests lokal: <Befehl> -> <Ergebnis>`")
 
 
+def abschluss_hindernis(number: int) -> "str | None":
+    """#1767: `Rot vorher:`/`Benutzt:` im PR-Text, Regel in `core/hooks/abschluss_zeilen.py`."""
+    guard = _guard_script()  # derselbe Hooks-Ordner, auch in Konsumenten-Projekten
+    if guard is None:
+        return None
+    if str(guard.parent) not in sys.path:
+        sys.path.insert(0, str(guard.parent))
+    try:
+        from abschluss_zeilen import hindernis
+    except ImportError:
+        return None
+    return hindernis(str(number), _gh)
+
+
 def classify(rollup: list) -> "tuple[str, list[str]]":
     """('none'|'pending'|'red'|'green', rote Check-Namen) aus `statusCheckRollup`."""
     if not rollup:
@@ -600,6 +614,11 @@ def main(argv: "list[str] | None" = None) -> int:
     if hindernis:
         _note(f"Keine automatische Prüfung vorhanden ({hindernis}): nicht gemergt. "
               "Tests lokal ausführen, Zeile `Tests lokal: ...` in den PR-Text, erneut ausliefern")
+        print("MERGED=no")
+        return 1
+    hindernis = abschluss_hindernis(number)
+    if hindernis:
+        _note(hindernis)
         print("MERGED=no")
         return 1
     gate = update_gate(number, args.timeout, args.interval)  # #1426: nacheinander ausliefern

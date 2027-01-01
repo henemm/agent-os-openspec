@@ -1,0 +1,21 @@
+# #1693: Klick auf den Dateinamen neben dem Bild öffnet es fenstergroß; Layout „Leitstand“, Ansicht „Klassisch“.
+klick 1105 234
+shell python3 scripts/herdr_app_bild.py einrichten; python3 scripts/herdr_app_cockpit.py einrichten
+shell bash tests/herdr_fenster/lupe.sh
+shell python3 -c "import sys; sys.path.insert(0, 'scripts'); import herdr_app_leiste as l; sys.exit(not l.umschalten('leitstand'))"
+tue openspec-cockpit.klassisch
+warte 12
+# Erst „Read 1 file“ aufklappen, dann steht der Dateiname da.
+klick 480 401
+warte 2
+bild 1-aufgeklappt
+pruefe herdr-app status | jq -e '.overlays == []'
+klick 600 401
+warte 1
+pruefe herdr-app status | jq -e '.overlays | index("openspec-bild") != null'
+warte 3
+bild 2-gross
+pruefe ! hc ls --json | grep -q openspec.bild
+taste Escape
+pruefe herdr-app status | jq -e '.overlays == []'
+bild 3-geschlossen

@@ -7,6 +7,86 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.147.1] - 2027-01-01
+
+### Fixed — Meldung einer anderen Sitzung hakt keine Frage an dich mehr ab (#1786)
+
+- „Für dich“: Meldungen anderer Sitzungen, die ohne Absenderangabe ankommen (per SSH statt `workflow.py melden` geschickt), haken offene Fragen nicht mehr ab und zählen nicht als deine Frage. Erkannt werden sie an der Terminal-Kennung am Anfang („Von imac/t1ab:“, „#120 (t1ab)“).
+- Beginnt eine Eingabe ohne Frage mit einer Ticketnummer, ist die Herkunft unklar: Die offene Frage bleibt stehen, bis du sie abhakst.
+- Der Hinweis beim Sitzungsstart nennt für andere Rechner `workflow.py melden`, das den Absender mitschickt.
+
+## [4.147.0] - 2026-12-31
+
+### Added — „Noch offen“ links unter der Sitzungsliste (#1780)
+
+- In der Ansicht „Klassisch“ steht links unter der Sitzungsliste je Sitzung mit offenen
+  Fragen oder Antworten eine Zeile mit deren Zahl, auch für Sitzungen auf anderen
+  Rechnern. Ein Klick öffnet die Sitzung.
+- Geschlossene Sitzungen bleiben unter „Geschlossen, noch offen“ mit ihrem letzten Namen
+  stehen, bis alles abgehakt ist. Ein Klick zeigt ihr Offenes rechts, „Zurück“ kehrt zur
+  laufenden Sitzung zurück. Ist nichts offen, fehlt der Block.
+
+## [4.146.0] - 2026-12-31
+
+### Added — „Für dich“: Fragen und Antworten bleiben stehen, bis du sie abhakst (#1779)
+
+- Rechts in der Herdr-App steht über dem Ticket „Für dich“: Antworten auf deine Fragen und Fragen an dich,
+  je Sitzung gesammelt, auch bei Sitzungen auf anderen Rechnern. Offene Fragen stehen oben.
+- Die Liste übersteht `/clear`, `/reload-plugins` und `/restart`. Sie leert sich nur durch Abhaken;
+  eine Frage hakt auch deine nächste Eingabe ohne Fragezeichen ab. Abgehaktes lässt sich zurückholen.
+- Deine Frage erkennt sie am Fragezeichen; `#Q` am Anfang nimmt auch alles andere auf.
+
+## [4.145.1] - 2026-12-31
+
+### Added — Ablage „Für dich“ je Sitzung (#1779)
+
+- Antworten auf Fragen des PO und Fragen an ihn werden je Terminal unter `~/.openspec/fuer-dich/` abgelegt
+  und überstehen `/clear`, `/reload-plugins` und `/restart`. Die Anzeige dazu folgt als eigene Auslieferung.
+
+## [4.145.0] - 2026-12-31
+
+### Added — Klick auf den Dateinamen öffnet das Bild groß (#1693)
+
+- Ein Klick auf den Dateinamen neben einem Bild in einer Sitzung öffnet die große Ansicht im ganzen Fenster
+  der Herdr-App, wie die Lupe darunter. Antwortet sie nicht, zeigt wie bisher der Finder die Datei.
+- Abschalten mit `OPENSPEC_BILD_KLICK=0`; Befehle, die Claude selbst ausführt, sind nicht betroffen.
+
+## [4.144.1] - 2026-12-31
+
+### Fixed — Bilder in Sitzungen lassen sich groß öffnen (#1693)
+- Unter jedem gelesenen oder geschickten Bild steht jetzt „🔍 Groß ansehen“ (bei mehreren „🔍 Groß ansehen (2 Bilder)“). Ein Klick öffnet das Bild über das ganze Fenster der Herdr-App, auch wenn die Sitzung auf einem anderen Rechner läuft. Nötig sind das Layout „Leitstand“ und ein erneutes `herdr_app_bild.py einrichten` und `herdr_app_cockpit.py einrichten`.
+- Die Bildansicht (⇧⌘I) findet jetzt auch Bilder, die Claude per `SendUserFile` geschickt hat, samt relativer Pfade. Bisher zählten nur mit `Read` geöffnete Bilder, sonst hieß es „Keine Bilder in dieser Sitzung“.
+- Der Secrets-Schutz hält Aufrufe eines Mods, die eine Umgebungsvariable lesen, nicht mehr für einen Dateizugriff.
+
+## [4.144.0] - 2026-12-31
+
+### Added — Prüffenster für die Herdr-App mit echtem Klick und echter Taste (#1772)
+
+- `python3 scripts/herdr_fenster.py starten <schritte.txt>` spielt die Linux-Fassung der Herdr-App auf einem GitHub-Rechner mit virtuellem Bildschirm durch, mit dem Stand der Arbeitskopie, und holt Bilder und Protokoll. Kein Fenster auf den Macs (#1514).
+- Behoben, damit gefunden: Bilder groß ansehen (#1311, #1448, #1693) scheiterte in der App immer, weil der Mod `TextEncoder` nutzte, das es dort nicht gibt. Belegt unter Linux im Prüffenster, auf dem Mac noch offen (#1693).
+
+## [4.143.0] - 2026-12-31
+
+### Changed — Vertagte Belege halten die Auslieferung an (#1771)
+
+- `Benutzt:` mit vertagtem Beleg („ausstehend“, „folgt“, „gesperrt“, „nicht geprüft“ …) zählt als fehlend.
+- Bei Änderungen an der Oberfläche ist Bild oder Aufzeichnung Pflicht; eigene Muster über `abschluss_zeilen: {oberflaeche: [...]}`.
+- Anleitung, `/00-intake` und Leitstand: Geht der gewünschte Weg nicht, erfährt das der PO vor dem Bau eines Ersatzes.
+
+## [4.142.0] - 2026-12-31
+
+### Added — Abschlusszeilen vor dem Zusammenführen (#1767)
+- Ändert ein PR Programmcode, führen `ship.py` und `gh pr merge` ihn nur zusammen, wenn `Rot vorher:` und `Benutzt:` mit Inhalt im PR-Text stehen (`entfällt, weil …` zählt).
+- Reine Doku-, Konfigurations- und Release-Änderungen sind ausgenommen. Abschalten je Projekt: `abschluss_zeilen: false`.
+
+## [4.141.0] - 2026-12-31
+
+### Changed — Sitzungen früher frisch (#1766)
+
+- Kontext-Schnitt ab 60.000 statt 75.000 Token über dem Grundkontext; der Hinweis während der Arbeit kommt alle 20.000 statt 50.000 Token erneut. Zurück: `context_budget.growth_tokens: 75000`.
+- Der Grundkontext kommt aus der ersten Antwort im Gesprächsprotokoll, nicht mehr aus der ersten (oft späten) Messung.
+- `token_tag.py` zeigt je Tag den Anteil der Hauptsitzungen mit über 160.000 Token.
+
 ## [4.140.0] - 2026-12-31
 
 ### Added — Leitstand bleibt nicht stehen, weil ein Ja fehlt (#1763)

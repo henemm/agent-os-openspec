@@ -85,3 +85,21 @@ class TestDotEnvFilesStillBlocked:
     def test_read_tool_dotenv_blocked(self, tmp_path):
         res = _run("secrets_guard.py", tmp_path, _read(str(tmp_path / ".env")))
         assert res.returncode == 2, res.stdout + res.stderr
+
+
+class TestModUmgebungsAufrufErlaubt:
+    """#1693: `$.env.get(…)` der Claude-Code-Mods liest eine Variable, keine Datei."""
+
+    @pytest.mark.parametrize("cmd", [
+        "grep -n '$.env.get(' hooks/lupe.tsx",
+        r"grep -n '\$\.env\.get' hooks/lupe.tsx",
+        "sed -n '/$.env.set(/p' hooks/lupe.tsx",
+    ])
+    def test_methodenaufruf_erlaubt(self, tmp_path, cmd):
+        for lauf in _run_both(tmp_path, cmd):
+            assert lauf.returncode == 0, lauf.stderr
+
+    @pytest.mark.parametrize("pfad", [".env.get", ".env.settings", "$HOME/.env", "$HOME.env", "x/.env"])
+    def test_dateien_bleiben_geschuetzt(self, tmp_path, pfad):
+        for lauf in _run_both(tmp_path, f"cat {pfad}"):
+            assert lauf.returncode == 2, lauf.stdout + lauf.stderr

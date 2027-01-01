@@ -202,15 +202,28 @@ def abgebrochen(protokoll) -> bool:
     return False
 
 
-def ist_leitstand(binary: str, term: str) -> bool:
-    """#1401: Terminal-Label `openspec.rolle=leitstand` laut `hc get <t> --json`; Fehler: nein."""
+def terminal_labels(binary: str, term: str) -> dict:
+    """Labels des Terminals laut `hc get <t> --json`; Fehler: leer."""
     try:
         out = subprocess.run([binary, "get", term, "--json"], capture_output=True, text=True,
                              timeout=PROMPT_TIMEOUT_S, stdin=subprocess.DEVNULL).stdout
         labels = json.loads(out).get("labels")
-        return isinstance(labels, dict) and labels.get("openspec.rolle") == "leitstand"
+        return labels if isinstance(labels, dict) else {}
     except Exception:
-        return False
+        return {}
+
+
+def ist_leitstand(binary: str, term: str) -> bool:
+    """#1401: Terminal-Label `openspec.rolle=leitstand`; Fehler: nein."""
+    return terminal_labels(binary, term).get("openspec.rolle") == "leitstand"
+
+
+def terminal_name(binary: str, term: str) -> str:
+    """#1780: Name der Sitzung wie in der App (Label `where` ohne „ / <Nummer>“); Fehler: leer."""
+    try:
+        return re.sub(r" / \d+$", "", str(terminal_labels(binary, term).get("where") or "")).strip()
+    except Exception:
+        return ""
 
 
 def thema_zug(event: str, payload: dict, term: str, binary: str = "") -> None:
@@ -414,8 +427,22 @@ def selbststart(term: str, binary: str, msg, cwd) -> None:
     return None
 
 
+def fuer_dich_zug(event: str, payload: dict, term: str, binary: str = "") -> None:
+    """#1779: Fragen und Antworten für „Für dich“ ablegen. Fail-open."""
+    try:
+        import fuer_dich
+        fuer_dich.zug(event, payload, term, sys.modules[__name__], binary)
+    except Exception:
+        pass
+
+
 def handle(payload: dict) -> None:
     event = payload.get("hook_event_name") if isinstance(payload, dict) else None
+    if event in ("PreToolUse", "PostToolUse"):  # nur AskUserQuestion (hooks.json)
+        ziel = _ziel()
+        if ziel is not None:
+            fuer_dich_zug(event, payload, ziel[1], ziel[0])
+        return
     if event not in ("Stop", "UserPromptSubmit", "SessionEnd"):
         return
     ziel = _ziel()
@@ -423,6 +450,7 @@ def handle(payload: dict) -> None:
         return
     binary, term, dev = ziel
     thema_zug(event, payload, term, binary)
+    fuer_dich_zug(event, payload, term, binary)
     if event == "UserPromptSubmit":
         _turn_claude(binary, term)
     msg = None

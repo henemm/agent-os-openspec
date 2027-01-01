@@ -1042,7 +1042,9 @@ _HERDR_BLOCK = (
     "  Kein Testfenster: nicht `HERDR_APP_HOME=… herdr-app up|open|run`, nicht `open -a Herdr`,\n"
     "  nicht `…/Herdr.app/Contents/MacOS/Herdr`.\n"
     "  Erlaubt: `herdr-app check` und `herdr-app shot` vom laufenden Fenster.\n"
-    "  Zeigt das Fenster die falsche Ansicht: Beleg „ausstehend“, der Leitstand nennt es dem PO.\n"
+    "  Klick, Taste oder andere Ansicht belegen: Prüffenster `python3 scripts/herdr_fenster.py starten\n"
+    "  <schritte.txt>` in agent-os-openspec (läuft unter Linux, nicht auf dem Mac, #1772).\n"
+    "  Geht es auch dort nicht: Beleg „ausstehend“, der Leitstand nennt es dem PO.\n"
     "  Override hebt diese Regel nicht auf."
 )
 
@@ -1241,6 +1243,16 @@ def main():
             "  ${CLAUDE_PLUGIN_ROOT}/core/hooks/ bzw. $_H aus dem Setup-Block — nie suchen.\n"
             "  Bewusst gewollt? User tippt 'override'."
         )
+
+    # 1f. `gh pr merge` an ship.py vorbei braucht dieselben Abschlusszeilen (#1767).
+    if workflow_enforced:
+        try:
+            from abschluss_zeilen import befehl_hindernis
+            zeilen_hit = befehl_hindernis(scan_cmd, Path.cwd())
+        except Exception:
+            zeilen_hit = None
+        if zeilen_hit:
+            block(f"BLOCKED: {zeilen_hit}")
 
     # 2. Git commands fast path
     # Tokenbasiert (Issue #1431). Die alte Form

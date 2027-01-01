@@ -113,7 +113,7 @@ strict_code_gate:
 # jede Datei mit "key"/"secret" als Substring im Namen (z.B. "...keyword_guard.py").
 secrets_guard:
   sensitive_patterns:
-    - "\\.env(rc)?\\b"
+    - "(?<!\\$)(?<!\\$\\\\)\\.env(rc)?\\b"
     - "credentials\\.json"
     - "service[_-]?account.*\\.json"
     - "private[_.]key"
