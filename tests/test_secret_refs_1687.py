@@ -1,0 +1,130 @@
+"""#1687: Ein blosses Erwaehnen einer Geheimnisdatei ist kein Zugriff.
+
+Beide Hooks laufen als Unterprozess mit echtem Payload (wie in einer Sitzung).
+MENTIONS: wurden gesperrt, obwohl keine Geheimnisdatei gelesen wird.
+ACCESSES: echte Zugriffe, die gesperrt bleiben muessen.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HOOKS_DIR = Path(__file__).resolve().parent.parent / "core" / "hooks"
+
+
+def _run(hook: str, tmp_path: Path, command: str) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    env["CLAUDE_PROJECT_DIR"] = str(tmp_path)
+    env["OPENSPEC_ACTIVE_WORKFLOW"] = ""
+    env.pop("OPENSPEC_ENV", None)
+    return subprocess.run(
+        [sys.executable, str(HOOKS_DIR / hook)],
+        input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}),
+        capture_output=True, text=True, env=env, cwd=str(tmp_path),
+    )
+
+
+MENTIONS = {
+    "herdr_task": 'herdr-app do space.new --name "#1 x" --task "Lies nie die .env, nutze cat nur fuer Notizen" --focus false | head -3',
+    "herdr_task_backticks": "herdr-app do space.new --task 'Die Datei `.env` bleibt zu' | head -3",
+    "hc_send": 'hc send mbp/t1 "Die Datei .env wird nicht gelesen" && hc read t1 | tail -3',
+    "hc_run_claude": 'hc run --bg --cwd /tmp/x -- claude "Die .env nicht lesen"; hc ls | head -3',
+    "melden": 'python3 core/hooks/workflow.py melden mbp/t1 "Fehlalarm bei .env behoben" | tail -2',
+    "melden_heredoc": "python3 core/hooks/workflow.py melden mbp/t1 \"$(cat <<'EOF'\nDie \"Datei\" .env und credentials.json\nEOF\n)\" | tail -2",
+    "echo_text": 'echo "keine .env angefasst"; cat notiz.md',
+    "printf_to_note": "printf 'Text ueber .env und credentials.json\\n' > notiz.md; head -2 notiz.md",
+    "grep_pattern": r'grep -n "\.env" core/hooks/bash_gate.py; cat notiz.md',
+    "grep_pattern_dash_e": r'grep -rn -e "credentials\.json" core | head',
+    "rg_pattern": r"rg -n '\.env' core | head",
+    "git_grep_pattern": r"cd x && git grep -n '\.env' | head",
+    "python_heredoc_attribute": (
+        "python3 - <<'EOF'\nfrom pathlib import Path\np = Path('tests/x.py'); t = p.read_text()\n"
+        "neu = '''r = subprocess.run([sys.executable], text=True, env=self.env)'''\n"
+        "p.write_text(t.replace('a', neu))\nEOF\ngrep -E '^OK' lauf.log | head"),
+    "python_heredoc_name_only": (
+        "python3 - <<'EOF'\nfrom pathlib import Path\nt = Path('doku.md').read_text()\n"
+        "print(t.count('.env'), '.env' in t)\nEOF\ncat notiz.md"),
+    "script_written_then_run": (
+        "cat > /tmp/pruef.py <<'EOF'\nname = '.env'\nprint(name)\nEOF\npython3 /tmp/pruef.py | head"),
+    "script_written_with_settings_path": (
+        "cat > /tmp/pruef.sh <<'EOF'\njq -r .x .claude/settings.json\nEOF\nbash /tmp/pruef.sh | head"),
+    "text_names_settings_path": "printf 'siehe .claude/settings.json\\n' > /tmp/iss.md",
+    "loop_reads_transcripts": 'for f in ~/.claude/projects/*.jsonl; do grep -c x "$f"; jq -r .a "$f"; done',
+    "ssh_heredoc_mention": "ssh host bash <<'EOF'\necho 'ohne .env'\nls | head\nEOF",
+}
+
+ACCESSES = {
+    "cat": "cat .env",
+    "head_path": "head -3 config/.env.local",
+    "sed_print": "sed -n '1,5p' .env",
+    "stdin_redirect": "cat < .env",
+    "no_space_redirect": "cat <.env",
+    "variable": 'F=.env; cat "$F"',
+    "loop": 'for f in .env; do cat "$f"; done',
+    "echo_xargs": "echo .env | xargs cat",
+    "echo_while_read": 'echo .env | while read f; do cat "$f"; done',
+    "echo_substitution_quoted": 'echo "$(cat .env)"',
+    "echo_as_argument": "cat $(echo .env)",
+    "echo_redirect_target": "echo X=1 >> .env; cat .env",
+    "echo_to_shell": "echo 'cat .env' | bash",
+    "task_substitution": 'herdr-app do space.new --task "$(cat .env)"',
+    "task_backtick": 'herdr-app do space.new --task "x `cat .env`"',
+    "herdr_argv": "herdr-app do space.new --argv '[\"bash\", \"cat .env\"]'",
+    "hc_send_substitution": 'hc send t1 "$(cat .env)"',
+    "hc_exec": "hc exec --on imac cat .env",
+    "ssh": "ssh host 'cat /srv/app/.env'",
+    "nested_shell": 'bash -c "cat .env"',
+    "nested_shell_substitution_text": "bash -c \"$(cat <<'EOF'\ncat .env\nEOF\n)\"",
+    "shell_heredoc": "bash <<'EOF'\ncat .env\nEOF",
+    "ssh_heredoc": "ssh host bash <<'EOF'\ncd /srv && head .env\nEOF",
+    "python_open": "python3 - <<'EOF' | head\nprint(open('.env').read())\nEOF",
+    "python_path_join": "python3 - <<'EOF' | head\nprint((root / '.env').read_text())\nEOF",
+    "python_variable": "python3 - <<'EOF' | head\np = '.env'\nprint(open(p).read())\nEOF",
+    "python_loop": "python3 - <<'EOF' | head\nfor p in ['a', '.env']:\n    print(open(p).read())\nEOF",
+    "python_subprocess": "python3 - <<'EOF' | head\nimport subprocess\nsubprocess.run('cat .env', shell=True)\nEOF",
+    "script_written_shell": "cat > /tmp/s.sh <<'EOF'\ncat .env\nEOF\nbash /tmp/s.sh",
+    "script_written_python": "cat > /tmp/s.py <<'EOF'\nprint(open('.env').read())\nEOF\npython3 /tmp/s.py | head",
+    "unquoted_heredoc": "python3 - <<EOF | head\nprint('''$(cat .env)''')\nEOF",
+    "xargs_heredoc": "xargs cat <<'EOF'\n.env\nEOF",
+    "list_file_xargs": "cat > liste <<'EOF'\n.env\nEOF\nxargs cat < liste",
+    "grep_then_cat": "grep -n X notiz.md; cat .env",
+    "pattern_and_file": "grep -n '.env' .env | head",
+    "attribute_named_file": "cat self.env",
+    "credentials": "cat credentials.json",
+    "pem": "cat server.pem; ls",
+    "broken_quotes": "cat .env 'offen",
+}
+
+# Nur secrets_guard wertet grep als Ausgabebefehl.
+GREP_ACCESSES = {
+    "grep_file": "grep KEY .env",
+    "grep_pattern_file_flag": "grep -f muster .env",
+    "grep_pattern_from_secret": "grep -f .env datei",
+    "rg_glob": "cat x | rg -g .env KEY",
+    "git_grep_path": "git grep KEY -- .env",
+    "grep_context": "grep -A 3 KEY .env",
+}
+
+
+@pytest.mark.parametrize("hook", ["secrets_guard.py", "bash_gate.py"])
+@pytest.mark.parametrize("name", MENTIONS)
+def test_mention_is_allowed(hook, name, tmp_path):
+    result = _run(hook, tmp_path, MENTIONS[name])
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("hook", ["secrets_guard.py", "bash_gate.py"])
+@pytest.mark.parametrize("name", ACCESSES)
+def test_access_stays_blocked(hook, name, tmp_path):
+    result = _run(hook, tmp_path, ACCESSES[name])
+    assert result.returncode == 2, ACCESSES[name]
+    assert "ecrets" in result.stderr
+
+
+@pytest.mark.parametrize("name", GREP_ACCESSES)
+def test_grep_access_stays_blocked(name, tmp_path):
+    assert _run("secrets_guard.py", tmp_path, GREP_ACCESSES[name]).returncode == 2

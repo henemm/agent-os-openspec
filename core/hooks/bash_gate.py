@@ -26,6 +26,7 @@ from hook_utils import (
     SECRETS_STAGING_HINT, secrets_staging_active,
 )
 setup_path()
+from secret_refs import references_secret_file  # gemeinsam mit secrets_guard (#1687)
 
 import os
 import re
@@ -833,59 +834,6 @@ def _writes_main_repo(segments: list, cwd: Path) -> "str | None":
     return None
 
 
-def _norm_token(token: str) -> str:
-    """#545: lexikalisch normalisiert (`//`, `./`, `..`, `~`), kein resolve(); Fehler → roh."""
-    try:
-        return os.path.normpath(os.path.expanduser(token)).replace(os.sep, "/")
-    except (OSError, RuntimeError, ValueError):
-        return token
-
-
-def _is_sensitive(path: str, patterns: list, normalize: bool = False) -> bool:
-    """`normalize` (#545): zusaetzlich die normalisierte Schreibweise pruefen, roh bleibt."""
-    candidates = (path, _norm_token(path)) if normalize else (path,)
-    return any(re.search(p, c, re.IGNORECASE) for p in patterns for c in candidates)
-
-
-def _matches_file_token(command: str, patterns: list, normalize: bool = False) -> bool:
-    """True, wenn eines der Muster auf ein echtes DATEI-Token des Befehls passt.
-
-    Freitext-Argumente von -m/--body/--title/-F (Commit-Messages, PR-/Issue-
-    Bodies, grep-Muster hinter diesen Flags) sind keine Datei-Token und werden
-    ausgenommen — genau diese Freitexte erzeugten die False-Positives aus #53.
-
-    Sicherheit: Bei verschachtelter Shell (`sh -c "…"`, `eval`) oder shlex-
-    Parse-Fehler (kaputte Quotes) faellt die Pruefung auf den bisherigen Roh-
-    Scan zurueck — sonst koennte ein Zugriff in quoted Code das Gate umgehen.
-    Identisches Muster wie die gleichnamige Funktion in secrets_guard.py
-    (kein Guard-Drift).
-    """
-    if re.search(r"\b(?:ba|z|da|k)?sh\s+-c\b|\beval\b", command):
-        return _is_sensitive(command, patterns)
-    try:
-        tokens = shlex.split(command, posix=True)
-    except ValueError:
-        return _is_sensitive(command, patterns)
-    skip_next = False
-    for tok in tokens:
-        if skip_next:
-            skip_next = False
-            continue
-        if tok in SECRETS_FREETEXT_FLAGS:
-            skip_next = True
-            continue
-        if tok.startswith("-"):
-            continue  # Flag (auch --body=… Attached-Form) — kein Datei-Token
-        if _is_sensitive(tok, patterns, normalize):
-            return True
-    return False
-
-
-def _references_sensitive_file(command: str, patterns: list) -> bool:
-    """Sensibles Muster auf echtem Datei-Token (Issue #53) — siehe _matches_file_token."""
-    return _matches_file_token(command, patterns)
-
-
 def _outputs_content(command: str) -> bool:
     return any(re.search(p, command) for p in CONTENT_OUTPUT_COMMANDS)
 
@@ -1282,8 +1230,8 @@ def main():
         pass
 
     def _secrets_check(sensitive: list, always: list) -> None:
-        if _references_sensitive_file(scan_cmd, sensitive) and _outputs_content(scan_cmd):
-            if _references_sensitive_file(scan_cmd, always):
+        if _outputs_content(scan_cmd) and references_secret_file(scan_cmd, sensitive):
+            if references_secret_file(scan_cmd, always):
                 block("BLOCKED: Secrets guard — sensitive credentials/keys.")
             if not secrets_staging_active():  # Worktree-Marker, OPENSPEC_ENV (#864)
                 block(f"BLOCKED: Secrets guard — .env file. {SECRETS_STAGING_HINT}")
