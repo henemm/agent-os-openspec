@@ -252,7 +252,8 @@ claude plugin update agent-os-openspec
 In offenen Sitzungen danach `/reload-plugins` eingeben.
 
 Das Plugin erledigt Installieren und Nachladen auch selbst. Was dabei zuletzt geschah, steht je
-Rechner in `~/.claude/openspec/plugin_refresh.log`
+Rechner in `~/.claude/openspec/plugin_refresh.log`; blieb ein Ordner auf einem alten Stand, steht er dort
+mit Grund als „nicht aktualisiert: …“
 ([Einzelheiten](architektur.md#plugin-aktualisierung-aller-sitzungen-746-ausnahme-von-herdr-tippt-nie)).
 
 **Plugin-Aufräumer (#1664):** Auf den Macs entfernt ein stündlicher Dienst alte Plugin-Fassungen und
