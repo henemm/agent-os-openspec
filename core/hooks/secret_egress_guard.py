@@ -323,6 +323,44 @@ def find_leaks(tool_name: str, tool_input: dict, cfg: dict, root: Path) -> "list
     return hits
 
 
+_SUBST_END_RE = re.compile(r"([^)`]*)([)`].+)", re.DOTALL)
+_REST_PIECES_RE = re.compile(r"\d*>{1,2}&?[^;&|()`>]*|[;&|()`]+|[^;&|()`>]+")
+# Steht unmittelbar vor einer Befehlsersetzung '>' oder 'tee', ist ihr Ergebnis
+# selbst das Schreibziel (`> $(ls -d x 2>/dev/null)/datei`).
+_WRITES_TO_SUBST_RE = re.compile(r"(?:>\s*[^\s>]*|(?:^|[\s/;&|(])tee\s[^;&|()<>]*)$")
+
+
+def _in_write_target(before: str) -> bool:
+    """Liegt das Ende von `before` in einer Befehlsersetzung, die selbst
+    Schreibziel ist? Ohne erkennbaren Anfang der Ersetzung: ja (im Zweifel
+    bleibt es beim Block)."""
+    openers, depth = [], 0
+    for pos in range(len(before) - 1, -1, -1):
+        if before[pos] == ")":
+            depth += 1
+        elif before[pos] == "(":
+            if depth:
+                depth -= 1
+            else:
+                openers.append(pos)
+    if before.count("`") % 2:
+        openers.append(before.rindex("`"))
+    return not openers or any(_WRITES_TO_SUBST_RE.search(before[:pos]) for pos in openers)
+
+
+def _split_device_target(target: str, before: str) -> "tuple[str, list[str]]":
+    """Trennt `/dev/null)/core/x.py` in Ziel und Rest (#1717).
+
+    In `G=$(ls -d x 2>/dev/null)/core/x.py` endet die Umleitung an der Klammer
+    (oder am Backtick), der Rest gehoert zum Wert. Er kommt in Stuecken zurueck
+    und wird weiter geprueft: `$(x 2>/dev/null)>/etc/foo` schreibt wirklich.
+    """
+    m = _SUBST_END_RE.fullmatch(target)
+    if not m or m.group(1) not in _ALLOWED_DEVICES or _in_write_target(before):
+        return target, []
+    return m.group(1), _REST_PIECES_RE.findall(m.group(2))
+
+
 def _shell_write_targets(command: str) -> "list[str]":
     """Ziel-Pfade von '>', '>>' und 'tee' in einem Bash-Kommando (Issue #97).
 
@@ -362,6 +400,10 @@ def _shell_write_targets(command: str) -> "list[str]":
         m = re.match(r"^\d*>{1,2}(.*)$", tok)
         if m:
             target = m.group(1) or (tokens[i + 1] if i + 1 < len(tokens) else "")
+            target, rest = _split_device_target(target, " ".join(tokens[:i]))
+            if rest:
+                # Rest hinter der Ersetzung als eigene Token weiterpruefen.
+                tokens[i:i + (1 if m.group(1) else 2)] = [">" + target, *rest]
             target = _strip_trailing_shell_noise(target)
             if target and target not in _ALLOWED_DEVICES and not re.match(r"^&\d+$", target):
                 targets.append(target)
