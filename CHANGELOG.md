@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.6] - 2027-01-01
+
+### Tests — Leitstand leert trotz Hintergrundbefehlen, nie mitten im Zug (#1705)
+
+- Ursache behoben mit #1723: Ein zu Ende gegangener Zug mit laufendem Hintergrundbefehl
+  (`working`, „1 shell still running“) zählt als ruhend.
+- Neuer Test: Ein Leitstand, dessen Zug noch arbeitet, wird beim Leeren nie unterbrochen.
+
 ## [4.150.5] - 2027-01-01
 
 ### Fixed — Fertige Sitzung schließt sich auch im Hauptordner (#1726)
