@@ -39,6 +39,8 @@ _PROJEKTE = {}       # Rechner -> {Adresse: Projektlabel oder ""}, fuer Sitzunge
 _RUHE = {}           # Rechner -> {Adresse: Labels/status_ms ruhender Sitzungen} (#1613)
 RUHEND = ("done", "idle")
 STILLSTAND = 600     # Sekunden Ruhe, ab denen eine Sitzung mit turn=claude als Stillstand gilt
+UNLESBAR = "?"       # am Ende der gemerkten Menge: `gh` war unlesbar und das ist gemeldet (#1763)
+PO_RUNDEN = 3        # jede dritte Runde: Steht das Ziel, antwortet der PO nicht (#1763)?
 KOPF = "Wartemeldung (automatische Meldung von Herdr, nicht vom PO):"
 
 
@@ -489,18 +491,25 @@ def _labels(d: dict) -> set:
     return {str(x.get("name")).lower() for x in d.get("labels") or []}
 
 
-def startbar_signatur(gelesen: dict):
-    """#1642/#1694: Menge der startbaren Teile als Text: offene Issues ohne Label `epic`/`ruht`
-    und ohne Sitzung (Sitzungsname nennt `#N`), deren Epic (`parent`) offen ist und das Label
-    `epic:freigegeben` trägt. None, wenn `gh` nichts Lesbares liefert (dann lieber wecken)."""
+def _offene_issues():
+    """Offene Issues mit `number`, `labels`, `url`, `parent_issue_url`; None: nicht lesbar. #1763:
+    über die REST-Schnittstelle, denn `gh issue list --json parent` kennt gh 2.46 nicht."""
     try:
-        r = subprocess.run(["gh", "issue", "list", "--state", "open", "--limit", "500",
-                            "--json", "number,labels,parent"], capture_output=True, text=True,
-                           timeout=30)
-        daten = json.loads(r.stdout) if r.returncode == 0 else None
+        r = subprocess.run(["gh", "api", "repos/{owner}/{repo}/issues?state=open&per_page=100",
+                            "--paginate", "--jq", ".[] | select(.pull_request == null) | "
+                            "{number, labels, url, parent_issue_url}"],
+                           capture_output=True, text=True, timeout=30)
+        return [json.loads(z) for z in r.stdout.splitlines() if z.strip()] if r.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    if not isinstance(daten, list):
+
+
+def startbar_signatur(gelesen: dict):
+    """#1642/#1694: Menge der startbaren Teile als Text: offene Issues ohne Label `epic`/`ruht`
+    und ohne Sitzung (Sitzungsname nennt `#N`), deren Epic im selben Repo offen ist und das Label
+    `epic:freigegeben` trägt. None, wenn `gh` nichts Lesbares liefert."""
+    daten = _offene_issues()
+    if daten is None:
         return None
     belegt = set()
     for sitzungen in gelesen.values():
@@ -508,10 +517,9 @@ def startbar_signatur(gelesen: dict):
             if isinstance(info, dict):
                 belegt.update(int(n) for n in re.findall(r"#(\d+)", str(info.get("name") or "")))
     try:
-        frei = {d["number"] for d in daten if "epic:freigegeben" in _labels(d)}
+        frei = {d["url"] for d in daten if "epic:freigegeben" in _labels(d)}
         offen = {d["number"] for d in daten
-                 if not _labels(d) & {"epic", "ruht"}
-                 and isinstance(d.get("parent"), dict) and d["parent"].get("number") in frei}
+                 if not _labels(d) & {"epic", "ruht"} and d.get("parent_issue_url") in frei}
     except (KeyError, TypeError, AttributeError):
         return None
     return ",".join(str(n) for n in sorted(offen - belegt))
@@ -524,6 +532,30 @@ def startbar_zeile(sig):
     if not sig:
         return "kein Teil eines freigegebenen Epics startbar, nichts zu füllen"
     return "startbar: " + ", ".join("#" + n for n in sig.split(","))
+
+
+def _gemeldet(sig_alt) -> bool:
+    """#1763: Wurde schon gemeldet, dass `gh` nichts Lesbares liefert?"""
+    return (sig_alt or "").endswith(UNLESBAR)
+
+
+def _bleibt_stumm(sig, sig_alt) -> bool:
+    """#1642: gleiche startbare Menge wie bei der letzten Prüfung; #1694: leere Menge (kein Teil
+    eines freigegebenen Epics) weckt nie; #1763: nicht Lesbares weckt nur einmal, bis sich die
+    Menge ändert."""
+    if sig is None:
+        return _gemeldet(sig_alt)
+    return not sig or sig_alt is not None and sig == sig_alt.removesuffix(UNLESBAR)
+
+
+def _pruef_text(frei: int, sig) -> str:
+    if sig is None:
+        return ("Auslastungsprüfung (automatische Meldung von Herdr, nicht vom PO): Welche Teile startbar sind, "
+                "ließ sich nicht lesen (`gh api` scheitert in diesem Projekt). Behebe das; freie Plätze "
+                f"laut Zählung: {frei}. Gemeldet wird es nur einmal.")
+    return (f"Auslastungsprüfung: {frei} Plätze frei (automatische Meldung von Herdr, nicht vom PO); nur Teile "
+            "freigegebener Epics (Label epic:freigegeben) ohne Sitzung prüfen und starten, siehe Abschnitt "
+            "„Auslasten“ in leitstand.md.")
 
 
 def _pruef_speichern(pfad: Path, zeit: float, sig=None) -> None:
@@ -607,6 +639,21 @@ def projekt_arbeitet(ich: dict, selbst: str, frist: float = 8) -> bool:
     return False
 
 
+def _po_wecken(selbst: str) -> "str | None":
+    """#1763: Wecktext, wenn das Ziel steht oder der PO nicht antwortet. Fail-open."""
+    ich = {}
+
+    def ruht() -> bool:
+        ich.update(_hc("", ["get", selbst, "--json"]))
+        return _status(ich) in RUHEND
+
+    try:
+        import leitstand_wecken
+        return leitstand_wecken.wecken(selbst, ruht, lambda: projekt_arbeitet(ich, selbst))
+    except Exception:
+        return None
+
+
 def main() -> int:
     ereignis = None
     try:
@@ -659,7 +706,7 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
     pfad, ppfad = ordner / f"{datei}.json", ordner / f"{datei}.pruefung"
     stand, soll_, frist = _laden(pfad), soll(), pruef_frist()
     letzte = _letzte_pruefung(ppfad, ereignis)
-    sig_alt = _sig_laden(ppfad)
+    sig_alt, runde = _sig_laden(ppfad), 0
     while True:
         if os.getppid() != eltern or (claude and not _lebt(claude)):
             return 0
@@ -674,22 +721,26 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
             continue
         stand = neu
         zeilen += themen_erledigen(neu, gelesen, selbst, projekt=projekt)
+        runde += 1
+        po_text = _po_wecken(selbst) if not zeilen and runde % PO_RUNDEN == 0 else None
+        if po_text:
+            sys.stderr.write(po_text + "\n")
+            sys.stderr.flush()
+            return 2
         jetzt = time.time()
         frist_um = letzte is None or jetzt - letzte >= frist
         sig = startbar_signatur(gelesen) if frist_um or zeilen else None
-        # #1642: gleiche startbare Menge wie bei der letzten Prüfung: stumm;
-        # #1694: leere Menge (kein Teil eines freigegebenen Epics) weckt nie
-        if frist_um and not zeilen and sig is not None and (sig == sig_alt or not sig):
+        if frist_um and not zeilen and _bleibt_stumm(sig, sig_alt):
             letzte = jetzt
-            _pruef_speichern(ppfad, jetzt, sig)
+            sig_alt = sig_alt if sig is None else sig + (UNLESBAR if _gemeldet(sig_alt) else "")
+            _pruef_speichern(ppfad, jetzt, sig_alt)
         elif zeilen or frist_um:  # #1560 AC-1: turn nur bei Meldung oder fälliger Prüfung
             bauend = bauend_zaehlen(gelesen)
             text = [KOPF] + zeilen if zeilen else None
             if not zeilen and faellig(letzte, jetzt, bauend, soll_, frist):
-                text = [f"Auslastungsprüfung: {soll_ - bauend} Plätze frei (automatische Meldung "
-                        "von Herdr, nicht vom PO); nur Teile freigegebener Epics "
-                        "(Label epic:freigegeben) ohne Sitzung prüfen und starten, "
-                        "siehe Abschnitt „Auslasten“ in leitstand.md."]
+                text = [_pruef_text(soll_ - bauend, sig)]
+                if sig is None:
+                    sig_alt = (sig_alt or "") + UNLESBAR
             letzte = jetzt
             if sig is not None and not zeilen:  # nur die Prüfung selbst merkt die Menge
                 sig_alt = sig

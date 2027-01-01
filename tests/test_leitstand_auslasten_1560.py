@@ -289,7 +289,11 @@ def _gh(welt, issues):
     gh.write_text('#!/bin/sh\necho "$@" >> "$FAKE/gh-args"\ncat "$FAKE/gh.json"\n')
     gh.chmod(0o755)
     welt.fake.mkdir(parents=True, exist_ok=True)
-    (welt.fake / "gh.json").write_text(json.dumps(issues))
+    url = "https://api.github.com/repos/demo/demo/issues/{}".format
+    (welt.fake / "gh.json").write_text("".join(json.dumps({
+        "number": i["number"], "labels": i["labels"], "url": url(i["number"]),
+        "parent_issue_url": i.get("fremd") or (url(i["parent"]["number"]) if i.get("parent") else None),
+    }) + "\n" for i in issues))  # #1763: Zeilen wie aus `gh api … --jq`
 
 
 EPIC = {"name": "epic"}
@@ -350,13 +354,14 @@ def test_1694_signatur_nur_teile_freigegebener_epics(welt, lw, monkeypatch):
         {"number": 14, "labels": [], "parent": {"number": 4}},                  # hat Sitzung
         {"number": 15, "labels": [], "parent": {"number": 99}},                 # Epic nicht offen
         {"number": 16, "labels": [EPIC], "parent": {"number": 4}},              # selbst Epic
+        {"number": 18, "labels": [], "fremd": "https://api.github.com/repos/demo/x/issues/4"},
         {"number": 17, "labels": [FREIGEGEBEN]},                                # Epic-Label ohne Teile
     ])
     sitzungen = {"": {"t5": {"name": "#14 Kurztitel"}}}
     assert lw.startbar_signatur(sitzungen) == "7,9"
-    # der echte Aufruf muss das Epic (`parent`) mitliefern
+    # der echte Aufruf muss das Epic mitliefern, ohne ein Feld, das gh 2.46 nicht kennt (#1763)
     aufruf = (welt.fake / "gh-args").read_text()
-    assert "parent" in aufruf and "labels" in aufruf and "number" in aufruf
+    assert aufruf.startswith("api ") and "parent_issue_url" in aufruf and "--paginate" in aufruf
 
 
 def test_1694_signatur_ohne_freigegebenes_epic_leer(welt, lw, monkeypatch):

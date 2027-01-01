@@ -276,7 +276,8 @@ def test_frage_wird_einmal_nachgefragt_und_gilt_dann_als_erledigt(welt):
     seit = welt.zustand["seit"]
     assert FRAGE in welt.stop("Sitzung zwei ist gestartet.")
     assert welt.stop(f"Sitzung zwei ist gestartet.\n❗ Du: {FRAGE}", stop_hook_active=True) == ""
-    assert welt.zustand == {"frage": FRAGE, "seit": seit}      # Wartezeit läuft weiter
+    assert (welt.zustand["frage"], welt.zustand["seit"]) == (FRAGE, seit)      # Wartezeit läuft weiter
+    assert "nachgefragt" not in welt.zustand
     welt.stop("Alles fertig.")
     assert welt.stop("Alles fertig.", stop_hook_active=True) == ""
     assert welt.zustand == {}
