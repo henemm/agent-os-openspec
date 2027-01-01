@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """`workflow.py neustarten <Adresse>` (#1757): ruhende Sitzung per `/restart` neu starten.
 
-Claude Code lädt dabei die installierte Version, löst das Modell neu auf und lädt das Plugin;
-das Gespräch bleibt (`--resume`). Getippt wird nur, wenn die Sitzung ruht (done/idle) und die
+Claude Code lädt dabei die installierte Version und das Plugin; das Gespräch bleibt (`--resume`).
+Das Modell wird nur bei Sitzungen neu aufgelöst, die mit einem Kurznamen (`--model opus|sonnet`)
+gestartet wurden; sonst kann `/restart` das bisherige Modell festschreiben (#1760). Getippt wird nur, wenn die Sitzung ruht (done/idle) und die
 Eingabezeile leer ist. Lehnt Claude Code ab, weil Remote Control verbunden ist, wird sie über
 `/remote-control` getrennt; nach dem Neustart verbindet sie sich von selbst wieder
 (`remoteControlAtStartup`). Adresse wie bei `melden`: `<t>` oder `<rechner>/<t>`."""
@@ -18,6 +19,8 @@ import melden
 TAKT_S = 1.0
 FRIST_S = 60.0
 FERTIG = "Session resumed"
+# Bringt der Neustart eine andere Version mit, steht statt FERTIG eine dieser Zeilen da (#1760).
+ERFOLG = (FERTIG, "Successfully updated from", "Successfully downgraded from")
 RC_SPERRE = "Can't restart while Remote Control is connected"
 RC_GETRENNT = "Remote Control disconnected."
 RC_MENUE = "Disconnect this session"
@@ -94,14 +97,14 @@ def neustarten(adr: str, schlafen=None) -> "tuple[bool, str]":
             return False, f"{adr} ruht nicht (Status {status.get('state', 'unbekannt')})"
         if hk.eingabe_art(_bild(r, t).encode()) != "leer":
             return False, f"{adr}: Eingabezeile nicht leer oder nicht lesbar"
-        marke = _befehl(r, t, "/restart", schlafen, FERTIG, RC_SPERRE)
+        marke = _befehl(r, t, "/restart", schlafen, *ERFOLG, RC_SPERRE)
         if marke == RC_SPERRE:
             if not _rc_trennen(r, t, schlafen):
                 return False, f"{adr}: Remote Control ließ sich nicht trennen"
-            marke = _befehl(r, t, "/restart", schlafen, FERTIG)
+            marke = _befehl(r, t, "/restart", schlafen, *ERFOLG)
     except (OSError, ValueError, lf.subprocess.SubprocessError) as e:
         return False, f"{adr}: {e}"
-    if marke != FERTIG:
+    if marke not in ERFOLG:
         return False, f"{adr}: kein „{FERTIG}“ nach /restart innerhalb {int(FRIST_S)} s"
     return True, adr
 
