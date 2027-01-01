@@ -246,3 +246,43 @@ def test_umsortieren_erhaelt_verweis_und_dateirechte(world, tmp_path):
     ok(world.run("update"))
     assert _stand(world)[str(root)] == NEU
     assert world.installed.is_symlink() and echt.stat().st_mode & 0o777 == 0o600
+
+
+# --- #1792: über SSH gestartet fehlt ~/.local/bin im PATH
+
+def _einrichter(tmp_path, monkeypatch, quelle):
+    """Installation mit beiden Einrichtern; PATH wie über SSH, `herdr-app` nur in ~/.local/bin."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "core" / "hooks"))
+    import plugin_refresh as pr
+    home, scripts = tmp_path / "home", tmp_path / "plugin" / "scripts"
+    for ordner in (scripts, home / ".local/bin", home / ".claude/plugins",
+                   home / ".config/herdr-app/mods/openspec-cockpit"):
+        ordner.mkdir(parents=True)
+    for name in ("herdr_app_cockpit.py", "herdr_app_leitstand.py"):
+        (scripts / name).write_text(quelle, encoding="utf-8")
+    app = home / ".local/bin/herdr-app"
+    app.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    app.chmod(0o755)
+    (home / ".config/herdr-app/mods/openspec-cockpit/installation.json").write_text("{}")
+    (home / ".claude/plugins/installed_plugins.json").write_text(json.dumps({"plugins": {
+        PLUGIN_ID: [{"scope": "user", "version": NEU, "installPath": str(tmp_path / "plugin")}]}}))
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.delenv("HERDR_APP_HOME", raising=False)
+    monkeypatch.delenv("OPENSPEC_PLUGIN_REFRESH_BIN_DIRS", raising=False)
+    return pr, home / ".claude/openspec/plugin_refresh.log"
+
+
+def test_einrichten_findet_herdr_app_ohne_local_bin_im_path(tmp_path, monkeypatch):
+    pr, log = _einrichter(tmp_path, monkeypatch,
+                          "import subprocess\nsubprocess.run(['herdr-app', 'check'], check=True)\n")
+    assert pr.sync_cockpit() is True and pr.sync_leitstand() is True
+    assert "Cockpit neu eingerichtet\n" in log.read_text(encoding="utf-8")
+
+
+def test_gescheitertes_einrichten_nennt_den_grund(tmp_path, monkeypatch):
+    pr, log = _einrichter(tmp_path, monkeypatch, "raise SystemExit('Fehler: Layout kaputt')\n")
+    assert pr.sync_cockpit() is False and pr.sync_leitstand() is False
+    text = log.read_text(encoding="utf-8")
+    assert "Cockpit nicht neu eingerichtet: Fehler: Layout kaputt\n" in text
+    assert "Leitstand-Vorlage nicht erneuert: Fehler: Layout kaputt\n" in text
