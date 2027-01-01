@@ -23,6 +23,7 @@ from pathlib import Path
 
 ANTWORT_ALT_S = 14 * 86400
 ANTWORTEN = 10
+PUSH_FELDER = ("push", "push_da", "versuche", "gesendet")  # leitstand_wecken.py, je Frage; der Abstand gilt über Fragen hinweg
 SPERRE = "Permission for this action was denied by the Claude Code auto mode classifier"
 
 _OFFEN_RE = re.compile(
@@ -195,7 +196,7 @@ def sperre_im_zug(protokoll) -> bool:
 
 
 def _frage_loeschen(z: dict) -> None:
-    for k in ("frage", "seit", "nachgefragt", "davor"):
+    for k in ("frage", "seit", "nachgefragt", "davor") + PUSH_FELDER:
         z.pop(k, None)
 
 
@@ -208,6 +209,8 @@ def _frage_fuehren(term: str, frage, aktiv: bool) -> "str | None":
                 z.pop("eingang", None)  # wiederholt: die Eingaben danach waren keine Antwort
             else:
                 z["seit"] = time.time()
+                for k in PUSH_FELDER:  # eine neue Frage wird für sich benachrichtigt
+                    z.pop(k, None)
                 if alt and not _eingang_uebernehmen(z):
                     z["davor"] = alt
             z["frage"] = frage
@@ -234,7 +237,8 @@ def betrifft(term: str, text: str) -> bool:
     """Vorprüfung ohne `hc`: Gibt es an diesem Zugende etwas zu tun?"""
     if abgeschaltet():
         return False
-    return bool(frage_von(text) or lies(term).get("frage")) or meldet_offenes(text)
+    z = lies(term)
+    return bool(frage_von(text) or z.get("frage") or z.get("ziel") or z.get("geweckt")) or meldet_offenes(text)
 
 
 def zugende(term: str, text: str, payload: dict, arbeitet) -> "str | None":
@@ -259,11 +263,19 @@ def eingabe(term: str, prompt, entscheidung) -> None:
     text = entscheidung.HUELLE.sub("", prompt).strip()
     if not text or entscheidung.FREMD.match(text) or _AUTOMATISCH_RE.match(text):
         return
+    from fuer_dich import _MELDUNG  # Meldungen ohne Umschlag erkennt #1786
     ja_nein = _JA_NEIN_RE.match(text)
-    if not ja_nein and (_WEITER_RE.fullmatch(text) or _nur_fragen(text)):
+    antwort = ja_nein or not (_WEITER_RE.fullmatch(text) or _nur_fragen(text))
+    if _MELDUNG.match(text):
         return
     with zustand(term) as z:
+        for k in ("ziel", "stop", "geweckt", "gemeldet"):  # der PO ist da: Wecken und Melden zählen neu
+            z.pop(k, None)
+        if z.get("push"):
+            z["push_da"] = True  # Aufforderung nicht mehr anmahnen, ein schon erfolgter Aufruf zählt
         if z.get("frage"):
+            z["push_zeit"] = time.time()  # und braucht so bald keine Benachrichtigung
+        if z.get("frage") and antwort:
             neu = {"frage": z["frage"], "antwort": _kurz(text, 3000), "zeit": time.time()}
             if z.get("davor"):
                 neu["davor"] = z["davor"]
@@ -271,6 +283,7 @@ def eingabe(term: str, prompt, entscheidung) -> None:
             if ja_nein or _KLAR_RE.fullmatch(text):
                 _eingang_uebernehmen(z)
                 _frage_loeschen(z)
+                z.pop("push_zeit", None)
 
 
 def _nur_fragen(text: str) -> bool:
