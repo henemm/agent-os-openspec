@@ -56,7 +56,7 @@ Sofort-Pause für Claude:
 ## Override Token
 
 Einmal-Bypass für Schutzprüfungen:
-- User sagt **"override"** → `phase_listener.py` erstellt den Token (gilt eine Stunde, Protokoll in `.claude/user_override_token.json`).
+- User sagt **"override"** → `phase_listener.py` erstellt den Token (gilt eine Stunde, Protokoll in `.claude/user_override_token.json`), auch bei `framework.enabled: false` (#1762; der Stop-Lock bleibt dort aus).
 - `bash_gate.py` und die Schutz-Hooks prüfen den Token und lassen die gesperrte Aktion zu.
 - Keywords konfigurierbar via `openspec.yaml` → `override_token`.
 
