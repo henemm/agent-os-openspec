@@ -63,6 +63,8 @@ def start_hinweis() -> str:
             "--label where=\"<Name> / 1\" --cwd <Pfad> env PATH=\"/opt/homebrew/bin:$PATH\" "
             "claude \"<Auftrag>\"`\n"
             "- `hc send <Terminal> \"<Text>\"`, `hc --skill`, `herdr-app --skill`\n"
+            # `ssh <rechner> hc send` kennt keinen Absender, die Meldung gälte als Eingabe des PO (#1786).
+            "- Anderer Rechner: `workflow.py melden <Rechner>/<t> …`\n"
             "- Schließen: `herdr-app do space.close --id <herdr.space> "
             "--confirmed true`, nie ohne --id; selbst: `close-self`\n"
             "- Nur das eigene Projekt (außer PO nennt andere)")

@@ -25,6 +25,10 @@ _BEFEHL = re.compile(r"/[\w:.-]+(?:\s|$)")  # nicht: hineingezogene Datei „/Us
 _KNOPF = re.compile(r"Antwort auf deine Frage „.*?“: ", re.S)  # Karte der App (entscheidungen.js)
 _GRUNDLAGE = re.compile(r"Zu deiner Frage „.*?“ fehlt die Grundlage: ", re.S)  # von selbst gesendet (main.js)
 _FUSSZEILE = re.compile(r"^\s*(?:❗|‼|⚙|✅|⏳)")
+# Meldung einer anderen Sitzung ohne Umschlag (`ssh <rechner> hc send`): Terminal als Absender vorn (#1786)
+_TERMINAL = r"(?:[\w.-]+/)?t\d[0-9a-z]*\b"
+_MELDUNG = re.compile(rf"(?:Von\s+{_TERMINAL}[^\n:?]{{0,60}}:|{_TERMINAL}\s*:|[\w./-]*#\d+\s*\({_TERMINAL})")
+_TICKET = re.compile(r"[\w./-]*#\d+\b")  # beginnt wie eine Meldung: Herkunft unklar, nichts abhaken
 
 
 def pfad(term: str) -> Path:
@@ -100,12 +104,12 @@ def _eingabe(stand: dict, payload: dict, h) -> None:
     ganz = _EINGEFUEGT.fullmatch(prompt.strip()) and prompt.count("</pasted_content") == 1
     text = (e.HUELLE.sub("", prompt) if ganz else prompt).strip()  # die App hüllt Eingaben ganz ein
     if (not text or text.startswith(_FORTSETZUNG) or _BEFEHL.match(text) or _GRUNDLAGE.match(text)
-            or e.FREMD.match(prompt) or e.FREMD.match(text)):
+            or e.FREMD.match(prompt) or e.FREMD.match(text) or _MELDUNG.match(text)):
         return
     marke = e.MARKE.match(text)
     eigen = _EINGEFUEGT.sub(" ", text)
     fragt = not marke and bool(re.match(r"#Q\d*\b", text) or _fragt(_KNOPF.sub("", eigen, count=1), h))
-    if fragt and startauftrag(text):
+    if (fragt and startauftrag(text)) or (not fragt and _TICKET.match(text)):
         return
     zug, esc = stand.get("zug"), h.abgebrochen(payload.get("transcript_path"))
     if zug and (zug.get("id") or (esc and not zug.get("esc"))):  # beantwortet oder mit Esc abgebrochen
