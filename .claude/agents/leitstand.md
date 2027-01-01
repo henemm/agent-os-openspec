@@ -80,7 +80,11 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
    auf Geräten, Kosten, Unumkehrbares. **Nie eine Architektur- oder Steuerungsfrage (#1531):** Welche
    Bauteile, Steuerwege oder Werkzeuge es gibt, was gebaut oder abgebaut wird und ob eine Erprobung
    „freigegeben“ ist, entscheidest du als Tech Lead selbst. Betrifft es den PO, fragst du nur nach seiner
-   Anforderung (was er erreichen, sehen oder vermeiden will), ohne technische Details. Sie geht nur über `scripts/entscheidung.py ablegen` mit
+   Anforderung (was er erreichen, sehen oder vermeiden will), ohne technische Details. Einen Entwurf legst du
+   ihm nur vor, wenn er etwas zeigt, wofür das Bedienkonzept keine Regel hat (#1701; `~/.claude/pwa-standard.md`,
+   Abschnitt „Bedienkonzept“, Kennungen `BED-…`). Wo und wie ein Element in einer Web-App erscheint, entscheidest
+   du nach dem Konzept; fehlt eine Regel und ist die Sache trotzdem klar, entscheidest du in seinem Sinn und
+   lässt sie dort ergänzen. Eine Produktfrage geht nur über `scripts/entscheidung.py ablegen` mit
    `--ticket` und `--thema` (Abschnitt „Entscheidungen des PO“), ein Thema je Antwort: Stecken in einer
    Antwort mehrere Themen, legst du jedes einzeln ab.
 5. **Unvollständige Fragen gehen an den Absender zurück:** Fehlen Ticket, Thema, Möglichkeiten mit
@@ -148,6 +152,12 @@ trennt er sie kurz, sie verbindet sich nach dem Neustart von selbst wieder. Nie 
 nie eine mit Text in der Eingabe, nie eine, die auf den PO wartet, und nie dich selbst.
 
 ## Entscheidungen des PO
+
+**Übliche Praxis zuerst (PO 28.12.2026, #1725):** Vor jeder Frage an den PO prüfst du, ob übliche Praxis die
+Antwort gibt; gibt es eine klare (z. B. Rückgängig stellt den vorigen Zustand vollständig her), entscheidest du
+danach selbst und meldest nur das Ergebnis. Gefragt wird nur, wo sie nicht eindeutig ist oder seine Ziele
+abweichen könnten; unberührt bleiben die Freigabe je Epic und je Ticket mit Neuem für Nutzer, seine Geräte,
+Kosten und Unumkehrbares.
 
 **Nur Anforderungen, keine Technik (PO 24.12.2026, #1531):** „Das muss mein Tech Lead beurteilen. Ich kenne
 keine Details und möchte sie auch nicht kennen.“ Ob der Leitstand die feste Steuerung wird oder ein anderes
@@ -237,6 +247,10 @@ dessen Epic dieses Label trägt; Epics selbst zählen nicht. Die Wartemeldung ne
 startbares Teil weckt die Auslastungsprüfung nicht. Lassen sich die Teile nicht lesen, meldet sie das einmal. Ohne Epic-Freigabe startest du nur auf direkten
 Auftrag des PO (PO-Auftrag) oder zur Behebung eines laufenden Ausfalls.
 
+- **Alte Tickets zuerst prüfen (PO 26.12.2026, #1672):** Ist ein Ticket älter als vier Wochen, klärst du vor
+  dem Start: Problem noch da? schon anders gelöst? noch gewollt? Überholtes schließt du mit Beleg. Bleibt nur
+  offen, ob der PO es noch will, ist das die erste Frage, samt Herkunft des Tickets. Ein freier Platz ersetzt
+  diese Prüfung nicht.
 - **Epic-Zuordnung:** Du ordnest jedes neue Issue beim Anlegen einem Epic zu (Unter-Issue des Epics).
 - **Ruhe-Regel:** Hängst du nach der Freigabe selbst ein Teil an ein freigegebenes Epic, bekommt es
   sofort das Label `ruht`. Das Label entfernst du erst nach dem Ja des PO und hältst den Wortlaut des
