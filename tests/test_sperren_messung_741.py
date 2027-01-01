@@ -142,6 +142,53 @@ def test_other_commands_still_blocked_in_main(main_guard, cmd):
     assert _guard("Bash", main_guard, cmd) == 2
 
 
+# --- #1726: Sitzung im Hauptordner schliesst sich selbst und meldet sich ab ---
+
+@pytest.mark.parametrize("sub", [
+    "close-self", "close-self --same --delay 20", "close-self 2>&1", "close-self 2>&1 | tail -2",
+    "close-self | tail -n 3", "claim status 2>&1 | head -5",
+    "melden mbp/t1 'fertig; A & B > C, kostet 5 $ (Rest)'",
+    'melden mbp/t1 "#1 fertig; Zeile 1\nZeile 2" 2>&1 | tail -1',
+])
+def test_close_self_and_melden_allowed_in_main_1726(main_guard, sub):
+    assert _guard("Bash", main_guard, f"python3 {WORKFLOW_PY} {sub}") == 0
+
+
+@pytest.mark.parametrize("rel", [
+    "cache/henemm-private/agent-os-openspec/4.1.0/core/hooks",
+    "marketplaces/henemm-private/core/hooks",
+])
+def test_installed_plugin_copy_allowed_with_tilde_1726(main_guard, monkeypatch, rel):
+    monkeypatch.setenv("HOME", str(main_guard))
+    hooks = main_guard / ".claude" / "plugins" / rel
+    hooks.mkdir(parents=True)
+    (hooks / "workflow.py").write_text("")
+    assert _guard("Bash", main_guard,
+                  f"python3 ~/.claude/plugins/{rel}/workflow.py close-self 2>&1 | tail -2") == 0
+    assert _guard("Bash", main_guard, f"python3 {hooks}/workflow.py close-self") == 0
+    assert _guard("Bash", main_guard, f"python3 {hooks}/andere.py close-self") == 2
+
+
+@pytest.mark.parametrize("sub", [
+    "close-self; rm x", "close-self && rm x", "close-self\nrm x", "close-self > datei",
+    "close-self | sh", "close-self | tail -2; rm x", "close-self | tail -2 datei",
+    'melden t1 "$(rm x)"', 'melden t1 "`rm x`"', "melden t1 \\'; rm x; \\'",
+])
+def test_close_self_with_extra_commands_blocked_1726(main_guard, sub):
+    assert _guard("Bash", main_guard, f"python3 {WORKFLOW_PY} {sub}") == 2
+
+
+def test_block_names_the_working_close_command_1726(main_guard, capsys):
+    cmd = f"(sleep 15; python3 {WORKFLOW_PY} close-self) >/dev/null 2>&1 &"
+    with pytest.raises(SystemExit) as exc:
+        ssg._do_guard({"session_id": "s1", "cwd": str(main_guard), "tool_name": "Bash",
+                       "tool_input": {"command": cmd}})
+    assert exc.value.code == 2
+    hint = f"python3 {WORKFLOW_PY} close-self"
+    assert hint in capsys.readouterr().err
+    assert _guard("Bash", main_guard, hint) == 0
+
+
 @pytest.mark.parametrize("tool", ["Edit", "Write", "Task", "Agent"])
 def test_other_tools_still_blocked_in_main(main_guard, tool):
     assert _guard(tool, main_guard, command=f"python3 {WORKFLOW_PY} status",
