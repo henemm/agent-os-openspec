@@ -494,10 +494,6 @@ def _set_stop_lock(enabled: bool) -> None:
 # --- Main ---
 
 def main():
-    # Framework abgeschaltet (#132): gar nicht zuhoeren.
-    if framework_disabled():
-        sys.exit(0)
-
     # get_user_message uebernimmt das Payload-`cwd` (adopt_payload_cwd)
     message = get_user_message()
 
@@ -523,8 +519,11 @@ def main():
     else:
         override_discarded = _discard_notice(message, override, OVERRIDE_EXTRA_WORDS)
 
-    # Stop-lock (#754: Halt-Teilsatz-Regel, Halt gewinnt über Aufhebung)
-    _apply_stop_lock(message, stop, cont)
+    # Stop-lock (#754: Halt-Teilsatz-Regel, Halt gewinnt über Aufhebung).
+    # Framework abgeschaltet (#132): kein Stop-Lock. Der Override gilt trotzdem,
+    # weil auch die Schutzsperren, die ihn als Ausweg nennen, weiterlaufen (#1762).
+    if not framework_disabled():
+        _apply_stop_lock(message, stop, cont)
     if override_discarded:
         _notify(override_discarded)
     _finish()
