@@ -131,7 +131,7 @@ def _written_text_is_harmless(opener: str, body: str, patterns: list) -> bool:
     for names in re.findall(r"\btee\s+([^<>]+)", own):
         targets += [n for n in names.split() if not n.startswith("-")]
     ends = {os.path.splitext(t.strip("\"'"))[1] for t in targets}
-    if ends == {".md"}:
+    if ends in ({".md"}, {".jq"}):  # keine Shell fuehrt sie aus; in jq-Filtern ist `.key` ein Feld
         return True
     if ends == {".py"}:
         return not _code_reads_secret(body, patterns, True)
@@ -281,6 +281,41 @@ def _may_end_early(marker: str, body: str) -> bool:
     return False
 
 
+def _takes_data(argv: list) -> bool:
+    """Fuehrt das Programm seine Argumente nicht aus (jq, grep, cat …)? Im Zweifel nein."""
+    return (bool(argv) and os.path.basename(argv[0]) in _PIPE_CONSUMERS
+            and not any("$(" in t or "`" in t for t in argv)
+            and not _NESTED_SHELL_RE.search(" ".join(argv)))
+
+
+def _is_data_variable(token: str, segments: list, command: str) -> bool:
+    """Geht der Wert von `NAME=Wert` nur als ganzes Argument an solche Programme, nie an eine Shell?"""
+    name, _, value = token.partition("=")
+    if not _ASSIGN_RE.match(token) or "$(" in value or "`" in value:
+        return False
+    use = re.compile(rf"\$\{{?[!#]?{name}\b")
+    if re.search(rf"(?<!\"){use.pattern}", command):
+        return False  # ohne `"` davor zerfaellt der Wert in mehrere Dateinamen
+
+    def _uses(parts: list) -> list:
+        """Je Fundstelle: kommt der Wert dort nur als Argument an?"""
+        found = []
+        for segment in parts:
+            argv = _argv(segment)
+            for i, tok in enumerate(segment):
+                if not use.search(tok):
+                    continue
+                inner = _git_lex_robust(tok) if "$(" in tok else None
+                if inner and inner != [tok]:  # `n="$(… | jq "$Q")"`
+                    found += _uses(_segments(inner)[0])
+                else:
+                    found.append(i >= len(segment) - len(argv) and _takes_data(argv))
+        return found
+
+    uses = _uses(segments)
+    return bool(uses) and all(uses)
+
+
 def references_secret_file(command: str, patterns: list) -> bool:
     """True, wenn eines der Muster auf eine Datei im Befehl passt, nicht nur auf Text."""
     command = _drop_harmless_bodies(_drop_jq_fields(command), patterns)
@@ -304,19 +339,23 @@ def references_secret_file(command: str, patterns: list) -> bool:
              # Schleife, in der `grep -q` entscheidet, welche Datei gelesen wird
              and not ("for" in tokens and re.search(r"grep\s+-\w*q", parked))
              and "`" not in re.sub(r"'[^']*'", "", parked))
-    rest = []
+    code, data = [], []  # kann ausgefuehrt werden / kommt nur als Argument an
     for segment in segments:
         argv = _argv(segment)
         text = _text_index(argv, plain) if argv else set()
-        rest += segment[:len(segment) - len(argv)]
+        for tok in segment[:len(segment) - len(argv)]:
+            if not _is_data_variable(tok, segments, parked):
+                code.append(tok)
+            elif "|" not in tok:  # mit `|` ist es ein Filter oder Muster, kein Dateiname
+                data.append(tok)
         if argv[1:2] in (["-c"], ["-e"]) and re.fullmatch(r"python[0-9.]*|node", os.path.basename(argv[0])):
             argv = argv[:2] + [_drop_key_attributes(t) for t in argv[2:3]] + argv[3:]
-        rest += [texts.get(t, t) for i, t in enumerate(argv)
-                 if not (i in text and _is_literal(t, parked))]
-    joined = " ".join(rest)
-    if _NESTED_SHELL_RE.search(joined):  # Zugriff kann im gequoteten Code stecken
-        return _word_hit(joined, patterns)
-    return _any_file_token(rest, patterns)
+        kept = [texts.get(t, t) for i, t in enumerate(argv)
+                if not (i in text and _is_literal(t, parked))]
+        (data if _takes_data(argv) else code).extend(kept)
+    if _NESTED_SHELL_RE.search(" ".join(code)):  # Zugriff kann im gequoteten Code stecken
+        return _word_hit(" ".join(code), patterns) or _any_file_token(data, patterns)
+    return _any_file_token(code, patterns) or _any_file_token(data, patterns)
 
 
 def _any_file_token(tokens: list, patterns: list) -> bool:
