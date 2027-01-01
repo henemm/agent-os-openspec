@@ -25,3 +25,9 @@ warte 2
 bild 3-geblaettert
 taste Escape
 pruefe herdr-app status | jq -e '.overlays == []'
+klick 1367 535
+pruefe bash tests/herdr_fenster/fuer-dich.sh stand | jq -e '.eintraege | map(.abgehakt > 0) == [true]'
+warte 3
+bild 4-abgehakt
+# Einen Tag lang bleiben die Bilder noch liegen.
+pruefe test "$(bash tests/herdr_fenster/fuer-dich.sh speicher | wc -l)" = 2
