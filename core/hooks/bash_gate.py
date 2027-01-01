@@ -66,6 +66,11 @@ WHITELIST_COMMANDS = [
     "git status", "git log", "git push",
 ]
 
+# Wert in Anfuehrungszeichen. In `grep '^X_API_KEY=' a.txt; grep 'b'` schliesst das
+# Zeichen nach dem `=` den Suchausdruck; dahinter steht Befehlstext, kein Wert (#1761):
+# Leerraum, oder ein Trennzeichen mit spaeterem Leerraum.
+_QUOTED_VALUE = r"['\"](?!\s|[;|&)>*,][^'\"]*\s)[^'\"\$\{<]{8,}['\"]"
+
 # Credential patterns to detect hardcoded secrets in bash commands
 HARDCODED_CREDENTIAL_PATTERNS = [
     (r"sk-ant-[A-Za-z0-9_-]{20,}", "Anthropic API key"),
@@ -75,8 +80,8 @@ HARDCODED_CREDENTIAL_PATTERNS = [
     # Strikt gross und mit Wortgrenzen: die Pruefung laeuft mit re.IGNORECASE (#712).
     (r"(?-i:\bAKIA[0-9A-Z]{16}\b)", "AWS Access Key ID"),
     (r"Bearer\s+(?!\$|\{|<)[A-Za-z0-9._~+/=-]{40,}", "hardcoded Bearer token"),
-    (r"(?:password|passwd)\s*=\s*['\"][^'\"\$\{<]{8,}['\"]", "hardcoded password"),
-    (r"(?:api_key|apikey|api-key)\s*=\s*['\"][^'\"\$\{<]{8,}['\"]", "hardcoded API key"),
+    (r"(?:password|passwd)\s*=\s*" + _QUOTED_VALUE, "hardcoded password"),
+    (r"(?:api_key|apikey|api-key)\s*=\s*" + _QUOTED_VALUE, "hardcoded API key"),
 ]
 
 
