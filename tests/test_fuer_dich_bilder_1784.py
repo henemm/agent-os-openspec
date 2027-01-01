@@ -134,6 +134,18 @@ def test_eingabe_mitten_im_zug_laesst_sie_stehen(fd, sende):  # noqa: F811
     assert len(liste(fd)[0]["bilder"]) == 1
 
 
+@pytest.mark.parametrize("danach, anzahl", [("[Request interrupted by user]", 0), ("Bitte auch in Blau.", 1)])
+def test_nach_esc_verfallen_sie(fd, sende, tmp_path, danach, anzahl):  # noqa: F811
+    """Esc beendet den Zug ohne Stop: seine Bilder gehören nicht an die nächste, fremde Frage."""
+    sende("a.png")
+    protokoll = tmp_path / "verlauf.jsonl"
+    protokoll.write_text("".join(json.dumps({"type": rolle, "message": {"content": [{"type": "text", "text": text}]}}) + "\n"
+                                 for rolle, text in (("assistant", "Hier ist das Bild."), ("user", danach))))
+    fd.handle({"hook_event_name": "UserPromptSubmit", "prompt": "Mach etwas anderes.", "transcript_path": str(protokoll)})
+    stop(fd, FRAGT)
+    assert len(liste(fd)[0].get("bilder", [])) == anzahl
+
+
 def test_zurueckgewiesene_fassung_gibt_ihre_bilder_weiter(fd, sende):  # noqa: F811
     sende("a.png")
     stop(fd, "Der Pull Request ist gemergt.\n\n❗ Du: Rot?")
@@ -192,6 +204,16 @@ def test_unlesbare_ablage_haelt_alles(fd):  # noqa: F811
     (fd.home / ".openspec/fuer-dich/t8.json").write_text("{kaputt")
     ende(fd)
     assert os.listdir(speicher(fd)) == [bild]
+
+
+def test_beiseite_gelegte_ablage_haelt_ihre_bilder(fd):  # noqa: F811
+    """Beim nächsten Lesen wird eine beschädigte Ablage zu *.kaputt; was sie nennt, bleibt, anderes nicht."""
+    bild, fremd = alt_bild(fd, "a"), alt_bild(fd, "b")
+    (fd.home / ".openspec/fuer-dich/t8.json").write_text('{"eintraege": [{"bilder": [{"datei": "%s"}' % bild)
+    with fd.fd.ablage("t8"):
+        pass
+    ende(fd)
+    assert os.listdir(speicher(fd)) == [bild] and fremd != bild
 
 
 def test_umzug_waehrend_des_aufraeumens(fd, monkeypatch):  # noqa: F811

@@ -132,6 +132,8 @@ def _genannte() -> set:
         stand = json.loads(p.read_text(encoding="utf-8"))
         traeger = [stand, *(e for e in stand.get("eintraege", []) if not e.get("abgehakt") or e["abgehakt"] > grenze)]
         namen |= {b.get("datei") for t in traeger for b in t.get("bilder", [])}
+    for p in pfad("x").parent.glob("*.kaputt"):  # beiseitegelegt: alles, was sich darin noch lesen lässt
+        namen |= set(re.findall(r"\b[0-9a-f]{24}\.\w+", p.read_text(encoding="utf-8", errors="replace")))
     return namen
 
 
@@ -196,9 +198,9 @@ def frage_an_po(antwort: str, h) -> str:
 
 
 def _eingabe(stand: dict, payload: dict, h) -> None:
-    stand["bilder"] = [b for b in stand.get("bilder", []) if not b.get("alt")]  # der vorige Zug blieb ohne Frage
-    if not stand["bilder"]:
-        del stand["bilder"]
+    bilder = [b for b in stand.pop("bilder", []) if not b.get("alt")]  # der vorige Zug blieb ohne Frage
+    if bilder and not h.abgebrochen(payload.get("transcript_path")):  # nach Esc kam kein Stop
+        stand["bilder"] = bilder
     prompt, e = payload["prompt"], h._entscheidung()
     ganz = _EINGEFUEGT.fullmatch(prompt.strip()) and prompt.count("</pasted_content") == 1
     text = (e.HUELLE.sub("", prompt) if ganz else prompt).strip()  # die App hüllt Eingaben ganz ein
