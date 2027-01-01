@@ -39,7 +39,7 @@ Dann arbeitet Claude den Auftrag ohne Phasen ab: Ticket lesen, am Issue eintrage
 
 So zählt ein Wort:
 
-- `override` muss allein stehen. Nach einer Stunde ist es abgelaufen.
+- `override` muss allein stehen. Nach einer Stunde ist es abgelaufen. Es wirkt auch in Projekten mit `framework.enabled: false`, weil die Schutzsperren dort weiterlaufen; `stop` und `weiter` wirken dort nicht ([#1762](https://github.com/henemm/agent-os-openspec/issues/1762)).
 
 **So erkennt der Not-Aus ein Stop-Wort:** „stop“, „stopp“ oder „anhalten“ wirken, wenn ein Satzteil am Anfang oder am Ende deiner Nachricht selbst ein Halt ist, zum Beispiel `stopp`, `bitte stopp` oder `…, dann stopp.` Eine bloße Erwähnung („Bitte prüfe, ob der Dienst nach dem stop wieder läuft“), eingefügter Text, Zitate und Klammern lösen ihn nicht aus. Steht ein verworfenes Stop-Wort in deiner ersten Zeile (außerhalb von eingefügtem Text, Zitaten und Klammern), siehst du einen kurzen Hinweis. Greift er, nennt eine Meldung das auslösende Wort und das Wort zum Aufheben ([#754](https://github.com/henemm/agent-os-openspec/issues/754)). Aufheben mit `weiter` am Anfang der Nachricht.
 
