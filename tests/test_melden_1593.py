@@ -151,3 +151,19 @@ def test_1680_echter_fremder_rechner_vor_namensanfang(m, monkeypatch):
     _fake(monkeypatch, rechner=["imac"])
     ok, grund = m.senden("imac/t1t", "hallo")
     assert ok and grund == "ssh imac"
+
+
+def test_1702_hostname_wird_auf_hc_namen_abgebildet(m, monkeypatch):
+    """#1702: hc kennt nur `name` (imac), nicht den Hostnamen (imacm4)."""
+    monkeypatch.setattr(m, "_host", lambda: "macbook-pro")
+    a = _fake(monkeypatch, maschinen=[{"name": "imac", "host": "imacm4"}])
+    ok, grund = m.senden("imacm4/t1", "Hallo")
+    assert ok and grund == "hc"
+    assert _sends(a) == [("", ["send", "--force", "imac/t1", "Hallo"])]
+
+
+def test_1702_name_geht_vor_host(m, monkeypatch):
+    """#1702: Ist das Praefix Name eines Eintrags und Host eines anderen, gilt der Name."""
+    a = _fake(monkeypatch, maschinen=[{"name": "alt", "host": "kiste"}, {"name": "kiste", "host": "neu"}])
+    ok, _ = m.senden("kiste/t1", "Hallo")
+    assert ok and _sends(a) == [("", ["send", "--force", "kiste/t1", "Hallo"])]

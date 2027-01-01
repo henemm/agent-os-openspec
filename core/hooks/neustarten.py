@@ -34,8 +34,8 @@ def _ziel(adr: str) -> "tuple[str, str] | None":
     praefix = praefix.lower()
     if not praefix or praefix in melden._eigene_namen():
         return "", t
-    if melden._hc_kennt(praefix):
-        return "", adr
+    if name := melden._hc_name(praefix):
+        return "", f"{name}/{t}"
     return next(((r, t) for r in melden._ssh_ziele(praefix)), None)
 
 

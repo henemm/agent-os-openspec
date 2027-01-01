@@ -176,3 +176,10 @@ def test_versionswechsel_zaehlt_als_erfolg(n, monkeypatch, meldung, rc):
 
 def test_modul_nennt_modell_einschraenkung(n):
     assert "Kurznamen" in n.__doc__
+
+
+def test_1702_hostname_wird_auf_hc_namen_abgebildet(n, monkeypatch):
+    a = _fake(monkeypatch, Terminal(rc=False), maschinen=[{"name": "mbp", "host": "macbook-pro"}])
+    ok, grund = n.neustarten("macbook-pro/t1g7", schlafen=lambda s: None)
+    assert ok, grund
+    assert all(x[1] == "mbp/t1g7" for _r, x in a if x[0] in ("keys", "read", "get"))
