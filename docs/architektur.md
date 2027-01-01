@@ -243,6 +243,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/claude_md_protection.py` | PreToolUse Edit/Write: schuetzt CLAUDE.md vor verbotenen Patterns/Aufblaehung |
 | `core/hooks/edit_verify.py` | PostToolUse Edit/Write: prueft Edit tatsaechlich auf Disk gelandet |
 | `core/hooks/secrets_guard.py` | PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys |
+| `core/hooks/secret_refs.py` | Kein Hook: gemeinsame Prüfung von `secrets_guard.py` und `bash_gate.py`, ob ein Befehl eine Geheimnisdatei öffnet oder nur nennt; im Zweifel Zugriff (#1687) |
 | `core/hooks/secret_egress_guard.py` | PreToolUse (alle Tools): blockt ausgeschriebene .env-WERTE im Tool-Input; bei Bash zusaetzlich Umleitungsziele ausserhalb der Sicherheitszone (Projekt, `extra_allowed_write_dirs`, eigenes Sitzungs-Scratchpad) |
 | `core/hooks/workflow.py` | CLI mit `base-ref`, `deploy-config`, `close-self`, `melden`, `handoff`, `claim`, `context` |
 | `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden`, CLI `status` |
