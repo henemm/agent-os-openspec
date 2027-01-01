@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf #1784: Bilder an der Karte</title>
+<!-- Nur erfundene Daten. heute.png ist ein echter Ausschnitt aus dem Prüffenster (#1779). Rendern: rendern.sh -->
+<style>*{box-sizing:border-box;margin:0}body{font:13px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#121214;background:#fff;width:1180px;padding:28px 32px;display:grid;grid-template-columns:repeat(3,340px);gap:0 38px}
+h2{font-size:18px;line-height:24px;font-weight:600}.sub{color:#717173;font-size:13.5px;margin:4px 0 12px;height:84px}
+.r{width:340px;height:760px;border:1px solid #dcdcda;border-radius:10px;overflow:hidden;background:#fff}.r>img{width:338px;display:block}
+.o{height:40px;border-bottom:1px solid #dcdcda;display:flex;align-items:center;gap:9px;padding:0 20px 0 12px;color:#717173}.o em{margin-left:auto;font-style:normal;color:#4a4a4c;font-size:12.5px}.z{width:20px;height:20px;border-radius:10px;background:#1f5fd0;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.k{margin:16px;border:1px solid #dcdcda;border-left:3px solid #9a6700;border-radius:10px;padding:10px 12px 10px 13px}.a{display:flex;color:#9a6700;font-weight:500;font-size:12px}.a em{margin-left:auto;font-style:normal;font-weight:400;color:#717173}
+.tx{font-size:13.5px;line-height:20px;margin-top:5px}.zu{font-size:12px;color:#717173;margin-top:8px}.b{display:grid;gap:8px;margin-top:6px}.A .b{grid-template-columns:1fr 1fr}
+.c{border:1px solid #dcdcda;border-radius:8px;overflow:hidden}.c p{font-size:12px;padding:4px 8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c svg{display:block;width:100%;background:#f1f1ee}
+.u{display:flex;align-items:center;margin-top:10px;color:#1f5fd0;font-size:12.5px}.u span{margin-left:auto;border:1px solid #dcdcda;border-radius:8px;padding:4px 12px;color:#121214;font-weight:500}</style></head><body><script>
+const plan=(f,n)=>`<svg viewBox="0 0 280 170"><rect x="14" y="12" width="252" height="146" rx="8" fill="#fff" stroke="#dcdcda"/><rect x="26" y="24" width="96" height="10" rx="3" fill="#444"/>${[...Array(n)].map((_,i)=>`<rect x="26" y="${48+i*26}" width="38" height="12" rx="3" fill="${f}"/><rect x="76" y="${50+i*26}" width="${120+(i*37)%50}" height="8" rx="3" fill="#c9c9c6"/>`).join("")}</svg>`;
+const c=(t,f,n)=>`<div class="c">${plan(f,n)}<p>${t}</p></div>`,drei=c("Heute","#9a9a9c",4)+c("Entwurf A","#16697a",3)+c("Entwurf B","#9a6700",4);
+const r=k=>`<div class="r ${k}"><div class="o">Für dich<span class="z">1</span><em>Ausblenden</em></div><div class="k"><div class="a">Frage an dich<em>22:46</em></div><div class="tx">Soll der Sonntag einen eigenen Fahrplan bekommen?</div><div class="zu">Sonntagsfahrplan, zwei Entwürfe</div><div class="b">${drei}</div><div class="u">Ganz zeigen<span>✓ Abhaken</span></div></div></div>`;
+const s=(t,u,x)=>`<section><h2>${t}</h2><div class="sub">${u}</div>${x}</section>`;
+document.body.insertAdjacentHTML("beforeend",s("Heute","Nach dem Leeren steht die Frage noch da, die Bilder dazu fehlen.",`<div class="r"><img src="heute.png"></div>`)
++s("Entwurf A (empfohlen): Kacheln","Zwei Bilder nebeneinander, ein einzelnes in voller Breite. Die Karte bleibt kurz, Varianten liegen zum Vergleich nebeneinander. Klick öffnet groß und blättert.",r("A"))
++s("Alternative B: untereinander","Jedes Bild in voller Breite. Mehr zu erkennen ohne Klick, aber die Karte wird lang und schiebt alles andere nach unten.",r("B")));
+</script></body></html>

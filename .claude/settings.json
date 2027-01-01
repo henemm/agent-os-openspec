@@ -126,7 +126,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "AskUserQuestion",
+        "matcher": "AskUserQuestion|SendUserFile",
         "hooks": [
           {
             "type": "command",
