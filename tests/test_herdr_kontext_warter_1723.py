@@ -146,6 +146,15 @@ def test_leitstand_clears_while_background_runs(welt):
     assert len(welt.sends()) == 1, welt.log_text()
 
 
+@pytest.mark.parametrize("msg", [None, "Reading core/hooks/herdr_kontext.py"])
+def test_leitstand_running_turn_is_never_interrupted(welt, msg):
+    """#1705: Hintergrund läuft und der Zug arbeitet (Meldungen aus der Probe 01.01.2027)."""
+    _nur_hintergrund(welt, labels=k.LEITSTAND, msg=msg)
+    _bereit(welt)
+    _stop(welt, "1800")
+    assert welt.tasten() == [] and "Frist bis done/idle abgelaufen" in welt.log_text(), welt.hc_args()
+
+
 @pytest.mark.parametrize("plan", [{"msg": "prüft, ob der Dienst still running ist"},
                                   {"msg": None}, {"app": "openspec"}, {"state": ["blocked"]}])
 def test_other_working_states_are_left_alone(welt, plan):
