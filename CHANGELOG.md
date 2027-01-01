@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.8] - 2027-01-01
+
+### Fixed — Erwähnen einer Geheimnisdatei ist kein Zugriff (#1687)
+- `bash_gate.py` und `secrets_guard.py` sperren einen Befehl nicht mehr, wenn er eine Geheimnisdatei nur nennt: Auftragstext (`herdr-app … --task`, `hc send`, `claude "…"`, `workflow.py melden`), `echo`/`printf`-Text, Suchmuster von `grep`/`rg`/`git grep`, Heredoc-Skripte, die die Datei nicht öffnen, und Attribute wie `self.env` im Programmtext.
+- Echte Zugriffe bleiben gesperrt, auch über Variable, Schleife, `xargs`, `$(…)`, `ssh`, `bash -c` oder ein Skript, das die Datei öffnet. Im Zweifel gilt eine Erwähnung als Zugriff. Neu erkannt: `cat server.pem; ls`.
+- Die Prüfung liegt jetzt einmal in `core/hooks/secret_refs.py` statt doppelt in beiden Hooks.
+
 ## [4.150.7] - 2027-01-01
 
 ### Fixed — `override` gilt auch bei abgeschalteter Steuerung (#1762)
