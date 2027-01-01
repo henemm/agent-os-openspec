@@ -1,0 +1,201 @@
+"""#1775: Hauptordner bleiben nicht alt, Fehlschläge stehen im Protokoll, Verteilen ohne hc-Liste.
+
+Die claude-Attrappe verhält sich wie gemessen (Claude Code 2.1.352, anthropics/claude-code#92121):
+`plugin update --scope s` aktualisiert den ersten Eintrag desselben Repos und Scopes, egal aus
+welchem Ordner; ein Netzfehler endet mit Exit 1 und `outcome: failed`.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_plugin_refresh_746 import (  # noqa: E402
+    PLUGIN_ID, World, _fake, _refresh_log, ok)
+
+NEU, ALT = "4.150.0", "4.148.0"
+
+CLAUDE = r'''#!__PY__
+import json, os, sys
+LOG, FX, FILE = __LOG__, __FX__, __FILE__
+args = sys.argv[1:]
+https = os.environ.get("CLAUDE_CODE_PLUGIN_PREFER_HTTPS") == "1"
+with open(LOG, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps({"args": args, "cwd": os.getcwd(), "https": https}) + "\n")
+fx = json.load(open(FX, encoding="utf-8"))
+root = lambda p: p.split("/.claude/worktrees/", 1)[0]
+broken = fx.get("ssh_kaputt") and not https or fx.get("alles_kaputt")
+if args[:3] == ["plugin", "marketplace", "update"]:
+    if broken:
+        sys.stderr.write("Failed to refresh marketplace\n")
+        sys.exit(1)
+    sys.exit(0)
+if broken or os.path.basename(os.getcwd()) == fx.get("kaputter_ordner"):
+    print(json.dumps({"outcome": "failed", "failureCode": "error_network",
+                      "message": "ssh: connect to host github.com port 22: Operation timed out"}))
+    sys.exit(1)
+scope = args[args.index("--scope") + 1]
+data = json.load(open(FILE, encoding="utf-8"))
+for e in data["plugins"][args[2]]:
+    p = e.get("projectPath")
+    if e["scope"] == scope and (p is None or root(p) == os.getcwd()):
+        old, e["version"] = e["version"], fx["version"]
+        break
+with open(FILE, "w", encoding="utf-8") as fh:
+    json.dump(data, fh)
+print(json.dumps({"outcome": "ok", "oldVersion": old, "newVersion": fx["version"],
+                  "updateOutcome": "up_to_date" if old == fx["version"] else "updated"}))
+'''
+
+SSH = r'''#!__PY__
+import json, sys
+args = sys.argv[1:]
+data = b"" if "-G" in args else sys.stdin.buffer.read()
+with open(__LOG__, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps({"args": args, "stdin_len": len(data)}) + "\n")
+if "-G" in args:
+    host = args[-1]
+    print("user hem\nhostname " + json.load(open(__FX__, encoding="utf-8")).get(host, host))
+'''
+
+
+@pytest.fixture
+def world(tmp_path) -> World:
+    w = World(tmp_path / "w")
+    _fake(w.bin / "claude", CLAUDE, log=w.claude_log, fx=w.claude_fx, file=w.installed)
+    w.set_claude(version=NEU)
+    return w
+
+
+def _projekt(tmp_path, name="proj"):
+    root = tmp_path / name
+    wt = root / ".claude" / "worktrees" / "wt1"
+    wt.mkdir(parents=True)
+    return root, wt
+
+
+def _stand(world) -> dict:
+    data = json.loads(world.installed.read_text(encoding="utf-8"))
+    return {e.get("projectPath"): e["version"] for e in data["plugins"][PLUGIN_ID]}
+
+
+def _log(world) -> str:
+    return _refresh_log(world).read_text(encoding="utf-8")
+
+
+def _updates(world) -> list:
+    return [c for c in world.claude_calls() if c["args"][:2] == ["plugin", "update"]]
+
+
+def test_hauptordner_wird_aktualisiert_auch_wenn_arbeitskopie_vorn_steht(world, tmp_path):
+    root, wt = _projekt(tmp_path)
+    world.write_installed([world.entry("local", wt, ALT), world.entry("user", version=ALT),
+                           world.entry("local", root, ALT)])
+    original = world.installed.read_bytes()
+    ok(world.run("update"))
+    assert _stand(world) == {str(wt): ALT, None: NEU, str(root): NEU}
+    assert f"installiert: {NEU}\n" in _log(world)
+    assert "nicht aktualisiert" not in _log(world)
+    assert any(b.read_bytes() == original
+               for b in world.installed.parent.glob("installed_plugins.json.bak*"))
+
+
+def test_reihenfolge_bleibt_unberuehrt_wenn_hauptordner_vorn_steht(world, tmp_path):
+    root, wt = _projekt(tmp_path)
+    world.write_installed([world.entry("local", root, NEU), world.entry("local", wt, ALT)])
+    ok(world.run("update"))
+    assert list(_stand(world)) == [str(root), str(wt)]
+    assert not list(world.installed.parent.glob("installed_plugins.json.bak*"))
+
+
+def test_umsortieren_laesst_andere_projekte_und_scopes_an_ihrem_platz(world, tmp_path):
+    root, wt = _projekt(tmp_path)
+    other, other_wt = _projekt(tmp_path, "anderes")
+    vorher = [world.entry("local", wt, ALT), world.entry("local", other, NEU),
+              world.entry("project", wt, NEU), world.entry("local", root, ALT),
+              world.entry("local", other_wt, ALT)]
+    world.write_installed(vorher)
+    ok(world.run("update"))
+    data = json.loads(world.installed.read_text(encoding="utf-8"))["plugins"][PLUGIN_ID]
+    assert [(e["scope"], e["projectPath"]) for e in data] == [
+        ("local", str(root)), ("local", str(other)), ("project", str(wt)),
+        ("local", str(wt)), ("local", str(other_wt))]
+    assert data[3] == vorher[0], "Arbeitskopie-Eintrag verändert"
+
+
+def test_ssh_ausfall_wird_ueber_https_wiederholt(world, tmp_path):
+    root, _wt = _projekt(tmp_path)
+    world.write_installed([world.entry("user", version=ALT), world.entry("local", root, ALT)])
+    world.set_claude(version=NEU, ssh_kaputt=True)
+    ok(world.run("update"))
+    assert _stand(world) == {None: NEU, str(root): NEU}
+    assert "nicht aktualisiert" not in _log(world)
+    # Nach dem ersten Erfolg bleibt es bei HTTPS, statt je Projekt erneut auf SSH zu warten.
+    assert [c["https"] for c in world.claude_calls()] == [False, True, True, True]
+
+
+def test_zurueckgebliebener_ordner_steht_im_protokoll(world, tmp_path):
+    root, _wt = _projekt(tmp_path)
+    world.write_installed([world.entry("user", version=ALT), world.entry("local", root, ALT)])
+    world.set_claude(version=NEU, kaputter_ordner=root.name)
+    ok(world.run("update"))
+    assert _stand(world) == {None: NEU, str(root): ALT}
+    zeile = [ln for ln in _log(world).splitlines() if "nicht aktualisiert:" in ln]
+    assert len(zeile) == 1, _log(world)
+    for teil in (str(root), "(local)", ALT, f"statt {NEU}", "port 22: Operation timed out"):
+        assert teil in zeile[0]
+    assert "\n" not in zeile[0]
+
+
+def test_kein_erfolg_gemeldet_wenn_alles_scheitert(world):
+    world.write_installed([world.entry("user", version=ALT)])
+    world.set_claude(version=NEU, alles_kaputt=True)
+    ok(world.run("update"))
+    log = _log(world)
+    assert f"installiert: {NEU}" not in log
+    assert "Marktplatz testmarkt nicht aktualisiert: Failed to refresh marketplace" in log
+    assert f"nicht aktualisiert: Nutzer (user) {ALT}" in log
+    assert not world.state.exists() or "target_version" not in world.read_state()
+
+
+def _ssh_world(world, hosts: dict, machines=None) -> None:
+    fx = world.fx / "ssh.json"
+    fx.write_text(json.dumps(hosts), encoding="utf-8")
+    _fake(world.ssh_bin, SSH, log=world.ssh_log, fx=fx)
+    world.write_installed([world.entry("user", version=NEU)])
+    world.set_herdr(agent_list=[[]], machines=machines)
+
+
+def _ziele(world) -> list:
+    return [c["args"][-2] for c in world.ssh_calls() if "run --local-only" in c["args"][-1]]
+
+
+def test_ohne_hc_rechnerliste_gehen_die_bekannten_ssh_ziele(world):
+    """mba und imac kennt die ssh-Konfiguration nicht, henemm ist dieser Rechner selbst."""
+    _ssh_world(world, {"mbp": "192.0.2.7", "henemm": "127.0.0.1"})
+    ok(world.run("run"))
+    assert _ziele(world) == ["mbp"]
+
+
+def test_mit_hc_rechnerliste_gilt_nur_sie(world):
+    _ssh_world(world, {"mbp": "192.0.2.7"}, [
+        {"name": "imac", "target": "imac", "state": "connected"},
+        {"name": "alt", "target": "alt", "state": "disconnected"}])
+    ok(world.run("run"))
+    assert _ziele(world) == ["imac"]
+
+
+def test_nur_getrennte_rechner_loesen_keinen_rueckfall_aus(world):
+    _ssh_world(world, {"mbp": "192.0.2.7"}, [
+        {"name": "alt", "target": "alt", "state": "disconnected"}])
+    ok(world.run("run"))
+    assert world.ssh_calls() == []
+
+
+def test_local_only_verteilt_auch_ohne_rechnerliste_nicht(world):
+    _ssh_world(world, {"mbp": "192.0.2.7"})
+    ok(world.run("run", "--local-only"))
+    assert world.ssh_calls() == []
