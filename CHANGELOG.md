@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.5] - 2027-01-01
+
+### Fixed — Leitstand mit mehreren Repos sieht die startbaren Teile aller Repos (#1703)
+
+- Die Auslastungsprüfung fragt jedes Repo aus `openspec.projekt` ab, nicht nur das des Arbeitsordners.
+- Die Meldung nennt bei mehreren Repos das Repo dazu („startbar: repo-b#7“).
+- Ein nicht lesbares Repo wird als „nicht lesbar“ genannt und verdeckt die anderen nicht.
+- Eine Sitzung mit `#N` im Namen belegt die Nummer nur in ihrem Repo.
+
 ## [4.151.4] - 2027-01-01
 
 ### Fixed — Meldung an den iMac unter seinem Rechnernamen kommt an (#1702)
