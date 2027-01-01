@@ -12,6 +12,7 @@ CHANGELOG-Kopf anfasst, geraten zwei Auslieferungen dort nie in Konflikt.
     python3 scripts/release_notes.py scope --parent SHA --commit SHA  # SCOPE=short|full
     python3 scripts/release_notes.py wait-checks --sha SHA            # CHECKS=green|red|timeout|unknown
     python3 scripts/release_notes.py decide --key-present yes --checks green --main-moved no
+    python3 scripts/release_notes.py ensure-release --tag T --notes-file F   # Release anlegen, falls es fehlt
 """
 
 from __future__ import annotations
@@ -355,6 +356,39 @@ def wait_checks(sha: str, timeout_s: int, interval_s: int) -> str:
         time.sleep(max(0, min(interval_s, deadline - time.monotonic())))
 
 
+# --- Release anlegen (#1806) ----------------------------------------------------
+
+RELEASE_ATTEMPTS = 4
+
+
+def _gh_release(*args: str) -> "tuple[bool, str]":
+    try:
+        res = subprocess.run(["gh", "release", *args], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+    return res.returncode == 0, res.stderr.strip()
+
+
+def ensure_release(tag: str, notes_file: str) -> bool:
+    """Release zum vorhandenen Tag anlegen, falls es fehlt; True = es ist da.
+
+    Vor jedem Versuch wird nachgesehen: ein Aufruf kann trotz Fehlermeldung
+    gewirkt haben, und ein erneuter Lauf legt nie ein zweites an.
+    """
+    pause = float(os.environ.get("RELEASE_RETRY_S", "15"))
+    for attempt in range(1, RELEASE_ATTEMPTS + 1):
+        if _gh_release("view", tag)[0]:
+            return True
+        ok, error = _gh_release("create", tag, "--title", tag,
+                                "--notes-file", notes_file, "--verify-tag")
+        if ok:
+            return True
+        print(f"Release {tag}: Versuch {attempt} gescheitert: {error[:300]}", file=sys.stderr)
+        if attempt < RELEASE_ATTEMPTS:
+            time.sleep(pause * attempt)
+    return _gh_release("view", tag)[0]
+
+
 # --- CLI -----------------------------------------------------------------------
 
 def _flag(value: str):
@@ -378,8 +412,13 @@ def main(argv: "list[str] | None" = None) -> int:
     decide.add_argument("--key-present", default="no")
     decide.add_argument("--checks", default="unknown")
     decide.add_argument("--main-moved", default="unknown")
+    ensure = sub.add_parser("ensure-release")
+    ensure.add_argument("--tag", required=True)
+    ensure.add_argument("--notes-file", required=True)
     args = parser.parse_args(argv)
 
+    if args.cmd == "ensure-release":
+        return 0 if ensure_release(args.tag, args.notes_file) else 1
     if args.cmd == "plan":
         print(f"MODE={plan(Path(args.root))}")
         return 0

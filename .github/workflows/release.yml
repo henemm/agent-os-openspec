@@ -16,7 +16,11 @@ name: release
 #          auf sie, schiebt ihn ohne Zwang auf main, taggt und loescht den
 #          Hilfszweig. Ist main inzwischen weiter: kein Push, gruen. Checks rot,
 #          Zeitueberschreitung oder Schluessel fehlt: main unberuehrt, rot.
-#  none:   nichts zu tun, gruen (idempotent).
+#  none:   keine neue Version (idempotent).
+#
+# Beide Wege setzen nur den Tag. Danach stellt JEDER Lauf sicher, dass zur
+# Version auf main auch Release und plugin-dist da sind (#1806): Bricht ein Lauf
+# nach dem Tag ab, traegt der naechste (oder ein erneuter) das Fehlende nach.
 
 on:
   push:
@@ -91,24 +95,15 @@ jobs:
         if: steps.version.outputs.needed == 'true' && steps.proof.outputs.proof != 'yes'
         run: python3 scripts/release_check.py
 
-      - name: Release-Notiz aus CHANGELOG erzeugen
-        if: steps.version.outputs.needed == 'true'
-        run: python3 scripts/release_check.py --notes > /tmp/release-notes.md
-
-      - name: Tag setzen und Release veroeffentlichen
+      - name: Tag setzen
         if: steps.version.outputs.needed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "$TAG"
           git push origin "$TAG"
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --notes-file /tmp/release-notes.md \
-            --verify-tag
 
       # --- Notiz-Weg (#1326) ---------------------------------------------------
       - name: Plan nach dem alten Weg erneut bestimmen
@@ -163,7 +158,6 @@ jobs:
         id: publish
         if: steps.plan.outputs.mode == 'notes'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEY: ${{ steps.build.outputs.key }}
           CHECKS: ${{ steps.checks.outputs.state }}
           BASE: ${{ steps.build.outputs.base }}
@@ -189,11 +183,8 @@ jobs:
               exit 0
             fi
             TAG="agent-os-openspec--v$VERSION"
-            python3 scripts/release_check.py --notes > /tmp/release-notes.md
             git tag -a "$TAG" -m "$TAG"
             git push origin "$TAG"
-            gh release create "$TAG" --title "$TAG" --notes-file /tmp/release-notes.md --verify-tag
-            echo "released=yes" >> "$GITHUB_OUTPUT"
           fi
           echo "ok=$(printf '%s\n' "$DECISION" | sed -n 's/^OK=//p')" >> "$GITHUB_OUTPUT"
           echo "reason=$(printf '%s\n' "$DECISION" | sed -n 's/^REASON=//p')" >> "$GITHUB_OUTPUT"
@@ -216,19 +207,42 @@ jobs:
           fi
           echo "Notiz-Weg abgeschlossen: ${REASON}"
 
+      # --- Release sicherstellen (#1806) ---------------------------------------
+      # Massgeblich ist die Version auf main, nicht ein gescheiterter Versions-Commit
+      # im Arbeitsbaum; der folgende Schritt arbeitet auf demselben Stand.
+      # Ohne Tag auf origin ist nichts zu tun.
+      - name: Release sicherstellen
+        id: ensure
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          git checkout -q --force --detach origin/main
+          TAG=$(python3 scripts/release_check.py --tag)
+          RC=0
+          git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null || RC=$?
+          if [ "$RC" -eq 2 ]; then
+            echo "$TAG ist nicht veroeffentlicht: kein Release, plugin-dist bleibt."
+            exit 0
+          elif [ "$RC" -ne 0 ]; then
+            echo "::error::Tags auf origin nicht lesbar."
+            exit 1
+          fi
+          echo "tagged=yes" >> "$GITHUB_OUTPUT"
+          python3 scripts/release_check.py --notes > /tmp/release-notes.md
+          python3 scripts/release_notes.py ensure-release --tag "$TAG" --notes-file /tmp/release-notes.md
+
       # --- Auslieferungszweig (#1628) ------------------------------------------
       # Der Marktplatz liefert plugin-dist aus: Baum des veroeffentlichten Tags
       # ohne docs/artifacts, docs/specs, docs/context, docs/briefings, tests.
-      # Laeuft nach jeder Veroeffentlichung (Notiz-Weg released=yes, alter Weg
-      # needed=true) und bei manuellem Lauf (workflow_dispatch) zum Nachholen.
+      # Laeuft in jedem Lauf, dessen Version getaggt ist (#1806), auch wenn das
+      # Release scheiterte; gleicher Baum ergibt keinen neuen Commit.
       # Quelle ist immer der Tag der Version in plugin.json, nie ein ungetaggter
       # Stand. Normaler Push ohne Zwang; jeder Fehler macht den Lauf rot,
       # main und Tag bleiben unberuehrt.
       - name: Auslieferungszweig aktualisieren
-        if: >-
-          always() && (steps.publish.outputs.released == 'yes'
-          || (steps.version.outputs.needed == 'true' && success())
-          || github.event_name == 'workflow_dispatch')
+        if: always() && steps.ensure.outputs.tagged == 'yes'
         env:
           DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
         run: |
