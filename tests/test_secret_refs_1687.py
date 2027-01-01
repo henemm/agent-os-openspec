@@ -221,6 +221,52 @@ KEY_FILES = {
 }
 ACCESSES.update({f"key_{name}": command for name, command in KEY_FILES.items()})
 
+# Zweites Wiederoeffnen (01.01.2027): Filter in Variable oder eigener Datei, dazu irgendwo `bash -c`.
+_Q = "Q='.plugins|to_entries[]|select(.key|startswith(\"a\"))|.value[]'\n"
+_REMOTE = "hc exec --on imac bash -c 'cat liste.json'"
+FILTER_ELSEWHERE = {
+    "variable": _Q + _REMOTE + ' | jq -r "$Q"',
+    "variable_braces": _Q + _REMOTE + ' | jq -r "${Q}" | head',
+    "variable_in_loop": _Q + "for r in imac mbp; do hc exec --on $r bash -c 'cat l.json' | jq -r \"$Q\"; done",
+    "variable_in_substitution": _Q + 'n="$(' + _REMOTE + ' | jq -r "$Q")"; echo "$n"',
+    "variable_in_ssh_heredoc": "ssh h bash <<'EOF'\n" + _Q + "jq -r \"$Q\" l.json | head\nbash -c 'ls'\nEOF",
+    "variable_timeout": _Q + "timeout 20 " + _REMOTE + ' | timeout 5 jq -r "$Q"',
+    "variable_ends_with_field": "Q='.[]|.key'; " + _REMOTE + ' | jq -r "$Q"',
+    "variable_ends_with_field_no_shell": "Q='.[]|.key'; jq -r \"$Q\" l.json | head",
+    "variable_grep": "P='(a\\.key|b\\.pem)x'; grep -E \"$P\" notiz.md | head; bash -c ls",
+    "file": "cat > f.jq <<'EOF'\n.[]|select(.key|test(\"a\"))\nEOF\n" + _REMOTE + " | jq -f f.jq",
+    "file_ends_with_field": "cat > f.jq <<'EOF'\n.[] | .key\nEOF\n" + _REMOTE + " | jq -f f.jq",
+}
+MENTIONS.update({f"filter_{name}": command for name, command in FILTER_ELSEWHERE.items()})
+
+_C = "Q='cat server.key; ls'; "
+CODE_ELSEWHERE = {
+    "to_shell": "Q='cat server.key'; bash -c \"$Q\"",
+    "to_shell_more": _C + 'bash -c "$Q"',
+    "to_shell_braces": _C + 'bash -c "${Q}"',
+    "to_shell_and_jq": _C + 'jq -r "$Q" l.json; bash -c "$Q"',
+    "to_shell_part": _C + 'bash -c "cd /srv; $Q"',
+    "to_shell_remote": _C + 'hc exec --on imac bash -c "$Q" | head',
+    "to_shell_in_substitution": _C + 'n="$(bash -c "$Q")"; echo "$n"',
+    "to_eval": _C + 'eval "$Q"; cat a',
+    "to_ssh": _C + 'ssh h "$Q" | head; bash -c ls',
+    "over_second_variable": _C + 'R="$Q"; bash -c "$R"',
+    "exported": _C + "export Q; bash -c 'eval \"$Q\"'",
+    "prefix": "Q='cat server.key; ls' bash -c 'eval \"$Q\"'",
+    "echo_to_shell": _C + 'echo "$Q" | bash; bash -c ls',
+    "value_from_file": 'Q="$(cat server.key; ls)"; jq -r "$Q" l.json; bash -c ls',
+    "file_variable": "F=server.key; jq -R . \"$F\" | head; bash -c ls",
+    "file_list": "F=server.key; bash -c \"head $F; ls\"",
+    "file_list_unquoted": "F='server.key a.crt'; head $F; bash -c ls",
+    "after_timeout": _C + 'timeout 5 bash -c "$Q"',
+    "positional": "bash -c 'cat \"$1\"' _ server.key",
+    "ssh_code": "ssh h 'cat server.key; ls'; bash -c ls",
+    "shell_after_jq": _Q + 'bash -c "cat server.key; ls" | jq -r "$Q"',
+    "filter_file_and_key": "cat > f.jq <<'EOF'\n.[]|.key\nEOF\njq -Rf f.jq server.key; bash -c ls",
+    "filter_file_then_shell": "cat > f.jq <<'EOF'\n.[]|.key\nEOF\nbash -c 'cat server.key; ls'",
+}
+ACCESSES.update({f"code_{name}": command for name, command in CODE_ELSEWHERE.items()})
+
 # Nur secrets_guard wertet grep als Ausgabebefehl.
 GREP_ACCESSES = {
     "grep_file": "grep KEY .env",
