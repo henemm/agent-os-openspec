@@ -222,7 +222,8 @@ class Welt:
                    OPENSPEC_KONTEXT_GERAET=str(self.tmp / "ttys999"),
                    OPENSPEC_KONTEXT_SYNC="1", OPENSPEC_KONTEXT_FRIST="3",
                    OPENSPEC_KONTEXT_START_FRIST="3", OPENSPEC_KONTEXT_TAKT="0.05",
-                   OPENSPEC_KONTEXT_RUHE="0", OPENSPEC_KONTEXT_NACHLAUF="0.3")
+                   OPENSPEC_KONTEXT_RUHE="0", OPENSPEC_KONTEXT_NACHLAUF="0.3",
+                   OPENSPEC_KONTEXT_HINTERGRUND_FRIST="0")  # Warter: eigene Tests (#1723)
         env.update(extra)
         return env
 

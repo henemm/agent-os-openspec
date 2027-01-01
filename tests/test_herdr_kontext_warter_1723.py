@@ -84,10 +84,25 @@ def test_next_stop_replaces_waiter_and_clears_exactly_once(welt):
     assert len(welt.sends()) == 1 and welt.hc_args().count(CLEAR_KEYS) == 1, welt.log_text()
 
 
-def test_background_ends_first_normal_helper_clears_once(welt):
+def test_progress_messages_of_endless_command_do_not_extend_the_deadline(welt):
+    _bereit(welt)
+    beginn = time.time()
+    for _ in range(4):
+        _stop(welt, "3", sync="0")
+        hook(welt, "prompt", {"prompt": MELDUNG, "session_id": SID})
+        time.sleep(0.6)
+    k._warte_auf(lambda: welt.sends())
+    assert len(welt.sends()) == 1 and time.time() - beginn < 5.5, welt.log_text()
+
+
+def test_background_ends_first_fresh_stand_then_clears_once(welt):
+    """Der Stand von vor dem Warten kennt das Ergebnis nicht: neu anfordern, dann leeren."""
     _bereit(welt)
     _stop(welt, "1.5", sync="0")
     hook(welt, "prompt", {"prompt": MELDUNG, "session_id": SID})
+    assert _block(_stop(welt, "1.5", background_tasks=[])) is not None
+    assert welt.tasten() == [], welt.hc_args()
+    sichere_stand(welt)
     _stop(welt, "1.5", background_tasks=[])
     time.sleep(2.5)
     assert len(welt.sends()) == 1 and welt.hc_args().count(CLEAR_KEYS) == 1, welt.log_text()
