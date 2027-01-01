@@ -72,6 +72,8 @@ In der neuen Herdr-App trägt jede Claude-Sitzung ihr Ticket und wer am Zug ist 
 
 **Sitzung schließt sich selbst, auch auf dem Server (#1574):** Eine fertige Sitzung beendet sich mit `workflow.py close-self`; der Befehl wählt selbst den Weg: ohne App-Fenster (Server) `hc kill` auf das eigene Terminal, mit Fenster `space.close --id <Kennung>`, aber nur, wenn die Sitzung allein im Bereich ist; Untersitzungen und Nachfolgerin im selben Bereich bleiben bestehen (`--same` erzwingt `hc kill`). Der Schließbefehl läuft zeitversetzt (Standard 10 s, höchstens 120 s); `--dry-run` zeigt nur den Weg. `close-self` und `workflow.py melden` gehen auch, wenn die Sitzung im Hauptordner steht (#1726), als einzelner Befehl, am Ende höchstens mit `2>&1` und `| tail -N`; bei anderer Form nennt die Sperre den passenden Befehl.
 
+**Arbeitskopien fertiger Sitzungen verschwinden (#1734):** Schließt sich eine Sitzung (`close-self` oder automatisch), wird danach ihre Arbeitskopie unter `.claude/worktrees/` samt lokalem Zweig entfernt, höchstens stündlich auch verwaiste Kopien desselben Projekts. Eine Kopie bleibt immer, wenn etwas darin nicht ausgeliefert oder nicht gesichert ist (auch ignorierte Dateien, die es nur dort gibt, etwa unter `docs/artifacts/`), wenn sie gesperrt ist, jemand sie benutzt, sie vor weniger als 6 Stunden benutzt wurde oder der Server nicht erreichbar ist. Entbehrlich sind nur Zwischenstände (`.venv`, `node_modules`, `__pycache__`, ignorierte Bauordner) und Laufzeitdateien des Plugins. `close-self` nennt den Ausgang in der Zeile `ARBEITSKOPIE=…`; `workflow.py aufraeumen --dry-run` zeigt je Kopie, ob und warum sie bleibt, ohne `--dry-run` wird aufgeräumt. Protokoll: `~/.openspec/arbeitskopien.log` (mit Commit, daraus lässt sich eine Kopie wiederherstellen). Abschalten mit `worktree: aufraeumen: false`. Nach dem Entfernen geht aus dem Hauptordner auch `hc send <Terminal> '<Text>'`.
+
 **Bereich schließen nur mit Kennung (#1254):** Der Start-Hinweis der neuen Herdr-App und die Leitstand-Rolle nennen nur `herdr-app do space.close --id <Kennung> --confirmed true`; die Kennung steht im Label `herdr.space` des eigenen Terminals (`hc get $HC_TERMINAL_ID`). Ohne `--id` trifft der Befehl den gerade aktiven Bereich und beendet fremde Sitzungen. Außerdem enthält der Start-Hinweis die Anweisung „nur das eigene Projekt“ (#1104): Sitzungen anderer Projekte weder auflisten noch lesen oder anschreiben, außer du nennst sie; dazu ein auf den Repo-Ordner gefiltertes `hc ls --json`. Das ist eine Anweisung, keine Sperre.
 
 Beim Start erfährt Claude außerdem, ob es in der neuen Herdr-App oder in einem gewöhnlichen Terminal läuft und mit welchen Befehlen es dort weitere Sitzungen startet, anschreibt und auflistet. Du siehst davon nichts; in Cloud-Sitzungen und mit demselben Abschalter entfällt es.
@@ -239,6 +241,7 @@ framework:
   enabled: false               # Steuerung und Schutz aus; Schutz für Zugangsdaten, Worktree-Pflicht, Kontext-Leeren und Leitstand bleiben
 worktree:
   required: false              # Sitzungen dürfen im Hauptordner schreiben
+  aufraeumen: false            # Arbeitskopien fertiger Sitzungen nicht entfernen
 main_folder:
   auto_sync: false             # Hauptordner nach Push/Übernahme nicht selbst nachziehen (sync-main geht weiter)
 ```

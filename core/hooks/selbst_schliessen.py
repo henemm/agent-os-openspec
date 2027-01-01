@@ -78,13 +78,20 @@ def main(args: list) -> int:
         return 1
     art, cmd = plan(terminal, same=same)
     line = " ".join(cmd)
-    print(f"CLOSE={art}\nCOMMAND={line}\nDELAY={delay}")
+    print(f"CLOSE={art}\nCOMMAND={line}\nDELAY={delay}", flush=True)
+    import arbeitskopien
+    kopie = None if same else arbeitskopien.vorschau(os.getcwd())  # #1734
     if not dry:
         log = str(Path.home() / ".claude" / "close-self.log")
-        subprocess.Popen(["sh", "-c", shell_line(art, cmd, terminal, delay, log)],
+        zeile = shell_line(art, cmd, terminal, delay, log)
+        if not same:
+            zeile += "\n" + arbeitskopien.nach_befehl(os.getcwd())
+        subprocess.Popen(["sh", "-c", zeile],
                          start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
+    if kopie:  # erst nach dem Start: eine scheiternde Ausgabe verhindert das Schliessen nicht
+        print(f"ARBEITSKOPIE={kopie.encode(errors='replace').decode()}")
     return 0
 
 
