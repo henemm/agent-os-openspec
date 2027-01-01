@@ -543,6 +543,7 @@ def test_update_once_per_root_and_scope(world, tmp_path):
         world.entry("local", wt),
         world.entry("project", root2),
     ], extra_plugins={"anderes@x": [{"scope": "user", "version": "1.0.0", "installPath": "/x"}]})
+    world.set_claude(version="4.34.0")  # Stand schon erreicht: keine zweite Runde (#1775)
 
     res = world.run("update")
     ok(res)
