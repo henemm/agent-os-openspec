@@ -28,6 +28,7 @@ import herdr_env  # noqa: E402
 
 RECHNER_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 ADRESSE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+REPO_RE = re.compile(r"[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*")
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
 ENTFERNT_HC = "~/.local/bin/hc"
 LUECKE = 2          # Abfragen ohne die Sitzung, bis sie als beendet gilt
@@ -491,11 +492,12 @@ def _labels(d: dict) -> set:
     return {str(x.get("name")).lower() for x in d.get("labels") or []}
 
 
-def _offene_issues():
-    """Offene Issues mit `number`, `labels`, `url`, `parent_issue_url`; None: nicht lesbar. #1763:
-    über die REST-Schnittstelle, denn `gh issue list --json parent` kennt gh 2.46 nicht."""
+def _offene_issues(repo: str = "{repo}"):
+    """Offene Issues eines Repos mit `number`, `labels`, `url`, `parent_issue_url`; None: nicht
+    lesbar. #1763: über die REST-Schnittstelle, denn `gh issue list --json parent` kennt gh 2.46
+    nicht. #1703: `repo` ist ein Repo desselben Besitzers wie das des Arbeitsordners."""
     try:
-        r = subprocess.run(["gh", "api", "repos/{owner}/{repo}/issues?state=open&per_page=100",
+        r = subprocess.run(["gh", "api", f"repos/{{owner}}/{repo}/issues?state=open&per_page=100",
                             "--paginate", "--jq", ".[] | select(.pull_request == null) | "
                             "{number, labels, url, parent_issue_url}"],
                            capture_output=True, text=True, timeout=30)
@@ -504,34 +506,71 @@ def _offene_issues():
         return None
 
 
-def startbar_signatur(gelesen: dict):
-    """#1642/#1694: Menge der startbaren Teile als Text: offene Issues ohne Label `epic`/`ruht`
-    und ohne Sitzung (Sitzungsname nennt `#N`), deren Epic im selben Repo offen ist und das Label
-    `epic:freigegeben` trägt. None, wenn `gh` nichts Lesbares liefert."""
-    daten = _offene_issues()
-    if daten is None:
-        return None
+def repo_namen(ich: dict) -> list:
+    """#1703: Repo-Namen aus dem Label `openspec.projekt` in der Schreibweise von GitHub; was kein
+    Repo-Name sein kann, wird nie Teil einer Abfrage."""
+    labels = ich.get("labels") if isinstance(ich.get("labels"), dict) else {}
+    teile = [t.strip() for t in str(labels.get("openspec.projekt") or "").split(",")]
+    return [t for t in teile if REPO_RE.fullmatch(t)]
+
+
+def _issues_je_repo(repos):
+    """({Repo: Issues oder None}, mehrere): das Repo des Arbeitsordners und die übrigen der Liste."""
+    ordner = os.path.basename(os.getcwd().split("/.claude/worktrees/")[0])
+    eigen = next((n for n in repos if _norm(n) == _norm(ordner)), ordner)  # Schreibweise der Liste
+    je_repo = {eigen: _offene_issues()}
+    for name in repos:
+        if _norm(name) not in {_norm(n) for n in je_repo}:
+            je_repo[name] = _offene_issues(name)
+    return je_repo, len(je_repo) > 1
+
+
+def _belegt(gelesen: dict, repos) -> set:
+    """{(Repo oder "", Nummer)} aus den Sitzungsnamen mit `#N`; "": Repo der Sitzung unbekannt,
+    die Nummer gilt dann in jedem Repo als belegt."""
+    bekannt = {_norm(n) for n in repos}
     belegt = set()
-    for sitzungen in gelesen.values():
-        for info in sitzungen.values():
-            if isinstance(info, dict):
-                belegt.update(int(n) for n in re.findall(r"#(\d+)", str(info.get("name") or "")))
+    for rechner, sitzungen in gelesen.items():
+        for adr, info in sitzungen.items():
+            if not isinstance(info, dict):
+                continue
+            projekt = _PROJEKTE.get(rechner, {}).get(adr) or projekt_von({}, info.get("cwd"))
+            projekt = _norm(projekt) if _norm(projekt) in bekannt else ""
+            belegt.update((projekt, int(n)) for n in re.findall(r"#(\d+)", str(info.get("name") or "")))
+    return belegt
+
+
+def startbar_signatur(gelesen: dict, repos=()):
+    """#1642/#1694: Menge der startbaren Teile als Text: offene Issues ohne Label `epic`/`ruht`
+    und ohne Sitzung (Sitzungsname nennt `#N`), deren Epic offen ist und das Label
+    `epic:freigegeben` trägt. #1703: über alle `repos`, dann je Teil als `repo#N`, ein nicht
+    lesbares Repo als `!repo`. None, wenn `gh` für kein Repo etwas Lesbares liefert."""
+    je_repo, mehrere = _issues_je_repo(repos)
+    if all(daten is None for daten in je_repo.values()):
+        return None
+    belegt = _belegt(gelesen, je_repo)
     try:
-        frei = {d["url"] for d in daten if "epic:freigegeben" in _labels(d)}
-        offen = {d["number"] for d in daten
+        alle = [(repo, d) for repo, daten in je_repo.items() for d in daten or []]
+        frei = {d["url"] for _, d in alle if "epic:freigegeben" in _labels(d)}
+        offen = {d["url"]: (repo, d["number"]) for repo, d in alle  # je Issue einmal
                  if not _labels(d) & {"epic", "ruht"} and d.get("parent_issue_url") in frei}
     except (KeyError, TypeError, AttributeError):
         return None
-    return ",".join(str(n) for n in sorted(offen - belegt))
+    teile = [f"{repo}#{n}" if mehrere else str(n) for repo, n in sorted(offen.values())
+             if not {("", n), (_norm(repo), n)} & belegt]
+    return ",".join(teile + [f"!{repo}" for repo, daten in je_repo.items() if daten is None])
 
 
 def startbar_zeile(sig):
     """#1694 AC-3: Zusatzzeile zur Auslastung; None, wenn `gh` nichts Lesbares lieferte."""
     if sig is None:
         return None
-    if not sig:
-        return "kein Teil eines freigegebenen Epics startbar, nichts zu füllen"
-    return "startbar: " + ", ".join("#" + n for n in sig.split(","))
+    teile = sig.split(",") if sig else []
+    startbar = [t if "#" in t else "#" + t for t in teile if not t.startswith("!")]
+    unlesbar = [t[1:] for t in teile if t.startswith("!")]
+    zeile = ("startbar: " + ", ".join(startbar) if startbar
+             else "kein Teil eines freigegebenen Epics startbar, nichts zu füllen")
+    return zeile + ("; nicht lesbar: " + ", ".join(unlesbar) if unlesbar else "")
 
 
 def _gemeldet(sig_alt) -> bool:
@@ -684,7 +723,7 @@ def main() -> int:
     except OSError:
         return 0  # ein anderes Programm wartet schon fuer diesen Leitstand
 
-    return _warten(ordner, datei, projekt, selbst, ereignis)
+    return _warten(ordner, datei, projekt, selbst, ereignis, repo_namen(ich))
 
 
 def _letzte_pruefung(ppfad: Path, ereignis):
@@ -700,7 +739,7 @@ def _letzte_pruefung(ppfad: Path, ereignis):
     return letzte
 
 
-def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
+def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis, repos: list) -> int:
     eltern, claude = os.getppid(), _claude_pid()
     rechner, takt = rechner_liste(), _takt()
     pfad, ppfad = ordner / f"{datei}.json", ordner / f"{datei}.pruefung"
@@ -729,7 +768,7 @@ def _warten(ordner: Path, datei: str, projekt, selbst: str, ereignis) -> int:
             return 2
         jetzt = time.time()
         frist_um = letzte is None or jetzt - letzte >= frist
-        sig = startbar_signatur(gelesen) if frist_um or zeilen else None
+        sig = startbar_signatur(gelesen, repos) if frist_um or zeilen else None
         if frist_um and not zeilen and _bleibt_stumm(sig, sig_alt):
             letzte = jetzt
             sig_alt = sig_alt if sig is None else sig + (UNLESBAR if _gemeldet(sig_alt) else "")

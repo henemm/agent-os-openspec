@@ -245,7 +245,7 @@ baut nicht). Bauen weniger als das Soll und wurde 30 Minuten nicht geprüft, wec
 **Nur freigegebene Epics (#1694):** Gefüllt wird nur mit Teilen von Epics, die der PO mit dem Label
 `epic:freigegeben` freigegeben hat. Startbar ist ein offenes Issue ohne Sitzung und ohne Label `ruht`,
 dessen Epic dieses Label trägt; Epics selbst zählen nicht. Die Wartemeldung nennt die startbaren Teile
-(„startbar: #7, #9“) oder „kein Teil eines freigegebenen Epics startbar, nichts zu füllen“; ohne
+(„startbar: #7, #9“, bei mehreren Repos „startbar: repo-b#7“) oder „kein Teil eines freigegebenen Epics startbar, nichts zu füllen“; ohne
 startbares Teil weckt die Auslastungsprüfung nicht. Lassen sich die Teile nicht lesen, meldet sie das einmal. Ohne Epic-Freigabe startest du nur auf direkten
 Auftrag des PO (PO-Auftrag) oder zur Behebung eines laufenden Ausfalls.
 
