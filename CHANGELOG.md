@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.5] - 2027-01-01
+
+### Fixed — Fertige Sitzung schließt sich auch im Hauptordner (#1726)
+
+- `workflow.py close-self` und `workflow.py melden` sind trotz Worktree-Pflicht im Hauptordner erlaubt; bisher sperrte `session_singleton_guard.py` beide, und fertige Sitzungen blieben offen stehen.
+- Die erlaubten Verwaltungsbefehle gehen dort auch mit `~` im Pfad, mit `2>&1 | tail -N` am Ende, mit Sonderzeichen im Text in Anführungszeichen und mit einer anderen installierten Fassung des Plugins.
+- Scheitert ein solcher Befehl nur an seiner Form (etwa `(sleep 15; …) &`), nennt die Sperre den funktionierenden Befehl.
+
 ## [4.150.4] - 2027-01-01
 
 ### Fixed — Sitzung hängt nicht mehr, wenn ihre Arbeitskopie schon gelöscht ist (#1749)

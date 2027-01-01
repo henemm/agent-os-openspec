@@ -456,33 +456,63 @@ def _is_self_close_command(tool_name: str, tool_input: dict) -> bool:
 _MAIN_WORKFLOW_SUBCOMMANDS = frozenset({
     "queue", "claim", "status", "context", "resume", "waiting",
     "handoff", "endstate", "chain", "start", "model-switch",
+    "close-self", "melden",  # #1726: fertige Sitzung meldet sich und schliesst sich
 })
+# Genau ein Befehl: Sonderzeichen nur in Anfuehrungszeichen (Meldetexte), in doppelten
+# ohne `$`, Backtick und Backslash, weil die Shell sie dort noch auswertet (#1726).
+_SINGLE_COMMAND_RE = re.compile(
+    r"""(?:[^'"\\$`;&|<>()\r\n]|'[^']*'|"[^"$`\\]*")+""")
+# Uebliches Kuerzen der Ausgabe am Ende, liest und schreibt keine Datei (#1726).
+_OUTPUT_SUFFIX_RE = re.compile(r"(?:\s+2>&1)?(?:\s*\|\s*(?:tail|head)\s+(?:-n\s*)?-?\d+)?\s*\Z")
+
+
+def _is_plugin_workflow_script(script: Path) -> bool:
+    """workflow.py dieses Plugins oder einer anderen installierten Fassung (#1726)."""
+    if not script.is_absolute() or script.name != "workflow.py" or not script.is_file():
+        return False
+    script = script.resolve()
+    if script == Path(__file__).resolve().parent / "workflow.py":
+        return True
+    plugins = (Path.home() / ".claude" / "plugins").resolve()
+    return script.parts[-3:-1] == ("core", "hooks") and any(
+        plugins / sub in script.parents for sub in ("cache", "marketplaces"))
 
 
 def _is_main_workflow_admin_command(tool_name: str, tool_input: dict) -> bool:
     """Bash-Ausnahme im Haupt-Ordner (#741): `python3 <plugin-hooks>/workflow.py <sub> ...`.
 
-    Nur feste Unterbefehle, keine Shell-Sonderzeichen, und das Skript muss
-    exakt das workflow.py im Hook-Ordner dieses Plugins sein.
+    Nur feste Unterbefehle, genau ein Befehl (am Ende hoechstens `2>&1` und
+    `| tail -N`), und das Skript muss das workflow.py dieses Plugins sein.
     """
     if tool_name != "Bash":
         return False
     try:
         command = (tool_input or {}).get("command") or ""
-        if not isinstance(command, str) or _has_shell_metachars(command) \
-                or "\r" in command or "$" in command:
+        if not isinstance(command, str):
+            return False
+        command = command[:_OUTPUT_SUFFIX_RE.search(command).start()]
+        if not _SINGLE_COMMAND_RE.fullmatch(command):
             return False
         import shlex
         tokens = shlex.split(command)
         if len(tokens) < 3 or tokens[0] not in ("python", "python3") \
                 or tokens[2] not in _MAIN_WORKFLOW_SUBCOMMANDS:
             return False
-        script = Path(tokens[1])
-        if not script.is_absolute() or script.name != "workflow.py" or not script.is_file():
-            return False
-        return script.resolve() == (Path(__file__).resolve().parent / "workflow.py")
+        return _is_plugin_workflow_script(Path(tokens[1]).expanduser())
     except Exception:
         return False
+
+
+def _close_hint(tool_input: dict) -> str:
+    """Scheitert close-self/melden nur an der Form, den laufenden Befehl nennen (#1726)."""
+    command = tool_input.get("command")
+    if not isinstance(command, str) or not re.search(r"\b(?:close-self|melden)\b", command):
+        return ""
+    script = Path(__file__).resolve().parent / "workflow.py"
+    return ("\nSitzung schließen oder melden geht auch hier, als einzelner Befehl ohne\n"
+            "`cd`, `sleep`, `&` oder Variablen (close-self wartet selbst 10 Sekunden):\n"
+            f"python3 {script} close-self\n"
+            f"python3 {script} melden <Adresse> '<Text>'\n")
 
 
 def _has_override_token() -> bool:
@@ -915,7 +945,8 @@ def _do_guard(payload: dict) -> None:
         "\n"
         "Die Pflicht lässt sich je Projekt mit `worktree: required: false`\n"
         "in openspec.yaml abschalten. Diese Einstellung setzt nur der\n"
-        "Projektinhaber; Claude nutzt weiterhin EnterWorktree.\n",
+        "Projektinhaber; Claude nutzt weiterhin EnterWorktree.\n"
+        + _close_hint(tool_input),
         file=sys.stderr,
     )
     sys.exit(2)
