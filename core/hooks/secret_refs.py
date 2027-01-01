@@ -19,7 +19,6 @@ from hook_utils import (
 _NESTED_SHELL_RE = re.compile(r"\b(?:ba|z|da|k)?sh\s+-c\b|\beval\b")
 # Lesen Dateinamen von stdin: dann kann jeder Text ein Dateiname sein.
 _NAME_READERS_RE = re.compile(r"\b(?:xargs|parallel|read|mapfile|readarray)\b")
-_SHELL_READ_RE = re.compile(r"\b(?:cat|head|tail|less|more|grep|rg|sed|awk)\b")
 _SHELLS = frozenset({"bash", "sh", "zsh", "ssh"})
 _CODE_RE = re.compile(r"(?:python[0-9.]*|node|ruby|perl|php)")
 _ASSIGN_RE = re.compile(r"[A-Za-z_]\w*=")
@@ -28,12 +27,15 @@ _ATTRIBUTE_RE = re.compile(r"(?<![/.$\w-])(?:self|cls|this|process|import\.meta)
 # `"$(cat <<'M' … M)"`: woertlicher Text, den die Shell nicht auswertet.
 _TEXT_HEREDOC_RE = re.compile(r"\"\$\(cat <<-?[ \t]*(['\"])(\w+)\1\n(.*?)\n\s*\2\n\s*\)\"", re.S)
 
-_LITERAL = r"[rbfu]*[\"']([^\"'\s]+)[\"']"
-_OPENERS = (r"(?:open|Path|PurePath|File|readFile\w*|createReadStream|load_dotenv|"
-            r"dotenv_values|join|resolve|file_get_contents|glob|read_text|read_bytes)")
-_OPEN_LITERAL_RE = re.compile(rf"\b{_OPENERS}\([^()]*?{_LITERAL}|/\s*{_LITERAL}")
-_RUNS_COMMAND_RE = re.compile(r"\b(?:subprocess|system|popen|check_output|exec\w*|spawn\w*)\b", re.I)
-_BOUND_NAME_RE = re.compile(r"(?:^|[\s(;])(\w+)\s*(?::[^=\n]+)?=(?!=)|\bfor\s+(?:const\s+|let\s+)?(\w+)\s+(?:in|of)\b")
+# Alles, womit ein Programm lesen oder einen Befehl starten kann (`json.loads` liest nur Text).
+_READER = r"\w*(?:open|read|load(?!s\b)|file|input|dotenv|getline|copy|run|call|exec|spawn|system|output)\w*"
+_PY_READ_RE = re.compile(rf"\b{_READER}\s*\(|\bsubprocess\b", re.I)
+_CODE_READ_RE = re.compile(rf"\b{_READER}|`", re.I)  # Ruby, Perl, PHP: Aufruf auch ohne Klammer
+# Lesen einer woertlich genannten Datei: `open("x.md")`, `Path("x.md").read_text()`, `p = Path("x.md")`.
+_PY_LITERAL_READ_RE = re.compile(
+    r"\bopen\(\s*[\"'][^\"'\n]+[\"'](?=\s*[,)])|\bPath\(\s*[\"'][^\"'\n]+[\"']\s*\)\.(?:read_text|read_bytes|open)\(")
+_PY_PATH_NAME_RE = re.compile(r"(?:^|;)[ \t]*(\w+)[ \t]*=[ \t]*(?:pathlib\.)?Path\(\s*[\"'][^\"'\n]+[\"']\s*\)[ \t]*(?=;|$)", re.M)
+_SCRIPT_TARGET_RE = re.compile(r"\.(?:sh|bash|zsh|command|py|js|mjs|cjs|ts|rb|pl|php)$")
 
 _GREP_FLAG_RE = re.compile(
     r"-[nriREFGPvHhoswxcqlLIazU]+|-[ABCm]\d+|--(?:include|exclude|exclude-dir|color|colour)=.*|"
@@ -70,31 +72,40 @@ def _argv(tokens: list) -> list:
 
 # --- Skripttext in Heredocs ---------------------------------------------------
 
-def _code_reads_secret(body: str, patterns: list) -> bool:
-    """Oeffnet das Programm die Datei (direkt, ueber eine Variable oder per Unterprozess)?"""
-    lines = [_ATTRIBUTE_RE.sub("", line) for line in body.splitlines()]
-    names = set()
-    for line in lines:
-        if any(_hit(a or b, patterns) for a, b in _OPEN_LITERAL_RE.findall(line)):
-            return True
-        if _word_hit(line, patterns):
-            if _RUNS_COMMAND_RE.search(line):
-                return True
-            names.update(a or b for a, b in _BOUND_NAME_RE.findall(line))
-    if not names:
+def _code_reads_secret(body: str, patterns: list, python: bool) -> bool:
+    """Nennt das Programm die Datei und liest es irgendetwas, das nicht woertlich eine andere Datei ist?
+
+    Lesewege werden nicht verfolgt: Name plus unklarer Leseaufruf gilt als Zugriff.
+    """
+    body = _ATTRIBUTE_RE.sub("", body)
+    if not _word_hit(body, patterns):
         return False
-    name = rf"\b(?:{'|'.join(map(re.escape, names))})\b"
-    used = re.compile(rf"\b{_OPENERS}\([^()]*{name}|{name}\s*\.\s*(?:read|open)|/\s*{name}")
-    return any(used.search(line) or (_RUNS_COMMAND_RE.search(line) and re.search(name, line))
-               for line in lines)
+    if not python:
+        return bool(_CODE_READ_RE.search(body))
+
+    def _drop_other_file(m: "re.Match") -> str:
+        return m.group(0) if _word_hit(m.group(0), patterns) else ""
+
+    rest = _PY_LITERAL_READ_RE.sub(_drop_other_file, body)
+    for m in _PY_PATH_NAME_RE.finditer(body):
+        name = re.escape(m.group(1))
+        bound = len(re.findall(rf"\b{name}\s*=(?!=)|\b(?:for|as)\s+{name}\b", body))
+        if bound == 1 and not _word_hit(m.group(0), patterns):
+            rest = re.sub(rf"(?<![.\w]){name}\.(?:read_text|read_bytes|open)\(", "", rest)
+    return bool(_PY_READ_RE.search(rest))
 
 
-def _shell_line_reads_secret(body: str, patterns: list) -> bool:
-    for part in re.split(r"[\n;|&]", body):
-        m = _SHELL_READ_RE.search(part)
-        if m and _word_hit(part[m.end():], patterns):
-            return True
-    return False
+def _written_text_is_harmless(opener: str, body: str, patterns: list) -> bool:
+    """Text landet in einer Datei, die spaeter laufen kann: nach ihrer Endung beurteilen."""
+    if re.search(r"(?<!\|)\|(?!\|)|[<>]\(", opener):
+        return False
+    if re.search(r"\.md\b", opener) and not _SCRIPT_TARGET_RE.search(opener):
+        return True
+    if re.search(r"\.py\b", opener):
+        return not _code_reads_secret(body, patterns, True)
+    if re.search(r"\.(?:js|mjs|cjs|ts|rb|pl|php)\b", opener):
+        return not _code_reads_secret(body, patterns, False)
+    return not references_secret_file(body, patterns)
 
 
 def _body_is_harmless(opener: str, body: str, patterns: list) -> bool:
@@ -105,13 +116,10 @@ def _body_is_harmless(opener: str, body: str, patterns: list) -> bool:
     argv = _argv(re.split(r"\|\||&&|[;&|(]", opener.split("<<")[0])[-1].split())
     head = os.path.basename(argv[0]) if argv else ""
     if head in _SHELLS:
-        return not (_SHELL_READ_RE.search(body) and references_secret_file(body, patterns))
+        return not references_secret_file(body, patterns)
     if _CODE_RE.fullmatch(head):
-        return not _code_reads_secret(body, patterns)
-    if head in ("cat", "tee") and not re.search(r"(?<!\|)\|(?!\|)|[<>]\(", opener):
-        # landet in einer Datei, die spaeter laufen kann: Sprache unbekannt
-        return not (_code_reads_secret(body, patterns) or _shell_line_reads_secret(body, patterns))
-    return False
+        return not _code_reads_secret(body, patterns, head.startswith("python"))
+    return head in ("cat", "tee") and _written_text_is_harmless(opener, body, patterns)
 
 
 def _drop_harmless_bodies(command: str, patterns: list) -> str:
@@ -175,8 +183,10 @@ def _search_pattern_index(argv: list) -> "set[int]":
             i += 1
         elif tok.startswith("-"):
             return found  # unbekannter Schalter: kann einen Wert nehmen
+        elif found or {"-e", "--regexp", "-f"} & set(argv[i:]):
+            return found  # das Muster steht hinter -e, hier beginnen die Dateien
         else:
-            return found or {i}
+            return {i}
     return found
 
 
@@ -207,8 +217,19 @@ def _text_index(argv: list, plain: bool) -> "set[int]":
         end = next((i for i, t in enumerate(argv) if _is_git_redirect(t)), len(argv))
         return set(range(1, end)) if plain else set()
     if head in ("grep", "egrep", "fgrep", "rg") or argv[:2] == ["git", "grep"]:
-        return _search_pattern_index(argv)
+        # Treffer koennen Dateinamen sein: `cat $(ls -a | grep …)`
+        return _search_pattern_index(argv) if plain else set()
     return _message_index(argv)
+
+
+def _writes_script(tokens: list) -> bool:
+    """Geht eine Ausgabe in eine Skriptdatei, die spaeter laufen kann?"""
+    tee = False
+    for prev, tok in zip([""] + tokens, tokens):
+        tee = os.path.basename(tok) == "tee" or (tee and not _is_git_separator(tok))
+        if (tee or (_is_git_redirect(prev) and ">" in prev)) and _SCRIPT_TARGET_RE.search(tok):
+            return True
+    return False
 
 
 def _is_literal(token: str, command: str) -> bool:
@@ -247,7 +268,8 @@ def references_secret_file(command: str, patterns: list) -> bool:
     if tokens is None:
         return _hit(command, patterns)
     segments, plain = _segments(tokens)
-    plain = plain and not _NAME_READERS_RE.search(parked)
+    plain = (plain and not _NAME_READERS_RE.search(parked) and not _writes_script(tokens)
+             and "`" not in re.sub(r"'[^']*'", "", parked))
     rest = []
     for segment in segments:
         argv = _argv(segment)

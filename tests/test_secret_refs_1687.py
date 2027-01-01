@@ -48,6 +48,11 @@ MENTIONS = {
     "python_heredoc_name_only": (
         "python3 - <<'EOF'\nfrom pathlib import Path\nt = Path('doku.md').read_text()\n"
         "print(t.count('.env'), '.env' in t)\nEOF\ncat notiz.md"),
+    "python_heredoc_edits_named_file": (
+        "python3 - <<'EOF'\nfrom pathlib import Path\np = Path('doku.md')\nt = p.read_text()\n"
+        "p.write_text(t.replace('Datei', 'Die Datei .env'))\nEOF\nhead -3 doku.md"),
+    "note_written_then_python": (
+        "cat > notiz.md <<'EOF'\nNie `cat .env` aufrufen\nEOF\npython3 x.py | head"),
     "script_written_then_run": (
         "cat > /tmp/pruef.py <<'EOF'\nname = '.env'\nprint(name)\nEOF\npython3 /tmp/pruef.py | head"),
     "script_written_with_settings_path": (
@@ -97,6 +102,38 @@ ACCESSES = {
     "credentials": "cat credentials.json",
     "pem": "cat server.pem; ls",
     "broken_quotes": "cat .env 'offen",
+    # Aus der Gegenpruefung: Suchtreffer werden als Dateinamen gelesen
+    "grep_names_xargs": r"ls -a | grep '\.env' | xargs cat",
+    "grep_names_substitution": r"cat $(ls -a | grep '^\.env')",
+    "grep_names_loop": "for f in $(ls -a | grep '.env'); do cat \"$f\"; done",
+    "grep_names_variable": "f=$(ls -a | grep '.env$'); cat \"$f\"",
+    "grep_names_while": 'ls -a config | grep .env | while read f; do cat "config/$f"; done',
+    "grep_names_ssh": "ssh host bash <<'EOF'\ncat $(ls -a | grep .env)\nEOF",
+    "echo_backtick": "cat `echo .env`",
+    # geschriebenes Skript, das gleich laeuft
+    "script_variable": "cat > /tmp/s.sh <<'EOF'\nENV_FILE=/srv/app/.env\ncat \"$ENV_FILE\"\nEOF\nbash /tmp/s.sh",
+    "script_loop": "cat <<'EOF' > /tmp/s.sh\nfor f in .env .env.local; do\ncat \"$f\"\ndone\nEOF\nbash /tmp/s.sh",
+    "script_cut": "cat > /tmp/s.sh <<'EOF'\ncut -d= -f2 .env\nEOF\nbash /tmp/s.sh | tail",
+    "script_source": "cat > /tmp/s.sh <<'EOF'\nset -a; . ./.env; set +a\nenv\nEOF\nbash /tmp/s.sh | head",
+    "shell_stdin_loop": "bash <<'EOF'\nwhile read -r l; do echo \"$l\"; done < .env\nEOF\ncat notiz.md",
+    "echo_script": "echo 'cat .env' > /tmp/s.sh; bash /tmp/s.sh",
+    "echo_tee_script": "echo 'cat .env' | tee /tmp/x.sh; bash /tmp/x.sh",
+    "echo_group_script": "{ echo 'cat .env'; } > /tmp/x.sh; bash /tmp/x.sh",
+    # Programme, die auf Umwegen lesen
+    "python_nested_call": "python3 - <<'EOF' | head\nprint(open(os.path.expanduser('~/app/.env')).read())\nEOF",
+    "python_list": "python3 - <<'EOF' | head\nps = ['.env', '.env.local']\nfor p in ps:\n    print(open(p).read())\nEOF",
+    "python_function": "python3 - <<'EOF' | head\ndef show(p): print(open(p).read())\nshow('.env')\nEOF",
+    "python_joinpath": "python3 - <<'EOF' | head\nprint(Path.home().joinpath('.env').read_text())\nEOF",
+    "python_fileinput": "python3 - <<'EOF' | head\nfor l in fileinput.input('.env'): print(l)\nEOF",
+    "python_glob": (
+        "python3 - <<'EOF' | head\nfor p in Path('.').glob('*'):\n"
+        "    if p.name.startswith('.env'): print(p.read_text())\nEOF"),
+    "python_rebound": "python3 - <<'EOF' | head\np = Path('a.md')\nfor p in [Path('.env')]: print(p.read_text())\nEOF",
+    "python_multiline": "python3 - <<'EOF' | head\nwith open(\n    '.env'\n) as f: print(f.read())\nEOF",
+    "ruby": "ruby <<'EOF' | head\nputs File.read('.env')\nEOF",
+    "php": "php <<'EOF' | head\nreadfile('.env')\nEOF",
+    "perl": "perl <<'EOF' | head\nopen(my $f, '<', '.env'); print <$f>;\nEOF",
+    "node": "node <<'EOF' | head\nrequire('dotenv').config({ path: '.env' }); console.log(process.env)\nEOF",
 }
 
 # Nur secrets_guard wertet grep als Ausgabebefehl.
@@ -107,6 +144,7 @@ GREP_ACCESSES = {
     "rg_glob": "cat x | rg -g .env KEY",
     "git_grep_path": "git grep KEY -- .env",
     "grep_context": "grep -A 3 KEY .env",
+    "grep_file_before_pattern": "grep .env -e KEY",
 }
 
 
