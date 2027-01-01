@@ -6,6 +6,7 @@ das eigene Issue kommt aus dem Sitzungsregister (`claim_issue.issue_from_registe
 Usage (Rueckbau #1712, Epic #1709: nur noch Herdr-Steuerung und Ausliefern):
     python3 workflow.py melden <ziel> "<text>"
     python3 workflow.py close-self
+    python3 workflow.py aufraeumen [--dry-run]
     python3 workflow.py handoff [--start] [--mark cloud|herdr] [--same] [--close-prev <terminal>]
     python3 workflow.py claim <N> [--uebernehmen] | claim status [<N>] | claim freigeben [<N>]
     python3 workflow.py context
@@ -164,6 +165,12 @@ def cmd_close_self(args: list[str]) -> None:
     """`close-self [--same] [--delay N] [--dry-run]` (#1574): eigene Sitzung schliessen."""
     import selbst_schliessen
     sys.exit(selbst_schliessen.main(args))
+
+
+def cmd_aufraeumen(args: list[str]) -> None:
+    """`aufraeumen [--dry-run]` (#1734): verwaiste, ausgelieferte Arbeitskopien entfernen."""
+    import arbeitskopien
+    sys.exit(arbeitskopien.main(args))
 
 
 def cmd_melden(args: list[str]) -> None:
@@ -993,6 +1000,7 @@ COMMANDS = {
     "base-ref": cmd_base_ref,
     "deploy-config": cmd_deploy_config,
     "close-self": cmd_close_self,
+    "aufraeumen": cmd_aufraeumen,
     "melden": cmd_melden,
     "neustarten": cmd_neustarten,
     "handoff": cmd_handoff,

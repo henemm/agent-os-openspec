@@ -274,10 +274,17 @@ def schliessen(term: str, marke: str, binary: str,
     return weg
 
 
+def _arbeitskopie_weg() -> None:
+    """Arbeitskopie der beendeten Sitzung entfernen (#1734); Ordner und PID sind geerbt."""
+    import arbeitskopien
+    arbeitskopien.nach_schliessen(os.getcwd(), int(os.environ.get("CLAUDE_PID") or 0))
+
+
 def main() -> None:
     try:
         if len(sys.argv) == 5 and sys.argv[1] == "schliessen":
-            schliessen(*sys.argv[2:])
+            if schliessen(*sys.argv[2:]):
+                _arbeitskopie_weg()
         else:
             handle(json.loads(sys.stdin.read() or "{}"))
     except BaseException:  # noqa: BLE001 — fail-open
