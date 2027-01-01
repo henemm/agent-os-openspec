@@ -178,6 +178,22 @@ def test_close_self_with_extra_commands_blocked_1726(main_guard, sub):
     assert _guard("Bash", main_guard, f"python3 {WORKFLOW_PY} {sub}") == 2
 
 
+@pytest.mark.parametrize("cmd", [
+    "hc send t1 'fertig; A & B'", 'hc send mbp/t1 "fertig"', "hc send --force t1 'x' 2>&1 | tail -2",
+    f"python3 {WORKFLOW_PY} aufraeumen --dry-run",
+])
+def test_hc_send_and_aufraeumen_allowed_in_main_1734(main_guard, cmd):
+    assert _guard("Bash", main_guard, cmd) == 0
+
+
+@pytest.mark.parametrize("cmd", [
+    "hc send t1 'x'; rm x", 'hc send t1 "$(rm x)"', "hc send t1 x > datei", "hc send", "hc kill t2",
+    "hc exec --on mbp rm x", "hc send --file x t1 y", "hc sendx t1 y", "hc send t1 x y",
+])
+def test_other_hc_commands_blocked_in_main_1734(main_guard, cmd):
+    assert _guard("Bash", main_guard, cmd) == 2
+
+
 def test_block_names_the_working_close_command_1726(main_guard, capsys):
     cmd = f"(sleep 15; python3 {WORKFLOW_PY} close-self) >/dev/null 2>&1 &"
     with pytest.raises(SystemExit) as exc:

@@ -1,0 +1,347 @@
+"""#1734: Arbeitskopien fertiger Sitzungen entfernen, ungesicherte und offene Arbeit nie.
+
+Echte Git-Repos in tmp_path; `gh`, `lsof` und `hc` sind Fake-Skripte im PATH.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+HOOKS = ROOT / "core" / "hooks"
+sys.path.insert(0, str(HOOKS))
+import arbeitskopien as ak  # noqa: E402
+import selbst_schliessen as ss  # noqa: E402
+
+TOT = 2 ** 22 + 12345  # liegt ueber der hoechsten PID von macOS und Linux
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _skript(pfad, text):
+    pfad.write_text(text)
+    pfad.chmod(0o755)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    for k in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(k)
+    home = tmp_path / "home"
+    (home / ".claude" / "sessions").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    (home / ".gitconfig").write_text("[user]\nname=t\nemail=t@example.com\n[init]\ndefaultBranch=main\n")
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (tmp_path / "pulls.json").write_text("[]")
+    _skript(fake / "gh", f'#!/bin/sh\necho "$@" >> {tmp_path}/gh.log\ncat {tmp_path}/pulls.json\n')
+    (tmp_path / "cwds").write_text("")
+    _skript(fake / "lsof", f'#!/bin/sh\nprintf "p$PPID\\nfcwd\\nn/\\n"\ncat {tmp_path}/cwds\nexit 1\n')
+    monkeypatch.setenv("PATH", f"{fake}:/usr/bin:/bin:{Path(sys.executable).parent}")
+    git(tmp_path, "init", "-q", "--bare", "srv.git")
+    main = tmp_path / "haupt"
+    git(tmp_path, "clone", "-q", str(tmp_path / "srv.git"), str(main))
+    (main / "a.txt").write_text("a\n")
+    (main / ".gitignore").write_text(".venv/\nbuild/\n*.log\nlokal.cfg\nnotizen/\n")
+    git(main, "add", "-A")
+    git(main, "commit", "-qm", "eins")
+    git(main, "push", "-q", "origin", "main")
+    git(main, "remote", "set-head", "origin", "main")
+    return main.resolve()
+
+
+def kopie(main, name="k1", commit=False, alt=True):
+    pfad = main / ".claude" / "worktrees" / name
+    git(main, "worktree", "add", "-q", "-b", f"worktree-{name}", str(pfad), "origin/main")
+    if commit:
+        (pfad / "neu.txt").write_text(name)
+        git(pfad, "add", "-A")
+        git(pfad, "commit", "-qm", name)
+    if alt:
+        altern(pfad)
+    return pfad
+
+
+def altern(pfad):
+    gitdir = Path(git(pfad, "rev-parse", "--absolute-git-dir"))
+    for f in [pfad, *(p for p in gitdir.rglob("*") if p.is_file())]:
+        os.utime(f, (time.time() - 90000,) * 2)
+
+
+def gemergt(main, sha, base="main", merged="2027-01-01T00:00:00Z"):
+    (main.parent / "pulls.json").write_text(json.dumps(
+        [{"merged_at": merged, "base": {"ref": base}, "head": {"sha": sha}}]))
+
+
+def zweige(main):
+    return git(main, "for-each-ref", "--format=%(refname:short)", "refs/heads").split()
+
+
+def lauf(main, **kw):
+    return {Path(p).name: grund for p, grund in ak.aufraeumen(main, **kw)}
+
+
+# --- wird entfernt ---------------------------------------------------------------
+
+def test_sauber_und_enthalten_wird_samt_zweig_entfernt(repo):
+    p = kopie(repo)
+    for ordner in (".venv", "build", "__pycache__"):
+        (p / ordner).mkdir()
+        (p / ordner / "x").write_text("x")
+    altern(p)
+    assert lauf(repo) == {"k1": None}
+    assert not p.exists() and zweige(repo) == ["main"]
+
+
+def test_squash_ueber_gemergten_pr_wird_entfernt(repo):
+    p = kopie(repo, commit=True)
+    gemergt(repo, git(p, "rev-parse", "HEAD"))
+    assert lauf(repo) == {"k1": None}
+    assert not p.exists() and zweige(repo) == ["main"]
+
+
+def test_dry_run_aendert_nichts(repo):
+    p = kopie(repo)
+    assert lauf(repo, probe=True) == {"k1": None}
+    assert p.exists() and "worktree-k1" in zweige(repo)
+
+
+def test_gleiche_ignorierte_datei_wie_im_hauptordner_haelt_nicht(repo):
+    p = kopie(repo)
+    for o in (repo, p):
+        (o / "lokal.cfg").write_text("X=1")
+        (o / "notizen").mkdir()
+        (o / "notizen" / "n.md").write_text("gleich")
+    altern(p)
+    assert lauf(repo) == {"k1": None}
+
+
+# --- bleibt ----------------------------------------------------------------------
+
+def _bleibt(repo, p, **kw):
+    sha = git(p, "rev-parse", "HEAD")
+    grund = lauf(repo, **kw)[p.name]
+    assert grund, "haette bleiben muessen"
+    assert p.exists() and git(p, "rev-parse", "HEAD") == sha
+    return grund
+
+
+def test_nicht_ausgelieferter_commit_bleibt(repo):
+    assert "ausgeliefert" in _bleibt(repo, kopie(repo, commit=True))
+
+
+@pytest.mark.parametrize("kw", [{"base": "release"}, {"merged": None}])
+def test_pr_offen_oder_in_anderen_zweig_bleibt(repo, kw):
+    p = kopie(repo, commit=True)
+    gemergt(repo, git(p, "rev-parse", "HEAD"), **kw)
+    _bleibt(repo, p)
+
+
+def test_commit_nach_dem_gemergten_stand_bleibt(repo):
+    p = kopie(repo, commit=True)
+    gemergt(repo, git(p, "rev-parse", "HEAD"))
+    (p / "neu.txt").write_text("spaeter")
+    git(p, "commit", "-qam", "spaeter")
+    altern(p)
+    _bleibt(repo, p)
+
+
+@pytest.mark.parametrize("was", ["geaendert", "vorgemerkt", "geloescht", "neu", "log", "lokal",
+                                 "notizen", "versteckt", "umlaut"])
+def test_ungesicherte_arbeit_bleibt(repo, was):
+    p = kopie(repo)
+    if was == "geaendert":
+        (p / "a.txt").write_text("b\n")
+    elif was == "vorgemerkt":
+        (p / "a.txt").write_text("b\n")
+        git(p, "add", "-A")
+    elif was == "geloescht":
+        (p / "a.txt").unlink()
+    elif was == "neu":
+        (p / "idee.md").write_text("x")
+    elif was == "umlaut":
+        (p / "Übergröße neu.md").write_text("x")
+    elif was == "log":
+        (p / "messung.log").write_text("x")
+    elif was == "lokal":
+        (repo / "lokal.cfg").write_text("X=1")
+        (p / "lokal.cfg").write_text("X=2")
+    elif was == "notizen":
+        for o in (repo, p):
+            (o / "notizen").mkdir()
+            (o / "notizen" / "n.md").write_text("x")
+        (p / "notizen" / "nur-hier.md").write_text("x")
+    else:
+        git(p, "update-index", "--assume-unchanged", "a.txt")
+        (p / "a.txt").write_text("b\n")
+    altern(p)
+    _bleibt(repo, p)
+
+
+def test_build_ordner_zaehlt_nur_ignoriert_als_wegwerfbar(repo):
+    p = kopie(repo)
+    (p / "dist").mkdir()
+    (p / "dist" / "x").write_text("x")
+    altern(p)
+    _bleibt(repo, p)
+
+
+def test_laufender_rebase_bleibt(repo):
+    p = kopie(repo)
+    (Path(git(p, "rev-parse", "--absolute-git-dir")) / "rebase-merge").mkdir()
+    _bleibt(repo, p)
+
+
+def test_gesperrte_bleibt(repo):
+    p = kopie(repo)
+    git(repo, "worktree", "lock", "--reason", f"claude session x (pid {TOT} start)", str(p))
+    assert "gesperrt" in _bleibt(repo, p)
+
+
+def test_prozess_darin_bleibt(repo):
+    p = kopie(repo)
+    (repo.parent / "cwds").write_text(f"p77\nfcwd\nn{p}/unter\n")
+    assert "benutzt" in _bleibt(repo, p)
+
+
+def test_prozessliste_nicht_lesbar_bleibt(repo):
+    p = kopie(repo)
+    _skript(repo.parent / "bin" / "lsof", "#!/bin/sh\nexit 1\n")
+    _bleibt(repo, p)
+
+
+@pytest.mark.parametrize("wo", ["sessions", "register"])
+def test_lebende_sitzung_bleibt(repo, wo):
+    p = kopie(repo)
+    ordner = Path.home() / ".claude" / "sessions" if wo == "sessions" \
+        else repo / ".claude" / "session-locks"
+    ordner.mkdir(exist_ok=True)
+    (ordner / "x.json").write_text(json.dumps({"pid": os.getpid(), "cwd": str(p)}))
+    _bleibt(repo, p)
+
+
+def test_gerade_erst_benutzte_bleibt(repo):
+    _bleibt(repo, kopie(repo, alt=False))
+
+
+def test_server_nicht_erreichbar_bleibt(repo):
+    p = kopie(repo)
+    git(repo, "remote", "set-url", "origin", str(repo.parent / "weg.git"))
+    _bleibt(repo, p)
+
+
+def test_abgeschaltet_bleibt(repo):
+    p = kopie(repo)
+    (repo / "openspec.yaml").write_text("worktree:\n  required: true\n  aufraeumen: false  # nein\n")
+    _bleibt(repo, p)
+
+
+def test_arbeitskopie_ausserhalb_des_sitzungsordners_wird_nicht_angefasst(repo):
+    p = repo.parent / "fremd"
+    git(repo, "worktree", "add", "-q", "-b", "fremd", str(p), "origin/main")
+    altern(p)
+    assert lauf(repo) == {} and p.exists()
+
+
+def test_standardzweig_bleibt_erhalten(repo):
+    git(repo, "switch", "-qc", "anderswo")
+    p = repo / ".claude" / "worktrees" / "k1"
+    git(repo, "worktree", "add", "-q", str(p), "main")
+    altern(p)
+    assert lauf(repo) == {"k1": None}
+    assert not p.exists() and "main" in zweige(repo)
+
+
+# --- Selbstschliessen --------------------------------------------------------------
+
+def _nach(p, pid):
+    """Der losgeloeste Ablauf, gestartet aus der Arbeitskopie wie in echt."""
+    subprocess.run([sys.executable, str(HOOKS / "arbeitskopien.py"), "nach", str(p), str(pid)],
+                   cwd=p, timeout=60, check=True)
+
+
+def test_nach_dem_schliessen_eigene_frische_und_gesperrte_kopie_weg(repo):
+    p = kopie(repo, alt=False)
+    frisch = kopie(repo, "k2", alt=False)
+    git(repo, "worktree", "lock", "--reason", f"claude session x (pid {TOT} start y)", str(p))
+    (repo / ".claude" / "session-locks").mkdir()
+    (repo / ".claude" / "session-locks" / "x.json").write_text(
+        json.dumps({"pid": TOT, "cwd": str(p), "last_seen": time.time()}))
+    _nach(p, TOT)
+    assert not p.exists() and frisch.exists()
+    assert "k1" in (Path.home() / ".openspec" / "arbeitskopien.log").read_text()
+
+
+def test_nach_dem_schliessen_fremde_sperre_bleibt(repo):
+    p = kopie(repo)
+    git(repo, "worktree", "lock", "--reason", "claude session x (pid 1 start y)", str(p))
+    _nach(p, TOT)
+    assert p.exists()
+
+
+def test_eigene_gesperrte_mit_ungesichertem_bleibt_gesperrt(repo):
+    p = kopie(repo)
+    git(repo, "worktree", "lock", "--reason", f"claude session x (pid {TOT} start y)", str(p))
+    (p / "idee.md").write_text("x")
+    _nach(p, TOT)
+    assert (p / "idee.md").exists()
+    assert "\nlocked" in git(repo, "worktree", "list", "--porcelain")
+
+
+def test_nach_dem_schliessen_raeumt_verwaiste_mit_weg(repo):
+    p, alt, offen = kopie(repo), kopie(repo, "k2"), kopie(repo, "k3", commit=True)
+    _nach(p, TOT)
+    assert not p.exists() and not alt.exists() and offen.exists()
+
+
+def test_solange_die_sitzung_lebt_bleibt_die_kopie(repo, monkeypatch):
+    p = kopie(repo)
+    monkeypatch.setattr(ak, "WARTE_ENDE_S", 0.1)
+    monkeypatch.chdir(p)
+    ak.nach_schliessen(str(p), os.getpid())
+    assert p.exists()
+
+
+def test_close_self_entfernt_eigene_kopie_end_to_end(repo):
+    p = kopie(repo, alt=False)
+    _skript(repo.parent / "bin" / "hc", f'#!/bin/sh\necho "$@" >> {repo.parent}/hc.log\n')
+    env = dict(os.environ, HC_TERMINAL_ID="t1", CLAUDE_PID=str(TOT),
+               HERDR_APP_SOCK=str(repo.parent / "nein"))
+    r = subprocess.run([sys.executable, str(HOOKS / "workflow.py"), "close-self", "--delay", "0"],
+                       cwd=p, env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "ARBEITSKOPIE=wird entfernt" in r.stdout
+    ende = time.time() + 30
+    while p.exists() and time.time() < ende:
+        time.sleep(0.2)
+    assert not p.exists()
+    assert "kill t1" in (repo.parent / "hc.log").read_text()
+
+
+@pytest.mark.parametrize("args,text", [(["--dry-run"], "ARBEITSKOPIE=bleibt"),
+                                       (["--dry-run", "--same"], None)])
+def test_close_self_meldet_was_bleibt(repo, capsys, monkeypatch, args, text):
+    p = kopie(repo)
+    (p / "idee.md").write_text("x")
+    monkeypatch.chdir(p)
+    monkeypatch.setenv("HC_TERMINAL_ID", "t1")
+    monkeypatch.setenv("HERDR_APP_SOCK", str(repo.parent / "nein"))
+    assert ss.main(args) == 0
+    out = capsys.readouterr().out
+    assert (text in out and "idee.md" in out) if text else "ARBEITSKOPIE" not in out
+
+
+def test_befehl_aufraeumen_zeigt_und_raeumt(repo):
+    p, offen = kopie(repo), kopie(repo, "k2", commit=True)
+    cmd = [sys.executable, str(HOOKS / "workflow.py"), "aufraeumen"]
+    r = subprocess.run([*cmd, "--dry-run"], cwd=repo, capture_output=True, text=True)
+    assert r.returncode == 0 and p.exists() and "WUERDE ENTFERNT k1" in r.stdout
+    r = subprocess.run(cmd, cwd=repo, capture_output=True, text=True)
+    assert not p.exists() and offen.exists()
+    assert "ENTFERNT k1" in r.stdout and "BLEIBT k2" in r.stdout

@@ -457,6 +457,7 @@ _MAIN_WORKFLOW_SUBCOMMANDS = frozenset({
     "queue", "claim", "status", "context", "resume", "waiting",
     "handoff", "endstate", "chain", "start", "model-switch",
     "close-self", "melden",  # #1726: fertige Sitzung meldet sich und schliesst sich
+    "aufraeumen",  # #1734: loescht nur ausgelieferte, unbenutzte Arbeitskopien
 })
 # Genau ein Befehl: Sonderzeichen nur in Anfuehrungszeichen (Meldetexte), in doppelten
 # ohne `$`, Backtick und Backslash, weil die Shell sie dort noch auswertet (#1726).
@@ -479,7 +480,8 @@ def _is_plugin_workflow_script(script: Path) -> bool:
 
 
 def _is_main_workflow_admin_command(tool_name: str, tool_input: dict) -> bool:
-    """Bash-Ausnahme im Haupt-Ordner (#741): `python3 <plugin-hooks>/workflow.py <sub> ...`.
+    """Bash-Ausnahme im Haupt-Ordner (#741): `python3 <plugin-hooks>/workflow.py <sub> ...`
+    oder `hc send [--force] <Adresse> '<Text>'` (#1734).
 
     Nur feste Unterbefehle, genau ein Befehl (am Ende hoechstens `2>&1` und
     `| tail -N`), und das Skript muss das workflow.py dieses Plugins sein.
@@ -495,6 +497,9 @@ def _is_main_workflow_admin_command(tool_name: str, tool_input: dict) -> bool:
             return False
         import shlex
         tokens = shlex.split(command)
+        if tokens[:2] == ["hc", "send"]:  # #1734: Nachricht an eine Sitzung
+            rest = [t for t in tokens[2:] if t != "--force"]
+            return len(rest) == 2 and not rest[0].startswith("-")
         if len(tokens) < 3 or tokens[0] not in ("python", "python3") \
                 or tokens[2] not in _MAIN_WORKFLOW_SUBCOMMANDS:
             return False
