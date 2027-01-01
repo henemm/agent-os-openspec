@@ -216,6 +216,18 @@ def _is_literal(token: str, command: str) -> bool:
     return ("$(" not in token and "`" not in token and "<(" not in token) or f"'{token}'" in command
 
 
+def _may_end_early(marker: str, body: str) -> bool:
+    """bash beendet `$(cat <<'M'` schon an `M)` oder (3.2) an einer ueberzaehligen `)` (#365)."""
+    if any(line.lstrip().startswith(marker) for line in body.splitlines()):
+        return True
+    depth = 0
+    for char in body:
+        depth += (char == "(") - (char == ")")
+        if depth < 0:
+            return True
+    return False
+
+
 def references_secret_file(command: str, patterns: list) -> bool:
     """True, wenn eines der Muster auf eine Datei im Befehl passt, nicht nur auf Text."""
     command = _drop_harmless_bodies(command, patterns)
@@ -224,6 +236,8 @@ def references_secret_file(command: str, patterns: list) -> bool:
     texts = {}
 
     def _park(m: "re.Match") -> str:
+        if _may_end_early(m.group(2), m.group(3)):
+            return m.group(0)
         key = f"heredoc text {len(texts)}"
         texts[key] = m.group(0)
         return f'"{key}"'
