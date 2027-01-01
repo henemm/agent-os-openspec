@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.10] - 2027-01-01
+
+### Fixed — Umleitung in einer Befehlsersetzung endet an der Klammer (#1717)
+- `G=$(ls -d x 2>/dev/null)/core/guard.py` wird nicht mehr als Schreiben auf eine fremde Datei gesperrt (auch mit Backticks). Echte Schreibziele dahinter (`$(…)>/etc/foo`, `| tee`) bleiben gesperrt, ebenso eine Ersetzung direkt hinter `>` oder `tee` (`> $(…)/foo`).
+
 ## [4.150.9] - 2027-01-01
 
 ### Fixed — jq-Feld `.key` gilt nicht mehr als Schlüsseldatei (#1687)
