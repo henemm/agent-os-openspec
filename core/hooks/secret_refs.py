@@ -24,6 +24,15 @@ _CODE_RE = re.compile(r"(?:python[0-9.]*|node|ruby|perl|php)")
 _ASSIGN_RE = re.compile(r"[A-Za-z_]\w*=")
 # Attributzugriff im Programmtext (`env=self.env`), keine Datei.
 _ATTRIBUTE_RE = re.compile(r"(?<![/.$\w-])(?:self|cls|this|process|import\.meta)\.env\b")
+# jq-Programm (`jq -r '…'`, `gh … --jq '…'`, `['jq', '…']`): darin ist `.key` ein Feld, keine Datei.
+_ARG_SEP = r"(?:[\"']?,?(?:[ \t]|\\\n)+)"
+_JQ_PROGRAM_RE = re.compile(
+    rf"((?<![\w./-])(?:jq|--jq|gh[ \t][^|;&\n]{{0,300}}?[ \t]-q)(?:{_ARG_SEP}(?:--arg(?:json)?[ \t]+\S+[ \t]+\S+|[\"']?--?[\w-]+))*"
+    rf"(?:{_ARG_SEP}|=))('[^']*'|\"(?:[^\"\\]|\\.)*\"|\\\"[^\"]*\\\"|[^\s'\"|;&<>\\]+)", re.S)
+_JQ_FIELD_RE = re.compile(r"(?<![\w/.*}-])((?:[$.][\w.?\[\]]{0,200}?)?)\.key\b(?![/-])")
+# `e.key` in Python/JavaScript ausserhalb von Strings; die Strings davor werden uebersprungen.
+_KEY_ATTRIBUTE_RE = re.compile(
+    r"('''.*?'''|\"\"\".*?\"\"\"|`[^`]*`|'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\")|(?<=[\w)\]])\.key\b", re.S)
 # `"$(cat <<'M' … M)"`: woertlicher Text, den die Shell nicht auswertet.
 _TEXT_HEREDOC_RE = re.compile(r"\"\$\(cat <<-?[ \t]*(['\"])(\w+)\1\n(.*?)\n\s*\2\n\s*\)\"", re.S)
 
@@ -58,6 +67,19 @@ def _word_hit(text: str, patterns: list) -> bool:
     return _hit(text, patterns) or any(_hit(w, patterns) for w in re.split(r"[\s\"'`;|&(),]+", text))
 
 
+def _drop_jq_fields(command: str) -> str:
+    """`.key` als Feld im jq-Programm umbenennen; Dateiargumente von jq bleiben stehen."""
+    def _rename(m: "re.Match") -> str:
+        if "$(" in m.group(2) or "`" in m.group(2):
+            return m.group(0)  # die Shell setzt hier etwas ein
+        return m.group(1) + _JQ_FIELD_RE.sub(r"\1.feld", m.group(2))
+    return _JQ_PROGRAM_RE.sub(_rename, command)
+
+
+def _drop_key_attributes(code: str) -> str:
+    return _KEY_ATTRIBUTE_RE.sub(lambda m: m.group(1) or ".feld", code)
+
+
 def _argv(tokens: list) -> list:
     """Eigentlicher Befehl ohne Zuweisungen und `timeout N` davor."""
     i = 0
@@ -73,12 +95,15 @@ def _argv(tokens: list) -> list:
 
 # --- Skripttext in Heredocs ---------------------------------------------------
 
-def _code_reads_secret(body: str, patterns: list, python: bool) -> bool:
+def _code_reads_secret(body: str, patterns: list, python: bool, script: bool = False) -> bool:
     """Nennt das Programm die Datei und liest es irgendetwas, das nicht woertlich eine andere Datei ist?
 
     Lesewege werden nicht verfolgt: Name plus unklarer Leseaufruf gilt als Zugriff.
+    `script`: JavaScript/TypeScript.
     """
     body = _ATTRIBUTE_RE.sub("", body)
+    if python or script:
+        body = _drop_key_attributes(body)
     if not _word_hit(body, patterns):
         return False
     if not python:
@@ -111,7 +136,7 @@ def _written_text_is_harmless(opener: str, body: str, patterns: list) -> bool:
     if ends == {".py"}:
         return not _code_reads_secret(body, patterns, True)
     if len(ends) == 1 and ends <= {".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".php"}:
-        return not _code_reads_secret(body, patterns, False)
+        return not _code_reads_secret(body, patterns, False, ends <= {".js", ".mjs", ".cjs", ".ts"})
     return not references_secret_file(body, patterns)
 
 
@@ -125,7 +150,7 @@ def _body_is_harmless(opener: str, body: str, patterns: list) -> bool:
     if head in _SHELLS:
         return not references_secret_file(body, patterns)
     if _CODE_RE.fullmatch(head):
-        return not _code_reads_secret(body, patterns, head.startswith("python"))
+        return not _code_reads_secret(body, patterns, head.startswith("python"), head == "node")
     return head in ("cat", "tee") and _written_text_is_harmless(opener, body, patterns)
 
 
@@ -258,7 +283,7 @@ def _may_end_early(marker: str, body: str) -> bool:
 
 def references_secret_file(command: str, patterns: list) -> bool:
     """True, wenn eines der Muster auf eine Datei im Befehl passt, nicht nur auf Text."""
-    command = _drop_harmless_bodies(command, patterns)
+    command = _drop_harmless_bodies(_drop_jq_fields(command), patterns)
     if not _word_hit(command, patterns):
         return False
     texts = {}
@@ -284,6 +309,8 @@ def references_secret_file(command: str, patterns: list) -> bool:
         argv = _argv(segment)
         text = _text_index(argv, plain) if argv else set()
         rest += segment[:len(segment) - len(argv)]
+        if argv[1:2] in (["-c"], ["-e"]) and re.fullmatch(r"python[0-9.]*|node", os.path.basename(argv[0])):
+            argv = argv[:2] + [_drop_key_attributes(t) for t in argv[2:3]] + argv[3:]
         rest += [texts.get(t, t) for i, t in enumerate(argv)
                  if not (i in text and _is_literal(t, parked))]
     joined = " ".join(rest)

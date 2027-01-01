@@ -156,6 +156,71 @@ ACCESSES = {
     "node": "node <<'EOF' | head\nrequire('dotenv').config({ path: '.env' }); console.log(process.env)\nEOF",
 }
 
+# Wieder geoeffnet (01.01.2027): `.key` als jq-Feld oder Attribut ist keine Datei.
+KEY_FIELDS = {
+    "leitstand": (
+        "cat liste.json | jq -r '.plugins|to_entries[]|select(.key|startswith(\"a\"))|.value[]'; "
+        "hc exec --on imac bash -c 'cat liste.json'"),
+    "jq_bare": "jq -r .key l.json | head; sh -c 'cat a'",
+    "jq_path": "jq -r '.a.key' l.json | head; sh -c 'cat a'",
+    "jq_array": "jq -r '.[] | .key, .value' l.json | head; sh -c 'cat a'",
+    "jq_arg": "jq -r --arg n x '.[$n]|.key' l.json | head; sh -c 'cat a'",
+    "jq_in_shell": "bash -c \"cat l.json | jq -r '.[]|.key'\" | head",
+    "jq_in_shell_escaped": "bash -c \"jq -r \\\".[]|.key\\\" l.json | head\"",
+    "jq_over_ssh": "ssh h \"jq -r 'to_entries[]|.key' l.json | head\"; bash -c 'ls'",
+    "gh_jq": "gh api x --jq '.[] | .key' | head; bash -c 'cat a'",
+    "gh_q": "gh issue list --json x -q '.[]|.key' | head; eval ls",
+    "jq_in_script": (
+        "cat > s.sh <<'EOF'\njq -r 'to_entries[]|select(.key|test(\"a\"))' l.json\n"
+        "bash -c 'cat l.json'\nEOF\nbash s.sh | head"),
+    "jq_in_ssh_heredoc": "ssh h bash <<'EOF'\njq -r '.[]|.key' l.json | head\nbash -c 'cat l.json'\nEOF",
+    "jq_in_python_list": (
+        "python3 - <<'EOF' | head\nimport subprocess\n"
+        "subprocess.run(['jq', '-r', '.[]|.key', 'l.json'])\nEOF"),
+    "python_attribute": (
+        "python3 - <<'EOF' | head\nfor e in json.load(open('l.json')):\n"
+        "    print(e.key, sorted(x, key=lambda y: y.key))\nEOF"),
+    "node_attribute": (
+        "node - <<'EOF' | head\nconst d = require('./l.json'); d.map(e => e.key); console.log(d.key)\n"
+        "EOF\nbash -c 'cat a'"),
+    "js_file_attribute": (
+        "cat > a.js <<'EOF'\nimport x from './l.json'; on(e => { if (e.key === 'a') go(e.key) })\n"
+        "EOF\nnode a.js | head"),
+    "python_dash_c": "python3 -c 'print(x.key)' | head; bash -c 'cat a'",
+    "node_dash_e": "node -e 'console.log(x.key)' | head; bash -c 'cat a'",
+}
+MENTIONS.update({f"key_{name}": command for name, command in KEY_FIELDS.items()})
+
+KEY_FILES = {
+    "shell": "bash -c 'cat server.key'",
+    "shell_env": "bash -c 'cat .env'",
+    "shell_dotfile": "bash -c 'cat .key; ls'",
+    "shell_glob": "bash -c 'cat *.key; ls'",
+    "shell_braces": "bash -c 'cat {a,b}.key; ls'",
+    "jq_file": "jq -Rr '.key' server.key; bash -c 'cat a'",
+    "jq_dotfile": "jq -R . .key; bash -c 'cat a'",
+    "jq_then_cat": "jq -r '.a|.key' l.json; cat server.key; bash -c ls",
+    "jq_in_shell_file": "bash -c \"jq -Rr '.[]|.key' server.key | head\"",
+    "jq_in_shell_then_dotfile": "bash -c \"jq -r '.a' l.json; cat .key; ls\"",
+    "jq_env": "bash -c \"head a; jq -Rr '.a|.key' .env\"",
+    "jq_rawfile": "jq -n --rawfile k server.key '$k'; bash -c 'cat a'",
+    "jq_rawfile_dotfile": "jq -n --rawfile k .key '$k'; bash -c 'cat a'",
+    "jq_substitution": "jq -n \"$(cat .key)\"; bash -c ls",
+    "grep_q_dotfile": "bash -c 'grep -q x .key && cat .key'",
+    "ssh_heredoc": "ssh h bash <<'EOF'\njq -r '.[]|.key' l.json\ncat server.key | head\nEOF",
+    "script": "cat > s.sh <<'EOF'\ncat server.key\nEOF\nbash s.sh | head",
+    "python_open": "python3 - <<'EOF' | head\nprint(e.key, open('server.key').read())\nEOF",
+    "python_dotfile": "python3 - <<'EOF' | head\nprint((root / '.key').read_text())\nEOF",
+    "python_subprocess": "python3 - <<'EOF' | head\nsubprocess.run('cat server.key', shell=True)\nEOF\nbash -c ls",
+    "python_triple": "python3 - <<'EOF' | head\nsubprocess.run('''\ncat server.key\n''', shell=True)\nEOF\nbash -c ls",
+    "python_after_comment": "python3 - <<'EOF' | head\n# don't\nprint(open('server.key').read())\nEOF",
+    "python_dash_c": "python3 -c 'print(open(\"server.key\").read())' | head; bash -c ls",
+    "node_read": "node - <<'EOF' | head\nconsole.log(fs.readFileSync('server.key'))\nEOF",
+    "node_template": "node - <<'EOF' | head\nconsole.log(fs.readFileSync(`${d}/server.key`))\nEOF",
+    "ruby_shell": "ruby <<'EOF' | head\nputs `ls`, %x(cat server.key)\nEOF",
+}
+ACCESSES.update({f"key_{name}": command for name, command in KEY_FILES.items()})
+
 # Nur secrets_guard wertet grep als Ausgabebefehl.
 GREP_ACCESSES = {
     "grep_file": "grep KEY .env",
