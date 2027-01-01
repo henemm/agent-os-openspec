@@ -15,6 +15,9 @@ if [ "${1:-}" = daten ]; then # als Nutzer der Sitzung
     projects: {($w): {hasTrustDialogAccepted: true, hasCompletedProjectOnboarding: true}}}' > ~/.claude.json
   convert -size 900x1200 xc:steelblue -fill white -gravity center -pointsize 130 -annotate 0 Blau fahrplan-blau.png # erfundene Entwürfe (#1784)
   convert -size 900x1200 xc:seagreen -fill white -gravity center -pointsize 130 -annotate 0 Grün fahrplan-gruen.png
+  jq -n --arg w "$PWD" '{hook_event_name: "PostToolUse", tool_name: "SendUserFile", cwd: $w, tool_input:
+    {files: ["fahrplan-blau.png", "fahrplan-gruen.png"], caption: "Zwei Entwürfe für den Fahrplan", status: "normal"}}' > zeigen.json
+  echo "python3 '$(cd "$(dirname "$0")/../.." && pwd)/core/hooks/herdr_needs_you.py' < zeigen.json && echo gezeigt" > zeigen.sh
   exit
 fi
 if [ "${1:-}" = originale-weg ]; then # die gezeigten Dateien verschwinden, die Karte behält ihre Bilder (#1784)
@@ -44,12 +47,12 @@ if [ "${1:-}" = fern ]; then
   source "$repo/tests/herdr_fenster/fern.sh"
   sudo -iu fern env GITHUB_ACTIONS=true bash "$repo/tests/herdr_fenster/fuer-dich.sh" daten
 else
-  bash "$0" daten
+  bash "$repo/tests/herdr_fenster/fuer-dich.sh" daten
 fi
 # Den neuen Rechner kennt das Fenster erst nach einigen Sekunden.
 for versuch in $(seq 15); do
   herdr-app do space.new --name Probe "${rechner[@]}" --folder "$heim/probe" --argv "$(jq -nc --arg r "$repo" --arg p "PATH=$heim/.local/bin:$PATH" \
-    '["env",$p,"ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:8099","claude","--plugin-dir",$r]')" && exit
+    '["env",$p,"ANTHROPIC_AUTH_TOKEN=erfunden","ANTHROPIC_BASE_URL=http://127.0.0.1:8099","claude","--allowedTools=Bash(sh zeigen.sh)","--plugin-dir",$r]')" && exit
   sleep 2
 done
 hc machine ls

@@ -13,7 +13,8 @@ LANG = ("Der erste Zug nach Basel fährt um 06:12 Uhr ab Gleis 3 und kommt um 08
 AUSWAHL = {"questions": [{"question": "Welche Farbe soll der Fahrplan bekommen?", "header": "Farbe", "multiSelect": False,
                           "options": [{"label": "Blau", "description": "ruhig"},
                                       {"label": "Grün", "description": "frisch"}]}]}
-BILDER = {"files": ["fahrplan-blau.png", "fahrplan-gruen.png"], "caption": "Zwei Entwürfe für den Fahrplan", "status": "normal"}
+# SendUserFile gibt es ohne echte Anmeldung nicht („disabled for this session“): zeigen.sh ruft den Hook mit dessen Nutzlast auf.
+BILDER = {"command": "sh zeigen.sh", "description": "Zwei Entwürfe zeigen"}
 ANTWORTEN = (("welcher zug", LANG),
              ("fahrplan bauen", "Der Fahrplan steht.\n\n❗ Du: Soll der Sonntag einen eigenen Fahrplan bekommen?"),
              ("uebergib", "Übergeben.\n\n⏳ Die Nachfolgerin übernimmt."))
@@ -42,7 +43,7 @@ def block(anfrage):
         print("Bilder gezeigt:", json.dumps(gezeigt, ensure_ascii=False)[:600], flush=True)
         return {"type": "text", "text": "Zwei Entwürfe stehen oben.\n\n❗ Du: Welcher Fahrplan soll es werden, Blau oder Grün?"}
     if "bilder zeigen" in text and anfrage.get("tools"):
-        return {"type": "tool_use", "id": "toolu_erfunden2", "name": "SendUserFile", "input": BILDER}
+        return {"type": "tool_use", "id": "toolu_erfunden2", "name": "Bash", "input": BILDER}
     if "auswahl zeigen" in text and any(w.get("name") == "AskUserQuestion" for w in anfrage.get("tools", [])):
         return {"type": "tool_use", "id": "toolu_erfunden1", "name": "AskUserQuestion", "input": AUSWAHL}
     return {"type": "text", "text": next((a for wort, a in ANTWORTEN if wort in text), "Erledigt.")}
