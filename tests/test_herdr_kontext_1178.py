@@ -102,7 +102,8 @@ if cmd == "get":
     else:
         state = "done"
     print(json.dumps({{"id": term, "state": "live",
-                      "status": {{"state": state, "app": plan.get("app")}},
+                      "status": {{"state": state, "app": plan.get("app"),
+                                 "msg": plan.get("msg")}},
                       "labels": (plan.get("labels") or {{}}) if term == {own!r} else {{}}}}))
 elif cmd == "ls":
     print(json.dumps({{"terminals": [{{"address": "x/" + term, "id": term}}]}}))

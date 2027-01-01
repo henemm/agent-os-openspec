@@ -63,6 +63,7 @@ LESE_S = 1.5
 # ebenfalls damit (Betriebsbefund 19.12.2026).
 _ABFRAGEN = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]12;?\x1b\\\x1b[16t\x1b[c"
 _FERTIG = ("done", "idle")
+_NUR_HINTERGRUND_RE = re.compile(r"\d+ .*\bstill running")
 _SID_RE = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 _KOPF = "<!-- openspec-kontext sitzung={} marke={} -->"
 _TOKEN_RE = re.compile(r"\x1b\[([0-9;:]*)m|\x1b\[[0-?]*[ -/]*[@-~]"
@@ -453,11 +454,14 @@ def _leitstand(info: dict) -> bool:
 
 
 def _ruhend(info: dict) -> bool:
-    """done/idle; beim Leitstand auch `blocked` der App (❗ Du), nie ein Dialog von Claude."""
+    """done/idle; beim Leitstand auch `blocked` der App (❗ Du), nie ein Dialog von Claude.
+    Zug zu Ende, nur Hintergrund laeuft (#1723): `hc` meldet dann `working` mit
+    „1 shell still running“. Ob der Hintergrund aufhaelt, hat `stop` schon entschieden."""
     status = info.get("status") if isinstance(info.get("status"), dict) else {}
-    state = status.get("state")
-    return state in _FERTIG or (state == "blocked" and status.get("app") == "openspec"
-                                and _leitstand(info))
+    state, app = status.get("state"), status.get("app")
+    if state == "working" and app == "claude-code":
+        return bool(_NUR_HINTERGRUND_RE.fullmatch(str(status.get("msg") or "").strip()))
+    return state in _FERTIG or (state == "blocked" and app == "openspec" and _leitstand(info))
 
 
 def _frage_anhaengen(stand: Path, text: str, info: dict) -> None:

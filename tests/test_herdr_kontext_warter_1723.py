@@ -5,6 +5,7 @@ Plugins tippt nicht, während ein Helfer arbeitet."""
 import fcntl
 import time
 
+import pytest
 import test_herdr_kontext_1178 as k
 import test_plugin_refresh_746 as pr
 from test_herdr_kontext_1178 import (CLEAR_KEYS, ENTER_KEYS, HINTERGRUND, MELDUNG, SID, TERM,
@@ -114,6 +115,40 @@ def test_session_working_at_deadline_is_left_alone(welt):
     _stop(welt, "0.3")
     assert welt.tasten() == [], welt.hc_args()
     assert "Warter" in welt.log_text(), welt.log_text()
+
+
+# Echter Betrieb (Probe 01.01.2027): mit laufendem Hintergrundbefehl meldet die ruhende
+# Sitzung nie done/idle, sondern working mit dieser Meldung.
+STILL = "1 shell still running"
+
+
+def _nur_hintergrund(welt, **kw):
+    welt.plan(**{"state": ["working"], "app": "claude-code", "msg": STILL, **kw})
+
+
+@pytest.mark.parametrize("msg", [STILL, "2 shells still running",
+                                 "1 shell, 1 local agent still running"])
+def test_turn_over_with_background_counts_as_resting(welt, msg):
+    _nur_hintergrund(welt, msg=msg)
+    _bereit(welt)
+    _stop(welt, "0.3")
+    assert len(welt.sends()) == 1 and welt.hc_args().count(ENTER_KEYS) == 1, welt.log_text()
+
+
+def test_leitstand_clears_while_background_runs(welt):
+    _nur_hintergrund(welt, labels=k.LEITSTAND)
+    _bereit(welt)
+    _stop(welt, "1800")
+    assert len(welt.sends()) == 1, welt.log_text()
+
+
+@pytest.mark.parametrize("plan", [{"msg": "prüft, ob der Dienst still running ist"},
+                                  {"msg": None}, {"app": "openspec"}, {"state": ["blocked"]}])
+def test_other_working_states_are_left_alone(welt, plan):
+    _nur_hintergrund(welt, **plan)
+    _bereit(welt)
+    _stop(welt, "0.3")
+    assert welt.tasten() == [], welt.hc_args()
 
 
 # --- Neuladen und Helfer schliessen sich aus -------------------------------------------
