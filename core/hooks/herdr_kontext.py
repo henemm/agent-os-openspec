@@ -629,8 +629,8 @@ def stop(payload: dict) -> None:
     if _schliesst_selbst(message):
         _nicht(term, sid, "Sitzung schließt sich selbst")
         return
-    if gewartet and not halten:
-        with _sperre(term):  # Hintergrund fertig: der Stand von vorher kennt das Ergebnis nicht
+    if gewartet:
+        with _sperre(term):  # seither lief ein Zug: der Stand von vorher kennt ihn nicht
             _setze(term)
     stand = _stand(term, sid)
     if stand is None:
@@ -1079,10 +1079,13 @@ def warter(term: str, token: str, binary: str, b64: str) -> bool:
     sid = str(daten.get("sid") or "")
     while _warter_gilt(term, token, sid) and time.time() < daten["ende"]:
         time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
+    schluss = time.monotonic() + _zahl("OPENSPEC_KONTEXT_FRIST", FRIST_S)
+    while _warter_gilt(term, token, sid) and not _ruhend(_info(binary, term)):
+        if time.monotonic() >= schluss or _beendet(binary, term):
+            _protokoll(f"{term}: Warter beendet, Sitzung ruht nicht, nächstes Zugende entscheidet")
+            return False
+        time.sleep(_zahl("OPENSPEC_KONTEXT_TAKT", TAKT_S))
     if not _warter_gilt(term, token, sid):
-        return False
-    if not _ruhend(_info(binary, term)):
-        _protokoll(f"{term}: Warter beendet, Sitzung ruht nicht, nächstes Zugende entscheidet")
         return False
     daten["auftrag"] = _auftrag(_stand(term, sid), None, False, daten.get("hintergrund", ""),
                                 _live_wartepunkte(binary, term, daten["cwd"]))
@@ -1176,7 +1179,10 @@ def prompt(payload: dict) -> None:
 def start(payload: dict) -> None:
     term = _terminal()
     if term and payload.get("source") == "clear":
-        _setze(term, "geleert")
+        try:  # #1723: der Warter der geleerten Sitzung darf die neue nicht leeren
+            _warter_entwerten(term, json.loads(_lies(_pfad(term, "zustand.json")) or "{}").get("sid"))
+        finally:
+            _setze(term, "geleert")
 
 
 def stand(text: str) -> None:

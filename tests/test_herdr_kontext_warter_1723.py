@@ -80,6 +80,8 @@ def test_next_stop_replaces_waiter_and_clears_exactly_once(welt):
     _bereit(welt)
     _stop(welt, "1", sync="0")
     _stop(welt, "1", sync="0")
+    sichere_stand(welt)
+    _stop(welt, "1", sync="0")
     k._warte_auf(lambda: len(welt.sends()) >= 1)
     time.sleep(1.5)
     assert len(welt.sends()) == 1 and welt.hc_args().count(CLEAR_KEYS) == 1, welt.log_text()
@@ -89,9 +91,11 @@ def test_progress_messages_of_endless_command_do_not_extend_the_deadline(welt):
     _bereit(welt)
     beginn = time.time()
     for _ in range(4):
+        _stop(welt, "3", sync="0")  # fordert ab der zweiten Runde den Stand neu an
+        sichere_stand(welt)
         _stop(welt, "3", sync="0")
         hook(welt, "prompt", {"prompt": MELDUNG, "session_id": SID})
-        time.sleep(0.6)
+        time.sleep(0.4)
     k._warte_auf(lambda: welt.sends())
     assert len(welt.sends()) == 1 and time.time() - beginn < 5.5, welt.log_text()
 
@@ -149,6 +153,33 @@ def test_other_working_states_are_left_alone(welt, plan):
     _bereit(welt)
     _stop(welt, "0.3")
     assert welt.tasten() == [], welt.hc_args()
+
+
+def test_work_during_wait_needs_fresh_stand(welt):
+    """Gegenprüfung F002: eine Zwischenmeldung löste echte Arbeit aus, der alte Stand kennt sie nicht."""
+    _bereit(welt)
+    _stop(welt, "1", sync="0")
+    hook(welt, "prompt", {"prompt": MELDUNG, "session_id": SID})
+    assert _block(_stop(welt, "1", sync="0")) is not None
+    time.sleep(2)
+    assert welt.tasten() == [], welt.hc_args()
+
+
+def test_manual_clear_cancels_waiter(welt):
+    """Gegenprüfung F001: nach /clear von Hand gehört das Terminal einer neuen Sitzung."""
+    _bereit(welt)
+    _stop(welt, "1", sync="0")
+    hook(welt, "start", {"source": "clear", "session_id": k.SID2})
+    time.sleep(2)
+    assert welt.tasten() == [], welt.hc_args()
+
+
+def test_short_status_failure_at_deadline_is_retried(welt):
+    """Gegenprüfung F003: ein einzelner Fehlschlag darf nicht wieder für immer hängen lassen."""
+    welt.plan(state=["unbekannt", "unbekannt", "unbekannt", "done"])
+    _bereit(welt)
+    _stop(welt, "0.3")
+    assert len(welt.sends()) == 1, welt.log_text()
 
 
 # --- Neuladen und Helfer schliessen sich aus -------------------------------------------
