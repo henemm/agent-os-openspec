@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.2] - 2027-01-01
+
+### Fixed — Neustart mit Versionswechsel zählt als Erfolg (#1760)
+- `workflow.py neustarten` meldet keinen Fehler mehr, wenn Claude Code nach `/restart` statt „Session resumed“ einen Versionswechsel anzeigt („Successfully updated from …“ bzw. „… downgraded from …“).
+- Anleitung und Leitstand nennen die Einschränkung: Ein neues Modell bekommen nur Sitzungen, die mit einem Kurznamen gestartet wurden.
+
 ## [4.151.1] - 2027-01-01
 
 ### Fixed — Arbeitskopien bleiben auf dem Server und nach Abstürzen nicht mehr liegen (#1734)

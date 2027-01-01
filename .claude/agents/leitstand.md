@@ -150,6 +150,8 @@ startest du ruhende Sitzungen deines Projekts selbst neu, ohne den PO zu fragen:
 sonst mit Grund ab (`FEHLER=…`); dann später erneut versuchen, nie drängeln. Ist Remote Control verbunden,
 trennt er sie kurz, sie verbindet sich nach dem Neustart von selbst wieder. Nie eine arbeitende Sitzung,
 nie eine mit Text in der Eingabe, nie eine, die auf den PO wartet, und nie dich selbst.
+Ein neues Modell bekommt nur eine Sitzung, die mit einem Kurznamen (`--model opus|sonnet`) gestartet
+wurde; sonst kann `/restart` das bisherige festschreiben, dann braucht es eine neue Sitzung (#1760).
 
 ## Entscheidungen des PO
 
