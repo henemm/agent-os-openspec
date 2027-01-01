@@ -208,13 +208,17 @@ jobs:
           echo "Notiz-Weg abgeschlossen: ${REASON}"
 
       # --- Release sicherstellen (#1806) ---------------------------------------
-      # Ohne Tag auf origin (z. B. rote Checks) ist nichts zu tun.
+      # Massgeblich ist die Version auf main, nicht ein gescheiterter Versions-Commit
+      # im Arbeitsbaum; der folgende Schritt arbeitet auf demselben Stand.
+      # Ohne Tag auf origin ist nichts zu tun.
       - name: Release sicherstellen
         id: ensure
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          git checkout -q --force --detach origin/main
           TAG=$(python3 scripts/release_check.py --tag)
           RC=0
           git ls-remote --exit-code origin "refs/tags/$TAG" > /dev/null || RC=$?

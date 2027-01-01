@@ -195,6 +195,19 @@ def test_dauerhafter_fehler_rot_und_naechster_lauf_traegt_nach(welt):
     assert welt.ausgeliefert() == "1.0.1"
 
 
+def test_nachtrag_auch_wenn_die_naechste_version_scheitert(welt):
+    """Der Arbeitsbaum nennt schon 1.0.2; nachzutragen ist die Version auf main."""
+    welt.versions_commit()
+    welt.errors(99)
+    assert not welt.lauf(mode="notes")
+    welt.errors(0)
+    welt.versions_commit("1.0.2")
+    assert not welt.lauf(mode="notes", checks="red")
+    assert welt.release_da("1.0.1"), welt.protokoll
+    assert welt.ausgeliefert() == "1.0.1"
+    assert not welt.release_da("1.0.2")
+
+
 def test_erneuter_lauf_ist_gefahrlos(welt):
     welt.versions_commit()
     assert welt.lauf(mode="notes"), welt.protokoll

@@ -693,8 +693,9 @@ def main(argv: "list[str] | None" = None) -> int:
         if released:
             start_plugin_refresh(True)
         else:  # #1806: sonst verteilt der Lauf die alte Version
-            _note("Noch nicht ausgeliefert: Plugin-Staende bleiben, der stuendliche Abgleich "
-                  "holt die Version nach. Der naechste Lauf von release.yml traegt Fehlendes nach")
+            _note("Noch nicht ausgeliefert, Plugin-Staende bleiben. Der naechste oder ein erneuter "
+                  "Lauf von release.yml traegt Fehlendes nach; im Plugin-Repo danach "
+                  "`python3 core/hooks/plugin_refresh.py run` starten")
     return 0 if merged else 1
 
 
