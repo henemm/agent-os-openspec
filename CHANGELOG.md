@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.4] - 2027-01-01
+
+### Fixed — Sitzung hängt nicht mehr, wenn ihre Arbeitskopie schon gelöscht ist (#1749)
+
+- `EnterWorktree` mit dem Pfad einer gelöschten Arbeitskopie löst in Claude Code die Rückfrage „permission-root relocation … outside .claude/worktrees/“ aus und scheitert danach ohnehin. Das traf Sitzungen, die ihr Ticket fertig hatten, den Ordner entfernten und sich dann leerten: Der gesicherte Stand nannte den Ordner noch. `session_singleton_guard.py` beendet den Aufruf jetzt sofort mit dem Hinweis, am Issue zu prüfen, ob noch etwas offen ist, und sonst `name` statt `path` zu nehmen. Vorhandene Arbeitskopien bleiben ohne Rückfrage betretbar.
+
 ## [4.150.3] - 2027-01-01
 
 ### Fixed — Sitzungen bleiben beim Kontext-Leeren nicht mehr hängen (#1723)
