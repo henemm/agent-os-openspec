@@ -2,7 +2,7 @@
 
 Claude-Code-Plugin, das in allen Projekten von Henning läuft: Schutz gegen Versehen (Secrets, Hauptordner, Worktree-Pflicht, Push auf main), Steuerung der Sitzungen über die Herdr-App (Kontext leeren, „Wartet auf dich“, Leitstand, Dirigent) und Ausliefern (PR, CI, Merge, Release). Der frühere Phasen-Ablauf wird zurückgebaut (Epic #1709); Verbesserungen aus allen Projekten fließen hierher zurück.
 
-**Version**: 4.147.0
+**Version**: 4.147.1
 
 <!-- vorlage:rollen -->
 ## Rollen und Zusammenarbeit (PO-Vorgabe 2026-12-28, gilt für jede Sitzung, auch Cloud)

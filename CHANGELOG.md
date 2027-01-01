@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.147.1] - 2027-01-01
+
+### Fixed — Meldung einer anderen Sitzung hakt keine Frage an dich mehr ab (#1786)
+
+- „Für dich“: Meldungen anderer Sitzungen, die ohne Absenderangabe ankommen (per SSH statt `workflow.py melden` geschickt), haken offene Fragen nicht mehr ab und zählen nicht als deine Frage. Erkannt werden sie an der Terminal-Kennung am Anfang („Von imac/t1ab:“, „#120 (t1ab)“).
+- Beginnt eine Eingabe ohne Frage mit einer Ticketnummer, ist die Herkunft unklar: Die offene Frage bleibt stehen, bis du sie abhakst.
+- Der Hinweis beim Sitzungsstart nennt für andere Rechner `workflow.py melden`, das den Absender mitschickt.
+
 ## [4.147.0] - 2026-12-31
 
 ### Added — „Noch offen“ links unter der Sitzungsliste (#1780)
