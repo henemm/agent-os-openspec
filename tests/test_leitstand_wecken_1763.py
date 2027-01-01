@@ -260,6 +260,30 @@ def test_eingabe_im_weckzug_nimmt_die_aufforderung_zurueck(welt, prompt):
     assert "PushNotification" in welt.weckt()
 
 
+@pytest.mark.parametrize("prompt", ["Was genau ändert sich?", "Das schaue ich mir an."])
+def test_gesendet_dann_eingabe_zaehlt_die_benachrichtigung_trotzdem(welt, prompt):
+    welt.stop(DU)
+    welt.spaeter(6)
+    welt.weckt()
+    welt.push(pushSent=True)
+    welt.eingabe(prompt)                  # der PO antwortet vom Telefon, der Zug läuft noch
+    assert welt.stop(DU) == ""
+    assert welt.zustand["gesendet"] == 1 and len(welt.zustand["gemeldet"]) == 1
+    welt.spaeter(31)
+    assert welt.stumm()                   # die zweite erst nach drei Stunden
+
+
+@pytest.mark.parametrize("meldung", [
+    "#1781 (imac/t1m0): Danke, keine Überschneidung.", "imac/t1m0: Die Änderung ist drin.",
+    "Von t1m0: Der Umbau ist durch.", "#1779 (Für dich, Teil 1) fertig: ausgeliefert."])
+def test_meldung_ohne_umschlag_ist_keine_eingabe_des_po(welt, meldung):
+    welt.stop(DU)
+    welt.eingabe(meldung)
+    assert not welt.zustand.get("eingang")
+    welt.spaeter(6)
+    assert "PushNotification" in welt.weckt()
+
+
 def test_eingabe_ohne_offene_frage_hebt_die_obergrenze_auf(welt):
     welt.stop(DU)
     welt.spaeter(6)

@@ -2,8 +2,8 @@
 
 Nutzt den Zustand aus leitstand_po.py und ergänzt:
 - `ziel`: der letzte Zug nannte Offenes; `stop`: sein Ende; `geweckt`: [Zeit, Anzahl]
-- `push`: Zeit einer verlangten, noch nicht ausgewerteten Benachrichtigung; `versuche`,
-  `gesendet`: bisherige zur offenen Frage
+- `push`: Zeit einer verlangten, noch nicht ausgewerteten Benachrichtigung; `push_da`: der PO
+  schrieb seither; `versuche`, `gesendet`: bisherige zur offenen Frage
 - `push_zeit`: letzte Aufforderung oder Eingabe des PO; `gemeldet`: Zeiten der Benachrichtigungen
   seit seiner letzten Eingabe. Beide gelten über Fragen hinweg, auch wenn sie anders lauten
 
@@ -120,9 +120,10 @@ def zugende(term: str, text: str, payload: dict) -> "str | None":
         return None
     aktiv = bool(payload.get("stop_hook_active"))
     with po.zustand(term) as z:
-        fehlt = bool(_zahl(z, "push") and z.get("frage")) and not aktiv
-        if aktiv:
+        fehlt = bool(_zahl(z, "push") and z.get("frage")) and not (aktiv or z.get("push_da"))
+        if aktiv or z.get("push_da"):
             z.pop("push", None)
+            z.pop("push_da", None)
         # Hintergrundlauf und Weckzeit wecken von selbst; der Abstand zählt danach weiter
         steht = offenes and not (payload.get("background_tasks") or payload.get("session_crons"))
         if steht:
@@ -166,6 +167,7 @@ def wecken(term: str, ruht, arbeitet) -> "str | None":
         return None
     with po.zustand(term) as z:  # frisch lesen: Eingabe oder Zugende kann dazwischengekommen sein
         if push_faellig(z, jetzt):
+            z.pop("push_da", None)
             z.update(push=jetzt, push_zeit=jetzt, versuche=_zahl(z, "versuche") + 1)
             return PUSH.format(int((jetzt - _zahl(z, "seit")) // 60), z["frage"])
         if not push and ziel_faellig(z, jetzt):
