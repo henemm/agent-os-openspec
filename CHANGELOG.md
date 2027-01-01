@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.0] - 2027-01-01
+
+### Added — Bilder bleiben an der Frage unter „Für dich“ (#1784)
+
+- Bilder, die eine Sitzung vor einer Frage an dich zeigt, stehen als Kacheln an der Karte „Frage an dich“, auch nach `/clear`, von anderen Rechnern und wenn die ursprüngliche Datei gelöscht ist. Ein Klick öffnet sie groß, dort blättern die Pfeiltasten durch alle Bilder der Karte.
+- Einen Tag nach dem Abhaken werden die Kopien weggeräumt (`~/.openspec/fuer-dich/bilder/`).
+
 ## [4.149.0] - 2027-01-01
 
 ### Added — Leitstand wird geweckt, wenn sein Ziel steht, und benachrichtigt den PO (#1763)
