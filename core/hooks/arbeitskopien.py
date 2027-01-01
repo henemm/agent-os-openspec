@@ -27,6 +27,13 @@ _WEG = {".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_
 _WEG_IGNORIERT = _WEG | {"build", "dist", "DerivedData", ".build", ".next", ".turbo", ".vite",
                          ".svelte-kit", ".parcel-cache", ".wrangler", "coverage", ".coverage",
                          "htmlcov", ".tox", ".eggs"}
+# Laufzeitdateien dieses Plugins und seiner Vorgaenger; alles andere in `.claude/` schuetzt.
+_LAUFZEIT = re.compile(
+    r"\.claude/(?:active_workflow|gate-events\.jsonl|herdr_\w+\.(?:log|json|lock)|issue_claim\.log"
+    r"|(?:stop_lock|footer_gate_state|user_override_token|next_suggestion|auftrag)\.json"
+    r"|issue_(?:titles|briefs)\.(?:json|json\.lock|log)|scheduled_tasks\.lock"
+    r"|(?:context_usage|session-locks|claims|auftrag)/.+)")
+_EINSTELLUNGEN = ".claude/settings.local.json"
 _MITTENDRIN = ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD",
                "BISECT_LOG", "modules")
 
@@ -115,12 +122,51 @@ def _pruefe_ausgeliefert(main: Path, sha: str, std: str) -> None:
 
 
 def _gleich(a: Path, b: Path) -> bool:
-    """Alles aus `a` (Datei oder Ordner) liegt inhaltsgleich auch in `b`."""
+    """Die Datei `a` liegt inhaltsgleich auch in `b`."""
     if a.is_symlink() or b.is_symlink():
         return a.is_symlink() and b.is_symlink() and os.readlink(a) == os.readlink(b)
-    if a.is_dir():
-        return b.is_dir() and all(_gleich(x, b / x.name) for x in a.iterdir())
-    return b.is_file() and filecmp.cmp(a, b, shallow=False)
+    return a.is_file() and b.is_file() and filecmp.cmp(a, b, shallow=False)
+
+
+def _nur_vom_plugin(datei: Path) -> bool:
+    """Die lokalen Einstellungen enthalten nur, was Claude Code und das Plugin selbst eintragen."""
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+        daten.pop("enabledPlugins", None)
+        daten.get("env", {}).pop("OPENSPEC_ACTIVE_WORKFLOW", None)
+        return not any(daten.values())
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
+def _laufzeit(kopie: Path, name: str) -> bool:
+    if (kopie / name).is_symlink():
+        return False
+    return bool(_LAUFZEIT.fullmatch(name)) or \
+        name == _EINSTELLUNGEN and _nur_vom_plugin(kopie / name)
+
+
+def _schuetzt(main: Path, kopie: Path, name: str) -> "str | None":
+    """Erste Datei unter dem ignorierten `name`, die es nur hier gibt; None = entbehrlich."""
+    pfad = kopie / name
+    if pfad.name in _WEG or _laufzeit(kopie, name):
+        return None
+    if pfad.is_dir() and not pfad.is_symlink():
+        innen = (_schuetzt(main, kopie, f"{name}/{x.name}") for x in sorted(pfad.iterdir()))
+        return next(filter(None, innen), None)
+    return None if _gleich(pfad, main / name) else name
+
+
+def _offen(main: Path, kopie: Path, art: str, name: str) -> "str | None":
+    """Was an dieser Statuszeile ungesichert ist; None = entbehrlich."""
+    teile = set(name.rstrip("/").split("/"))
+    if art == "!!":
+        if teile & _WEG_IGNORIERT or name.rstrip("/").endswith((".egg-info", ".pyc")):
+            return None
+        return _schuetzt(main, kopie, name.rstrip("/"))
+    # Versionierte Dateien zaehlen immer, ausser frueher einmal eingecheckten Python-Zwischenstaenden.
+    weg = _WEG if art == "??" else {"__pycache__"}
+    return None if teile & weg or art == "??" and _laufzeit(kopie, name) else name
 
 
 def _pruefe_gesichert(main: Path, kopie: Path) -> None:
@@ -135,13 +181,9 @@ def _pruefe_gesichert(main: Path, kopie: Path) -> None:
     status = _git(kopie, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
                   "--ignored=matching", "--ignore-submodules=none")
     for zeile in filter(None, status.split("\0")):
-        art, name = zeile[:2], zeile[3:]
-        weg = {"??": _WEG, "!!": _WEG_IGNORIERT}.get(art, set())
-        if weg & set(name.rstrip("/").split("/")):
-            continue
-        if art == "!!" and _gleich(kopie / name, main / name):
-            continue
-        raise Bleibt(f"ungesichert: {name}")
+        offen = _offen(main, kopie, zeile[:2], zeile[3:])
+        if offen:
+            raise Bleibt(f"ungesichert: {offen}")
 
 
 def _darin(pfad, kopie: Path) -> bool:

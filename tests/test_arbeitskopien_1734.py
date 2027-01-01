@@ -123,7 +123,56 @@ def test_gleiche_ignorierte_datei_wie_im_hauptordner_haelt_nicht(repo):
     assert lauf(repo) == {"k1": None}
 
 
+def _schreibe(ordner, dateien):
+    for name, text in dateien.items():
+        (ordner / name).parent.mkdir(parents=True, exist_ok=True)
+        (ordner / name).write_text(text)
+
+
+LAUFZEIT = {".claude/gate-events.jsonl": "{}", ".claude/herdr_plan_pane.log": "x",
+            ".claude/active_workflow": "w", ".claude/context_usage/s.json": "{}",
+            ".claude/stop_lock.json": "{}", ".claude/settings.local.json": json.dumps(
+                {"enabledPlugins": {"agent-os-openspec@henemm-private": True},
+                 "env": {"OPENSPEC_ACTIVE_WORKFLOW": "w"}})}
+
+
+@pytest.mark.parametrize("ignoriert", [".claude/\n", "*.log\n", ""])
+def test_laufzeitdateien_des_plugins_halten_nicht(repo, ignoriert):
+    (repo / ".git" / "info" / "exclude").write_text(ignoriert + "*.egg-info/\n")
+    p = kopie(repo)
+    _schreibe(p, {**LAUFZEIT, "src/x.egg-info/PKG-INFO": "x"})
+    altern(p)
+    assert lauf(repo) == {"k1": None}
+
+
+def test_frueher_versionierter_pycache_haelt_nicht(repo):
+    _schreibe(repo, {"h/__pycache__/a.pyc": "1", "h/__pycache__/b.pyc": "1"})
+    git(repo, "add", "-f", "h")
+    git(repo, "commit", "-qm", "pyc")
+    git(repo, "push", "-q", "origin", "main")
+    p = kopie(repo)
+    (p / "h/__pycache__/a.pyc").write_text("2")
+    (p / "h/__pycache__/b.pyc").unlink()
+    altern(p)
+    assert lauf(repo) == {"k1": None}
+
+
 # --- bleibt ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("dateien", [
+    {".claude/notiz.md": "x"}, {".claude/agents/neu.md": "x"}, {"sub/.claude/active_workflow": "x"},
+    {".claude/scheduled_tasks.json": "x"}, {".claude/dist/idee.md": "x"},
+    {".claude/settings.local.json": '{"env": {"TOKEN": "x"}}'},
+    {".claude/settings.local.json": '{"permissions": {"allow": ["Bash(ls)"]}}'},
+    {".claude/settings.local.json": "kaputt"}, {".claude/settings.local.json": "[1]"}])
+@pytest.mark.parametrize("ignoriert", [".claude/\n", ""])
+def test_eigenes_neben_laufzeitdateien_bleibt(repo, dateien, ignoriert):
+    (repo / ".git" / "info" / "exclude").write_text(ignoriert)
+    p = kopie(repo)
+    _schreibe(p, {**LAUFZEIT, **dateien})
+    altern(p)
+    assert next(iter(dateien)) in _bleibt(repo, p)
+
 
 def _bleibt(repo, p, **kw):
     sha = git(p, "rev-parse", "HEAD")
@@ -322,6 +371,21 @@ def test_close_self_entfernt_eigene_kopie_end_to_end(repo):
         time.sleep(0.2)
     assert not p.exists()
     assert "kill t1" in (repo.parent / "hc.log").read_text()
+
+
+@pytest.mark.parametrize("geschlossen", [True, False])
+def test_automatisches_schliessen_raeumt_nur_nach_erfolg(repo, monkeypatch, geschlossen):
+    import herdr_selbst_schliessen as hss
+    p = kopie(repo, alt=False)
+    monkeypatch.chdir(p)
+    monkeypatch.setenv("CLAUDE_PID", str(TOT))
+    monkeypatch.setattr(hss, "schliessen", lambda *a: geschlossen)
+    monkeypatch.setattr(sys, "argv", ["x", "schliessen", "t1", "marke", "hc"])
+    try:
+        hss.main()
+    except SystemExit:
+        pass
+    assert p.exists() is not geschlossen
 
 
 @pytest.mark.parametrize("args,text", [(["--dry-run"], "ARBEITSKOPIE=bleibt"),

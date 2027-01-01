@@ -19,7 +19,7 @@ agent-os-openspec/
 │   │   ├── secrets_guard.py             # PreToolUse Bash+Read: blockt Zugriff auf Umgebungsdateien/Credentials/Keys
 │   │   ├── secret_egress_guard.py       # PreToolUse (alle Tools): blockt ausgeschriebene Geheimnis-Werte
 │   │   ├── mention_guard.py             # PreToolUse Bash: blockt nackte `@name` in gh-Texten (aus: OPENSPEC_MENTION_GUARD=0)
-│   │   ├── workflow.py                  # CLI: base-ref, deploy-config, close-self, melden, handoff, claim, context
+│   │   ├── workflow.py                  # CLI: base-ref, deploy-config, close-self, aufraeumen, melden, handoff, claim, context
 │   │   ├── override_token.py            # Override-Token (TTL)
 │   │   ├── volllauf_sperre.py           # Utility (KEIN Hook, #1033): rechnerweite Sperre, Testvolläufe nacheinander
 │   │   ├── precondition_origins.py      # Eigenständiges CLI-Werkzeug (KEIN Hook): Herkunft von Testvorbedingungen einsammeln
@@ -68,7 +68,7 @@ Etwa 70–75 % des Wiederlesens entstehen in Schritten mit über 100.000 Token K
 2. **Nachschlagen abgeben:** „Wo wird X benutzt?“ geht an einen Explore-Teilagenten (Haiku), der nur die Antwort zurückgibt.
 3. **Befehle bündeln:** `scripts/ship.py` erledigt pushen, PR anlegen, CI abwarten und optional mergen in einem Aufruf.
 4. **Gezielt lesen:** Zeilenbereiche und gezielte Suchen statt ganzer Dateien.
-5. **Übergabe:** Vorgängerin schließen (`workflow.py handoff --close-prev <Terminal>` bzw. `close-self`); Doppelstart verhindert der Vermerk `handoff_same` samt Ziel-Terminal. Ablauf und Orte: `docs/bedienung.md`.
+5. **Übergabe:** Vorgängerin schließen (`workflow.py handoff --close-prev <Terminal>` bzw. `close-self`); danach entfernt `core/hooks/arbeitskopien.py` ihre Arbeitskopie, wenn alles ausgeliefert und gesichert ist (#1734); Doppelstart verhindert der Vermerk `handoff_same` samt Ziel-Terminal. Ablauf und Orte: `docs/bedienung.md`.
 
 ## Plugin-Aktualisierung aller Sitzungen (#746): Ausnahme von „herdr tippt nie“
 
@@ -245,7 +245,7 @@ python3 /path/to/agent-os-openspec/setup.py --version
 | `core/hooks/secrets_guard.py` | PreToolUse Bash+Read: blockt Zugriff auf .env/Credentials/Keys |
 | `core/hooks/secret_refs.py` | Kein Hook: gemeinsame Prüfung von `secrets_guard.py` und `bash_gate.py`, ob ein Befehl eine Geheimnisdatei öffnet oder nur nennt; im Zweifel Zugriff (#1687) |
 | `core/hooks/secret_egress_guard.py` | PreToolUse (alle Tools): blockt ausgeschriebene .env-WERTE im Tool-Input; bei Bash zusaetzlich Umleitungsziele ausserhalb der Sicherheitszone (Projekt, `extra_allowed_write_dirs`, eigenes Sitzungs-Scratchpad) |
-| `core/hooks/workflow.py` | CLI mit `base-ref`, `deploy-config`, `close-self`, `melden`, `handoff`, `claim`, `context` |
+| `core/hooks/workflow.py` | CLI mit `base-ref`, `deploy-config`, `close-self`, `aufraeumen`, `melden`, `handoff`, `claim`, `context` |
 | `core/hooks/volllauf_sperre.py` | Utility, KEIN Hook (#1033): rechnerweite Sperre (`fcntl.lockf`, nur Linux, fail-open), damit Testvolläufe nacheinander laufen; Anmeldung per `pytest_anmelden`, CLI `status` |
 | `core/hooks/override_token.py` | Override-Token-Verwaltung (TTL) |
 | `core/hooks/hook_utils.py` | Shared Bootstrap (Imports, Parsing, Exit-Helpers); `read_state_json`, `read_state_text`, `atomic_write_text`, `is_stop_locked` lesen und schreiben Zustandsdateien nur als eigene normale Datei (#416, #422) |
