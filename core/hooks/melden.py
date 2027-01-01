@@ -34,13 +34,18 @@ def _eigene_namen() -> set:
     return namen
 
 
-def _hc_kennt(praefix: str) -> bool:
+def _hc_name(praefix: str) -> str:
+    """hc-Name zum Präfix (Name oder Hostname), "" wenn hc den Rechner nicht kennt. hc versteht nur Namen (#1702)."""
     try:
         daten = json.loads(lf._lauf("", ["machine", "ls", "--json"]))
-    except (OSError, ValueError, lf.subprocess.SubprocessError):
-        return False
-    return any(isinstance(x, dict) and praefix in (str(x.get("name")).lower(), str(x.get("host") or "").lower())
-               for x in (daten.get("machines") or []) if isinstance(daten, dict))
+        maschinen = [x for x in daten.get("machines") or [] if isinstance(x, dict) and x.get("name")]
+    except (OSError, ValueError, AttributeError, lf.subprocess.SubprocessError):
+        return ""
+    for feld in ("name", "host"):
+        for x in maschinen:
+            if str(x.get(feld) or "").lower() == praefix:
+                return str(x["name"])
+    return ""
 
 
 def _ssh_ziele(praefix: str):
@@ -62,8 +67,8 @@ def senden(adr: str, text: str) -> "tuple[bool, str]":
     wege = []
     if not praefix or praefix in _eigene_namen():
         wege.append(("", ["send", "--force", t, text], "lokal"))
-    elif _hc_kennt(praefix):
-        wege.append(("", ["send", "--force", adr, text], "hc"))
+    elif name := _hc_name(praefix):
+        wege.append(("", ["send", "--force", f"{name}/{t}", text], "hc"))
     else:
         term = os.environ.get("HC_TERMINAL_ID", "")
         inhalt = text if (not term or "<hc" in text or "</hc" in text) \
