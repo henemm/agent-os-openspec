@@ -277,6 +277,36 @@ def test_guard_enter_worktree_always_allowed_in_main_repo():
     assert _run_guard(payload) == 0
 
 
+# --- Issue #1749: geloeschte Arbeitskopie per Pfad -> Claude Code fragt nach und haengt ---
+
+def _enter_payload(path, cwd=MAIN_CWD, **extra):
+    payload = _make_guard_payload("EnterWorktree", cwd)
+    payload["tool_input"] = {"path": path}
+    payload.update(extra)
+    return payload
+
+
+@pytest.mark.parametrize("cwd", [MAIN_CWD, MAIN_CWD + "/.claude/worktrees/andere"])
+@pytest.mark.parametrize("extra", [{}, {"agent_type": "leitstand"}])
+def test_1749_enter_worktree_missing_path_fails_fast(tmp_path, capsys, cwd, extra):
+    weg = str(tmp_path / ".claude" / "worktrees" / "weg")
+    with pytest.raises(SystemExit) as ende:
+        ssg._do_guard(_enter_payload(weg, cwd, **extra))
+    assert ende.value.code == 2
+    err = capsys.readouterr().err
+    assert weg in err and "gibt es nicht mehr" in err and "name" in err and "Issue" in err
+
+
+def test_1749_enter_worktree_existing_or_unclear_path_allowed(tmp_path):
+    da = tmp_path / ".claude" / "worktrees" / "da"
+    da.mkdir(parents=True)
+    for path in (str(da), "", None, ".claude/worktrees/relativ", 7):
+        assert _run_guard(_enter_payload(path)) == 0
+    payload = _make_guard_payload("EnterWorktree", MAIN_CWD)
+    payload["tool_input"] = {"name": "neu"}
+    assert _run_guard(payload) == 0
+
+
 def test_guard_missing_session_id_allows():
     """Missing session_id → fail-safe allow."""
     payload = {"session_id": "", "cwd": MAIN_CWD, "tool_name": "Edit", "tool_input": {}}

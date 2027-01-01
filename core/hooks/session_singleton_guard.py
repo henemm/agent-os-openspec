@@ -784,6 +784,23 @@ def _do_register(payload: dict) -> None:
     sys.exit(0)
 
 
+def _stop_missing_worktree(tool_name: str, tool_input: dict) -> None:
+    """EnterWorktree mit dem Pfad einer geloeschten Arbeitskopie sofort beenden (#1749).
+
+    Claude Code stellt dafuer erst die Rueckfrage "permission-root relocation ... outside
+    .claude/worktrees/" und scheitert nach dem Ja mit ENOENT; eine Sitzung ohne Fenster bleibt
+    daran haengen. Typisch nach dem Leeren: Ticket fertig, Ordner weg, der Stand nennt ihn noch.
+    """
+    path = tool_input.get("path") if tool_name == "EnterWorktree" else None
+    if not isinstance(path, str) or not os.path.isabs(path) or not _is_missing(Path(path)):
+        return
+    print(f"Die Arbeitskopie {path} gibt es nicht mehr (#1749), meist weil ihr Ticket fertig "
+          "ist. Prüfe zuerst am Issue, ob noch etwas offen ist; wenn nicht, schließe den Auftrag "
+          "ab. Braucht es eine Arbeitskopie, rufe EnterWorktree mit `name` statt `path` auf.",
+          file=sys.stderr)
+    sys.exit(2)
+
+
 def _do_guard(payload: dict) -> None:
     session_id = (payload.get("session_id") or "").strip()
     cwd = (payload.get("cwd") or "").strip()
@@ -797,6 +814,8 @@ def _do_guard(payload: dict) -> None:
     # und rein lesende Tools den Heartbeat nie und verfallen nach
     # _STALE_SECONDS (AC-2/AC-4/AC-5).
     _heartbeat(session_id, cwd)
+
+    _stop_missing_worktree(tool_name, tool_input)
 
     # Cloud-Sitzung (#520): ein Container = eine Sitzung, eigene Isolation —
     # keine Worktree-Pflicht. Bewusst exakt "true" (so setzt es Claude Code);
