@@ -300,14 +300,13 @@ def test_ac5_release_step_pushes_plugin_dist_without_force():
     assert "|| true" not in [l for l in run.splitlines() if "build_plugin_dist.py" in l][0]
 
 
-def test_ac5_release_step_runs_after_publish_and_dispatch():
+def test_ac5_release_step_runs_whenever_version_is_tagged():
     step = _dist_step()
     cond = str(step.get("if", ""))
-    assert "released" in cond
-    assert "workflow_dispatch" in cond
+    assert "always()" in cond and "steps.ensure.outputs.tagged" in cond  # #1806
     yaml = pytest.importorskip("yaml")
     wf = yaml.safe_load((REPO / ".github" / "workflows" / "release.yml").read_text())
     steps = wf["jobs"]["release"]["steps"]
     publish = next(s for s in steps if s.get("id") == "publish")
-    assert "released=yes" in publish["run"]
-    assert steps.index(step) > steps.index(publish)
+    ensure = next(s for s in steps if s.get("id") == "ensure")
+    assert steps.index(publish) < steps.index(ensure) < steps.index(step)

@@ -422,7 +422,7 @@ def test_alter_weg_bleibt(tmp_path):
 
     workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text()
     assert "release_check.py --tested-proof" in workflow
-    assert "gh release create" in workflow
+    assert "release_notes.py ensure-release" in workflow  # #1806
     assert "release_notes.py plan" in workflow
 
 
@@ -507,7 +507,8 @@ def test_ship_wartet_auf_release(ship_repo, monkeypatch, capsys):
         out = capsys.readouterr().out
         assert rc == 0, out
         assert expected in out, out
-        assert order == ["merge", "wait", "sync", "refresh"], order
+        # #1806: ohne fertige Auslieferung wird nichts verteilt
+        assert order == ["merge", "wait", "sync"] + (["refresh"] if released else []), order
 
     # ohne Notiz im PR: kein Warten
     ship = _load_ship()
