@@ -51,6 +51,8 @@ MENTIONS = {
     "python_heredoc_edits_named_file": (
         "python3 - <<'EOF'\nfrom pathlib import Path\np = Path('doku.md')\nt = p.read_text()\n"
         "p.write_text(t.replace('Datei', 'Die Datei .env'))\nEOF\nhead -3 doku.md"),
+    "python_heredoc_open_other": (
+        "python3 - <<'EOF' | head\ns = open('doc.md', encoding='utf-8').read()\nprint('.env' in s)\nEOF"),
     "note_written_then_python": (
         "cat > notiz.md <<'EOF'\nNie `cat .env` aufrufen\nEOF\npython3 x.py | head"),
     "script_written_then_run": (
@@ -130,6 +132,16 @@ ACCESSES = {
         "    if p.name.startswith('.env'): print(p.read_text())\nEOF"),
     "python_rebound": "python3 - <<'EOF' | head\np = Path('a.md')\nfor p in [Path('.env')]: print(p.read_text())\nEOF",
     "python_multiline": "python3 - <<'EOF' | head\nwith open(\n    '.env'\n) as f: print(f.read())\nEOF",
+    "node_require": "node <<'EOF' | head\nconst c = require('./credentials.json'); console.log(c)\nEOF",
+    "node_import": "node - <<'EOF' | head\nimport c from './credentials.json'; console.log(c)\nEOF",
+    "script_note_elsewhere": "cat > /tmp/s.sh <<'EOF' && bash /tmp/s.sh > /tmp/out.md\ncat .env\nEOF\ncat /tmp/out.md",
+    "script_note_comment": "cat > /tmp/s.sh <<'EOF' # siehe README.md\ncat .env\nEOF\nbash /tmp/s.sh",
+    "script_python_elsewhere": "cat > /tmp/s.sh <<'EOF' && python3 check.py\ncat .env\nEOF\nbash /tmp/s.sh",
+    "script_folder_js": "cd proj/chart.js && cat > s.sh <<'EOF'\ncat .env\nEOF\nbash s.sh",
+    "python_decouple": "python3 - <<'EOF' | head\nprint(Config(RepositoryEnv('.env'))('KEY'))\nEOF",
+    "python_pydantic": "python3 - <<'EOF' | head\nprint(Settings(_env_file='.env').model_dump())\nEOF",
+    "loop_grep_q": "for f in .* *; do if echo \"$f\" | grep -q '\\.env'; then cat \"$f\"; fi; done",
+    "ruby_foreach": "ruby <<'EOF' | head\nIO.foreach('.env') { |l| puts l }\nEOF",
     "ruby": "ruby <<'EOF' | head\nputs File.read('.env')\nEOF",
     "php": "php <<'EOF' | head\nreadfile('.env')\nEOF",
     "perl": "perl <<'EOF' | head\nopen(my $f, '<', '.env'); print <$f>;\nEOF",

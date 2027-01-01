@@ -29,11 +29,12 @@ _TEXT_HEREDOC_RE = re.compile(r"\"\$\(cat <<-?[ \t]*(['\"])(\w+)\1\n(.*?)\n\s*\2
 
 # Alles, womit ein Programm lesen oder einen Befehl starten kann (`json.loads` liest nur Text).
 _READER = r"\w*(?:open|read|load(?!s\b)|file|input|dotenv|getline|copy|run|call|exec|spawn|system|output)\w*"
-_PY_READ_RE = re.compile(rf"\b{_READER}\s*\(|\bsubprocess\b", re.I)
-_CODE_READ_RE = re.compile(rf"\b{_READER}|`", re.I)  # Ruby, Perl, PHP: Aufruf auch ohne Klammer
+_PY_READ_RE = re.compile(rf"\b{_READER}\s*\(|\bsubprocess\b|env_file|\w+Env\(", re.I)
+# Ruby, Perl, PHP: Aufruf auch ohne Klammer; Node liest JSON per require/import.
+_CODE_READ_RE = re.compile(rf"\b(?:{_READER}|require|import|foreach)\b|`", re.I)
 # Lesen einer woertlich genannten Datei: `open("x.md")`, `Path("x.md").read_text()`, `p = Path("x.md")`.
 _PY_LITERAL_READ_RE = re.compile(
-    r"\bopen\(\s*[\"'][^\"'\n]+[\"'](?=\s*[,)])|\bPath\(\s*[\"'][^\"'\n]+[\"']\s*\)\.(?:read_text|read_bytes|open)\(")
+    r"\bopen\(\s*[\"'][^\"'\n]+[\"']\s*(?:,[^()\n]*)?\)(?:\.read\w*\()?|\bPath\(\s*[\"'][^\"'\n]+[\"']\s*\)\.(?:read_text|read_bytes|open)\(")
 _PY_PATH_NAME_RE = re.compile(r"(?:^|;)[ \t]*(\w+)[ \t]*=[ \t]*(?:pathlib\.)?Path\(\s*[\"'][^\"'\n]+[\"']\s*\)[ \t]*(?=;|$)", re.M)
 _SCRIPT_TARGET_RE = re.compile(r"\.(?:sh|bash|zsh|command|py|js|mjs|cjs|ts|rb|pl|php)$")
 
@@ -87,7 +88,7 @@ def _code_reads_secret(body: str, patterns: list, python: bool) -> bool:
         return m.group(0) if _word_hit(m.group(0), patterns) else ""
 
     rest = _PY_LITERAL_READ_RE.sub(_drop_other_file, body)
-    for m in _PY_PATH_NAME_RE.finditer(body):
+    for m in list(_PY_PATH_NAME_RE.finditer(body))[:50]:
         name = re.escape(m.group(1))
         bound = len(re.findall(rf"\b{name}\s*=(?!=)|\b(?:for|as)\s+{name}\b", body))
         if bound == 1 and not _word_hit(m.group(0), patterns):
@@ -99,11 +100,15 @@ def _written_text_is_harmless(opener: str, body: str, patterns: list) -> bool:
     """Text landet in einer Datei, die spaeter laufen kann: nach ihrer Endung beurteilen."""
     if re.search(r"(?<!\|)\|(?!\|)|[<>]\(", opener):
         return False
-    if re.search(r"\.md\b", opener) and not _SCRIPT_TARGET_RE.search(opener):
+    before, after = opener.split("<<", 1)
+    own = re.split(r"[;&|(]", before)[-1] + " " + re.split(r"[;&|]|\s#", after)[0]
+    targets = re.findall(r">\s*([^\s<>]+)|\btee\s+(?:-a\s+)?([^\s<>]+)", own)
+    ends = {os.path.splitext((a or b).strip("\"'"))[1] for a, b in targets}
+    if ends == {".md"}:
         return True
-    if re.search(r"\.py\b", opener):
+    if ends == {".py"}:
         return not _code_reads_secret(body, patterns, True)
-    if re.search(r"\.(?:js|mjs|cjs|ts|rb|pl|php)\b", opener):
+    if len(ends) == 1 and ends <= {".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".php"}:
         return not _code_reads_secret(body, patterns, False)
     return not references_secret_file(body, patterns)
 
@@ -269,6 +274,8 @@ def references_secret_file(command: str, patterns: list) -> bool:
         return _hit(command, patterns)
     segments, plain = _segments(tokens)
     plain = (plain and not _NAME_READERS_RE.search(parked) and not _writes_script(tokens)
+             # Schleife, in der `grep -q` entscheidet, welche Datei gelesen wird
+             and not ("for" in tokens and re.search(r"grep\s+-\w*q", parked))
              and "`" not in re.sub(r"'[^']*'", "", parked))
     rest = []
     for segment in segments:
