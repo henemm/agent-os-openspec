@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.0] - 2027-01-01
+
+### Added — Arbeitskopien fertiger Sitzungen werden entfernt (#1734)
+
+- Nach `close-self` und dem automatischen Schließen entfernt das Plugin die Arbeitskopie der Sitzung samt lokalem Zweig, höchstens stündlich auch verwaiste Kopien desselben Projekts.
+- Eine Kopie bleibt, wenn ihr Stand nicht ausgeliefert ist, etwas Ungesichertes darin liegt, sie gesperrt ist oder benutzt wird, oder wenn der Server nicht erreichbar ist.
+- Neu: `workflow.py aufraeumen [--dry-run]`; abschaltbar mit `worktree: aufraeumen: false`.
+- `workflow.py aufraeumen` und `hc send <Terminal> '<Text>'` sind im Hauptordner erlaubt, damit eine Sitzung nach dem Entfernen ihrer Kopie noch melden kann.
+
 ## [4.150.13] - 2027-01-01
 
 ### Changed — Leitstand fragt den PO seltener (#1725, #1672, #1701)
