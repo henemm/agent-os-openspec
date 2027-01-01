@@ -247,11 +247,18 @@ def _pruefe_inhalt(main: Path, felder: dict, std: str) -> None:
     _pruefe_gesichert(main, Path(felder["worktree"]))
 
 
+def _sperre_verwaist(grund: str) -> bool:
+    """Sperre von Claude Code, deren Sitzung nicht mehr laeuft (abgestuerzt, hart beendet)."""
+    treffer = re.fullmatch(r"claude (?:session|agent) .*\(pid (\d+) start .*\)", grund)
+    return treffer is not None and not _lebt(int(treffer.group(1)))
+
+
 def _entferne(main: Path, felder: dict, std: str, eigene_pid: int = 0, probe=False) -> None:
     """Alle Pruefungen, dann entfernen; wirft Bleibt. `eigene_pid`: die beendete Sitzung."""
     kopie = Path(felder["worktree"])
-    eigene = eigene_pid and f"(pid {eigene_pid} " in felder.get("locked", "")
-    if "locked" in felder and not eigene:
+    sperre = felder.get("locked", "")
+    eigene = eigene_pid and f"(pid {eigene_pid} " in sperre
+    if "locked" in felder and not eigene and not _sperre_verwaist(sperre):
         raise Bleibt("gesperrt (Sitzung laeuft oder bewusst gehalten)")
     if not eigene_pid and kopie.is_dir() and _ruht_seit(kopie) < RUHE_S:
         raise Bleibt("vor weniger als 6 Stunden benutzt")
@@ -316,10 +323,11 @@ def vorschau(cwd) -> "str | None":
 
 
 def nach_befehl(cwd: str) -> str:
-    """Shell-Befehl fuer das Aufraeumen nach dem Schliessen der eigenen Sitzung."""
+    """Shell-Befehl fuer das Aufraeumen nach dem Schliessen der eigenen Sitzung (als letzter)."""
     import shlex
-    return shlex.join([sys.executable, str(Path(__file__).resolve()), "nach", cwd,
-                       os.environ.get("CLAUDE_PID", "0")])
+    # exec: dash bliebe sonst als Elternprozess in der Kopie stehen und hielte sie.
+    return "exec " + shlex.join([sys.executable, str(Path(__file__).resolve()), "nach", cwd,
+                                 os.environ.get("CLAUDE_PID", "0")])
 
 
 def nach_schliessen(cwd: str, pid: int) -> None:

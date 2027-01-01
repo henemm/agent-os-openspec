@@ -282,10 +282,22 @@ def test_laufender_rebase_bleibt(repo):
     _bleibt(repo, p)
 
 
-def test_gesperrte_bleibt(repo):
+@pytest.mark.parametrize("grund", [
+    "claude session x (pid 1 start 7)",
+    f"aufheben (pid {TOT} start 7)", "bewusst", ""], ids=["lebt", "fremd", "text", "leer"])
+def test_gesperrte_bleibt(repo, grund):
     p = kopie(repo)
-    git(repo, "worktree", "lock", "--reason", f"claude session x (pid {TOT} start)", str(p))
+    git(repo, "worktree", "lock", "--reason", grund, str(p))
     assert "gesperrt" in _bleibt(repo, p)
+
+
+def test_sperre_einer_abgestuerzten_sitzung_haelt_nicht(repo):
+    """Claude Code sperrt je Sitzung; stirbt sie, loest niemand mehr die Sperre."""
+    p, frisch, offen = kopie(repo), kopie(repo, "k2", alt=False), kopie(repo, "k3", commit=True)
+    for k in (p, frisch, offen):
+        git(repo, "worktree", "lock", "--reason", f"claude session x (pid {TOT} start 7)", str(k))
+    lauf(repo)
+    assert not p.exists() and frisch.exists() and offen.exists()
 
 
 def test_prozess_darin_bleibt(repo):
@@ -407,6 +419,17 @@ def test_close_self_entfernt_eigene_kopie_end_to_end(repo):
         time.sleep(0.2)
     assert not p.exists()
     assert "kill t1" in (repo.parent / "hc.log").read_text()
+
+
+def test_keine_shell_wartet_in_der_kopie_auf_das_aufraeumen(repo, monkeypatch):
+    """dash (Server) bliebe sonst als Elternprozess im Ordner stehen und hielte ihn."""
+    p, pid = kopie(repo), repo.parent / "pid"
+    _skript(repo.parent / "bin" / "py", f"#!/bin/sh\necho $$ > {pid}\n")
+    monkeypatch.setattr(ak.sys, "executable", str(repo.parent / "bin" / "py"))
+    shell = "/bin/dash" if os.path.exists("/bin/dash") else "sh"
+    proc = subprocess.Popen([shell, "-c", "true\n" + ak.nach_befehl(str(p))])
+    assert proc.wait(timeout=30) == 0
+    assert int(pid.read_text()) == proc.pid
 
 
 @pytest.mark.parametrize("geschlossen", [True, False])
