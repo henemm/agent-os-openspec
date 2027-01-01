@@ -215,3 +215,149 @@ def test_hook_hoert_auf_gesendete_bilder():
     bloecke = json.loads((REPO_ROOT / "hooks/hooks.json").read_text())["hooks"]["PostToolUse"]
     assert any(re.fullmatch(b.get("matcher", ""), "SendUserFile") and "herdr_needs_you.py" in h["command"]
                for b in bloecke for h in b["hooks"])
+
+
+# --- Anzeige (main.js über node, Attrappe aus #1652/#1707) ----------------------------
+
+ROT, BLAU = "a" * 24 + ".png", "b" * 24 + ".jpg"
+ZWEI = [{"datei": ROT, "titel": "Entwurf rot", "zu": "Zwei Entwürfe"}, {"datei": BLAU, "titel": "Entwurf blau", "zu": "Zwei Entwürfe"}]
+MASSE = "  pixelWidth: 800\n  pixelHeight: 400\n"
+KACHELN = BEREIT + """const kacheln = () => knoten(k.render().__n).filter(n => String(n.id).startsWith("lw-f-bild-"))
+  .map(n => ({ id: n.id, breite: n.breite, texte: texte(n), bilder: knoten(n).filter(x => x.pfad).map(x => [x.pfad, x.breite, x.hoehe]) }));
+const geholt = () => log.exec.filter(x => x[0] === "sh").map(x => x.slice(4, 8));
+"""
+
+
+@pytest.fixture
+def bilder(app, attrappe, monkeypatch):  # noqa: F811
+    """Das Cockpit mit Bildspeicher: `d.sh` ist die Antwort auf das Holen; Kacheln merken sich Breite, Höhe und Pfad."""
+    def um(was, *paare):
+        text = getattr(verlauf, was)
+        for alt, neu in paare:
+            text = verlauf.ersetze(text, alt, neu)
+        monkeypatch.setattr(verlauf, was, text)
+    um("APP", ('if (befehl === "python3"', 'if (befehl === "sh") return { code: g().sh ? 0 : 1, stdout: g().sh ?? "", stderr: "" };\n  if (befehl === "python3"'),
+       ("export const checking", "export const openOverlay = o => { (log().overlay ??= []).push(o); };\nexport const checking"))
+    um("HARNESS", ('else if (k === "id")', 'else if (k === "w") t.breite = a[0]; else if (k === "h") t.hoehe = a[0]; else if (k === "id")'),
+       ("image = () => globalThis.__baum();", "image = p => { const n = globalThis.__baum(); n.__n.pfad = p; return n; };"))
+
+    def lauf(schritte, *eintraege, adresse="D", rechner="", **daten):
+        return app(KACHELN + schritte, teil="ticket", dateien=ablage(*eintraege, adresse=adresse, rechner=rechner), **{"sh": MASSE, **daten})
+    return lauf
+
+
+@braucht_node
+def test_zwei_kacheln_nebeneinander_mit_titel(bilder):
+    kacheln, texte = bilder('await auf("D"); fertig([kacheln(), bild().texte]);', {**FRAGE, "bilder": ZWEI})
+    assert [x["id"] for x in kacheln] == ["lw-f-bild-f1-0", "lw-f-bild-f1-1"]
+    assert [x["texte"] for x in kacheln] == [["Entwurf rot"], ["Entwurf blau"]]
+    assert [x["bilder"] for x in kacheln] == [[[f"openspec-bilder/{d}", 133, 66.5]] for d in (ROT, BLAU)]
+    assert kacheln[0]["breite"] * 2 + 8 <= 340 - 61
+    assert texte.count("Zwei Entwürfe") == 1 and texte.index("Zwei Entwürfe") < texte.index("Entwurf rot")
+
+
+@braucht_node
+@pytest.mark.parametrize("hoehe, mass", [(400, [277, 138.5]), (8000, [32, 320])])
+def test_einzelnes_bild_ueber_die_volle_breite_hochformat_begrenzt(bilder, hoehe, mass):
+    (kachel,) = bilder('await auf("D"); fertig(kacheln());', {**FRAGE, "bilder": [{**ZWEI[0], "zu": ""}]},
+                       sh=f"  pixelWidth: 800\n  pixelHeight: {hoehe}\n")
+    assert kachel["breite"] == 279 and kachel["bilder"][0][1:] == mass
+
+
+@braucht_node
+def test_klick_oeffnet_gross_mit_allen_zum_blaettern(bilder):
+    (o,) = bilder('await auf("D"); klick("lw-f-bild-f1-1"); fertig(log.overlay);', {**FRAGE, "bilder": ZWEI})
+    assert o["mod"] == "openspec-bild"
+    assert o["props"] == {"pfad": f"openspec-bilder/{BLAU}", "breite": 800, "hoehe": 400, "index": 1,
+                          "liste": [f"/app/openspec-bilder/{ROT}", f"/app/openspec-bilder/{BLAU}"]}
+
+
+@braucht_node
+def test_nicht_ladbares_bild_sagt_es_und_kommt_nach_einer_minute(bilder):
+    erst, zu_frueh, dann = bilder("""await auf("D"); const eins = kacheln(); klick("lw-f-bild-f1-0"); d.sh = d.masse;
+      await auf("D"); const zwei = [kacheln(), log.overlay ?? null]; d.jetzt += 61000; await auf("D"); fertig([eins, zwei, kacheln()]);""",
+                                  {**FRAGE, "bilder": ZWEI[:1]}, sh="", masse=MASSE)
+    assert erst[0]["texte"] == ["Entwurf rot", "Bild lässt sich gerade nicht laden."] and not erst[0]["bilder"]
+    assert zu_frueh == [erst, None], "ohne Bild öffnet der Klick nichts"
+    assert dann[0]["texte"] == ["Entwurf rot"] and dann[0]["bilder"]
+
+
+@braucht_node
+def test_geladenes_bild_wird_nur_taeglich_neu_geholt(bilder):
+    """Einmal am Tag, damit der Bildspeicher es nicht nach 14 Tagen leert."""
+    assert bilder("""await auf("D"); const a = geholt().length; for (let n = 0; n < 5; n += 1) { d.jetzt += 60000; await auf("D"); }
+      const b = geholt().length; d.jetzt += 86400000; await auf("D"); fertig([a, b, geholt().length]);""", {**FRAGE, "bilder": ZWEI}) == [2, 2, 4]
+
+
+@braucht_node
+@pytest.mark.parametrize("rechner", ["", "imac"])
+def test_geholt_wird_vom_rechner_der_sitzung(bilder, rechner):
+    adresse = f"{rechner}/D" if rechner else "D"
+    fern = terminal("imac/D", ticket="", where="Notizen / 1", cwd="/home/po/shop")
+    erg = bilder(f'await auf("{adresse}"); fertig([geholt(), kacheln().length]);', {**FRAGE, "bilder": ZWEI[:1]},
+                 rechner=rechner, t=[*SITZUNGEN, fern])
+    assert erg == [[[rechner, "-", ROT, ROT]], 1]
+
+
+@braucht_node
+@pytest.mark.parametrize("vor, anzahl", [(3600, 1), (TAG + 60, 0)])
+def test_abgehaktes_zeigt_bilder_noch_einen_tag(bilder, vor, anzahl):
+    erg = bilder('await auf("D"); klick("lw-f-alte"); fertig([bild().ids.includes("lw-f-f1"), kacheln().length, geholt().length]);',
+                 {**FRAGE, "id": "f2"}, {**FRAGE, "bilder": ZWEI[:1], "abgehakt": SEK - vor})
+    assert erg == [True, anzahl, anzahl]
+
+
+@braucht_node
+@pytest.mark.parametrize("kaputt", [None, "x", [{"datei": "../../geheim.png"}, {"datei": "a.png"}, {"datei": "a" * 24 + ".svg"}, None, {}]])
+def test_karte_ohne_gueltige_bilder_bleibt_wie_bisher(bilder, kaputt):
+    schritte = 'await auf("D"); fertig([bild().texte, geholt(), kacheln()]);'
+    erg = bilder(schritte, {**FRAGE, "bilder": kaputt})
+    assert erg == bilder(schritte, FRAGE) and erg[1:] == [[], []] and "Frage an dich" in erg[0]
+
+
+# --- Holen: der Befehl aus main.js läuft echt in sh, mit Ersatz für sips und hc -------
+
+@pytest.fixture
+def holen(tmp_path):
+    js = (REPO_ROOT / "core/herdr-app/openspec-cockpit/main.js").read_text(encoding="utf-8")
+    teil = js[js.index("const BILD_FERN"):js.index("const maschineVon")]
+    (tmp_path / "b.mjs").write_text(teil + "console.log(JSON.stringify([BILD_FERN, BILD_HOLEN]));", encoding="utf-8")
+    fern, befehl = json.loads(subprocess.run(["node", "b.mjs"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout)
+    hier, dort, ziel = tmp_path / "hier", tmp_path / "dort", tmp_path / "speicher"
+    programme = hier / ".local/bin"
+    programme.mkdir(parents=True)
+    (programme / "sips").write_text("#!/bin/sh\necho '  pixelWidth: 8'; echo '  pixelHeight: 4'\n")
+    (programme / "hc").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4" = "exec --on imac --" ] || exit 9\nshift 4; HOME="{dort}" exec "$@"\n')
+    for p in programme.iterdir():
+        p.chmod(0o755)
+
+    def lauf(rechner, inhalt=b"bild"):
+        quelle = (dort if rechner else hier) / ".openspec/fuer-dich/bilder" / ROT
+        quelle.parent.mkdir(parents=True, exist_ok=True)
+        quelle.unlink(missing_ok=True)
+        if inhalt is not None:
+            quelle.write_bytes(inhalt)
+        umgebung = {k: v for k, v in os.environ.items() if k != "OPENSPEC_THEMEN_DIR"}
+        return subprocess.run(["sh", "-c", befehl, "sh", rechner, "-", ROT, ROT, str(ziel), "100", fern], capture_output=True, text=True,
+                              timeout=20, env={**umgebung, "HOME": str(hier), "PATH": f"{programme}:{os.environ['PATH']}"})
+    lauf.bild = ziel / ROT
+    return lauf
+
+
+@braucht_node
+@pytest.mark.parametrize("rechner", ["", "imac"])
+def test_holen_echt_und_danach_ohne_quelle(holen, rechner):
+    r = holen(rechner)
+    assert r.returncode == 0 and "pixelWidth: 8" in r.stdout, r.stderr
+    assert holen.bild.read_bytes() == b"bild"
+    os.utime(holen.bild, (time.time() - 13 * TAG,) * 2)
+    assert holen(rechner, inhalt=None).returncode == 0
+    assert time.time() - holen.bild.stat().st_mtime < 60, "Gezeigtes fällt nicht unter das Aufräumen"
+
+
+@braucht_node
+@pytest.mark.parametrize("rechner", ["", "imac"])
+@pytest.mark.parametrize("inhalt", [None, b"x" * 101])
+def test_holen_scheitert_sauber(holen, rechner, inhalt):
+    assert holen(rechner, inhalt=inhalt).returncode != 0
+    assert not holen.bild.exists() and not list(holen.bild.parent.glob("*.tmp"))

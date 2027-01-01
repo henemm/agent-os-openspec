@@ -341,8 +341,8 @@ def test_grosses_bild_ohne_overlay():  # AC-5
     text = main_text()
     s = methode(text, "themaSeite")
     assert "openOverlay" not in s and "grossMasse(" in s and "umschalten(" in s and "Bild schließen" in s
-    # nur die Entscheidungskarte (#1343) und die Lupe unter Bildern (#1693)
-    assert text.count("openOverlay(") == 2 and all("openOverlay(" in methode(text, m) for m in ("kartenBild", "bildOeffnen"))
+    # nur die Entscheidungskarte (#1343), die Lupe unter Bildern (#1693) und die Karten „Für dich“ (#1784)
+    assert text.count("openOverlay(") == 3 and all("openOverlay(" in methode(text, m) for m in ("kartenBild", "bildOeffnen", "fuerDichKacheln"))
 
 
 def test_bilder_holen():  # AC-6
