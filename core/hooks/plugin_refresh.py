@@ -59,6 +59,7 @@ DEFAULTS = {"enabled": True, "prune_stale": True, "check_interval_minutes": 60,
             "retry_minutes": 30}
 DEFAULT_BIN_DIRS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin")
 KNOWN_HOSTS = ("mbp", "mba", "imac", "henemm")  # SSH-Ziele, wenn `hc machine ls` leer ist
+RETRY_WINDOW_S = 900        # so lange nach Beginn gibt es zweite Versuche (#1775)
 MAX_NOTICES = 200
 LOCK_EMPTY_GRACE_S = 10     # leere/unlesbare Sperre gilt erst nach so vielen Sekunden als verwaist
 TRUE_WORDS = ("true", "yes", "on", "ja", "1")
@@ -525,9 +526,9 @@ def prune_stale(original: bytes) -> None:
 
 def _replace_installed(original: bytes, data: dict) -> None:
     """installed_plugins.json atomar ersetzen, mit Sicherungskopie; nicht, wenn sie sich seit
-    dem Lesen von `original` geändert hat."""
-    path = _installed_path()
+    dem Lesen von `original` geändert hat. Verweis und Dateirechte bleiben erhalten."""
     try:
+        path = _installed_path().resolve()
         if path.read_bytes() != original:
             return
         base = f"{path.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
@@ -537,6 +538,7 @@ def _replace_installed(original: bytes, data: dict) -> None:
         backup.write_bytes(original)
         tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
         tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        tmp.chmod(path.stat().st_mode & 0o777)
         if path.read_bytes() != original:
             tmp.unlink()
             return
@@ -575,7 +577,7 @@ def _group(data: dict, key: str, target: tuple) -> list:
 def _targets(data: dict, key: str) -> list:
     """Ziele, deren Ordner es noch gibt, je einmal in Dateireihenfolge."""
     out = []
-    for entry in data["plugins"][key]:
+    for entry in (data.get("plugins") or {}).get(key) or []:
         target = _target_of(entry)
         if target is None or target in out or _is_stale(entry):
             continue
@@ -613,28 +615,38 @@ def _version_of(data: dict, key: str, target: tuple) -> str:
     return str(best.get("version") or "")
 
 
-def _last_line(text) -> str:
+def _cause(text) -> str:
+    """Die Zeile mit der Ursache: git schließt mit Hinweisen, der Grund steht davor."""
     lines = [ln.strip() for ln in _ESC_RE.sub("", str(text or "")).splitlines() if ln.strip()]
+    for mark in ("ssh: ", "fatal: "):
+        for line in lines:
+            if mark in line:
+                return line[:300]
     return lines[-1][:300] if lines else ""
 
 
 def _error_line(proc) -> str:
-    """Letzte Fehlerzeile eines gescheiterten Aufrufs fürs Protokoll."""
+    """Fehlerzeile eines gescheiterten Aufrufs fürs Protokoll."""
     if proc is None:
         return "keine Antwort (Zeitgrenze oder Startfehler)"
     stderr = (proc.stderr or b"").decode("utf-8", errors="replace")
-    return _last_line(stderr) or _last_line(_text(proc)) or f"Exit {proc.returncode}"
+    return _cause(stderr) or _cause(_text(proc)) or f"Exit {proc.returncode}"
 
 
 class _Updater:
     """Aufrufe von `claude plugin …` mit Auswertung (#1775).
 
     Scheitert einer, folgt genau ein zweiter Versuch über den anderen Weg zu GitHub (SSH bzw.
-    HTTPS); was geklappt hat, gilt für den Rest des Laufs."""
+    HTTPS); was geklappt hat, gilt für den Rest des Laufs. Nach RETRY_WINDOW_S gibt es keine
+    zweiten Versuche mehr, damit ein hängendes Netz die Sperre nicht stundenlang hält."""
 
     def __init__(self, claude: str):
         self.claude = claude
         self.https = False
+        self.retry_until = time.monotonic() + RETRY_WINDOW_S
+
+    def may_retry(self) -> bool:
+        return time.monotonic() < self.retry_until
 
     def _try(self, args: list, timeout: float, cwd: str) -> "tuple[dict, str]":
         env = dict(os.environ)
@@ -645,12 +657,12 @@ class _Updater:
         result = result if isinstance(result, dict) else {}
         if proc is not None and proc.returncode == 0 and result.get("outcome") != "failed":
             return result, ""
-        return {}, _last_line(result.get("message")) or _error_line(proc)
+        return {}, _cause(result.get("message")) or _error_line(proc)
 
     def call(self, args: list, timeout: float, cwd: str) -> "tuple[dict, str]":
         """(Ergebnis, "") oder ({}, Fehlerzeile)."""
         result, error = self._try(args, timeout, cwd)
-        if error:
+        if error and self.may_retry():
             self.https = not self.https
             result, error = self._try(args, timeout, cwd)
             if error:
@@ -665,10 +677,12 @@ def _update_key(updater: _Updater, key: str) -> "tuple[list, list]":
     Ergebnis: (von claude gemeldete Versionen, eingetragene Versionen)."""
     home = str(_home())
     market = key.split("@", 1)[1]
+    before = _targets(_read_installed()[1], key)
     _result, error = updater.call(["marketplace", "update", market], 120, home)
     if error:
         _log(f"Marktplatz {market} nicht aktualisiert: {error}")
-    targets = pending = _targets(_read_installed()[1], key)
+    # Datei gerade unlesbar (halb geschrieben): der Stand von davor gilt.
+    targets = pending = _targets(_read_installed()[1], key) or before
     reported, errors, newest = [], {}, ""
     for _ in range(2):
         _main_first(key)
@@ -682,7 +696,8 @@ def _update_key(updater: _Updater, key: str) -> "tuple[list, list]":
         current = {t: _version_of(data, key, t) for t in targets}
         pending = [t for t in pending if errors[t]
                    or _version_tuple(current[t]) < _version_tuple(newest)]
-        if not pending or not reported:  # ohne einen Erfolg bringt Wiederholen nichts
+        # Ohne einen Erfolg bringt Wiederholen nichts.
+        if not pending or not reported or not updater.may_retry():
             break
     for root, scope in pending:
         wanted = f" statt {newest}" if newest else ""

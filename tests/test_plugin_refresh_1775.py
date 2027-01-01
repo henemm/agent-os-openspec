@@ -199,3 +199,50 @@ def test_local_only_verteilt_auch_ohne_rechnerliste_nicht(world):
     _ssh_world(world, {"mbp": "192.0.2.7"})
     ok(world.run("run", "--local-only"))
     assert world.ssh_calls() == []
+
+
+# --- Befunde der Gegenprüfung
+
+def test_unlesbare_datei_nach_marktplatz_bricht_den_lauf_nicht_ab(world):
+    """Liest sich die Datei nach `marketplace update` nicht, gilt der Stand von davor."""
+    world.write_installed([world.entry("user", version=ALT)])
+    fake = world.bin / "claude"
+    fake.write_text(fake.read_text(encoding="utf-8").replace(
+        "    sys.exit(0)\nif broken", "    open(FILE, 'w').write('{\"plug')\n    sys.exit(0)\nif broken"),
+        encoding="utf-8")
+    ok(world.run("update"))
+    assert len(_updates(world)) >= 1
+    assert "nicht aktualisiert: Nutzer (user)" in _log(world)
+
+
+def test_protokoll_nennt_die_ursache_einer_mehrzeiligen_git_meldung(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "core" / "hooks"))
+    import plugin_refresh as pr
+    text = ("Failed to clone\nssh: connect to host github.com port 22: Operation timed out\n"
+            "fatal: Could not read from remote repository.\n\nPlease make sure you have the "
+            "correct access rights\nand the repository exists.\n")
+    assert pr._cause(text) == "ssh: connect to host github.com port 22: Operation timed out"
+    assert pr._cause("Traceback (most recent call last):\n  x\nValueError: kaputt\n") == "ValueError: kaputt"
+
+
+def test_nach_ablauf_der_frist_keine_zweiten_versuche(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "core" / "hooks"))
+    import plugin_refresh as pr
+    calls = []
+    monkeypatch.setattr(pr, "_call", lambda *a, **k: calls.append(a))
+    updater = pr._Updater("claude")
+    assert updater.call(["x"], 1, "/")[1] and len(calls) == 2
+    updater.retry_until = 0
+    assert updater.call(["x"], 1, "/")[1] and len(calls) == 3
+
+
+def test_umsortieren_erhaelt_verweis_und_dateirechte(world, tmp_path):
+    root, wt = _projekt(tmp_path)
+    world.write_installed([world.entry("local", wt, ALT), world.entry("local", root, ALT)])
+    echt = tmp_path / "echt.json"
+    world.installed.rename(echt)
+    echt.chmod(0o600)
+    world.installed.symlink_to(echt)
+    ok(world.run("update"))
+    assert _stand(world)[str(root)] == NEU
+    assert world.installed.is_symlink() and echt.stat().st_mode & 0o777 == 0o600
