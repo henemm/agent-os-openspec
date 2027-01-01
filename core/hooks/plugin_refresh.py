@@ -618,7 +618,7 @@ def _version_of(data: dict, key: str, target: tuple) -> str:
 def _cause(text) -> str:
     """Die Zeile mit der Ursache: git schließt mit Hinweisen, der Grund steht davor."""
     lines = [ln.strip() for ln in _ESC_RE.sub("", str(text or "")).splitlines() if ln.strip()]
-    for mark in ("ssh: ", "fatal: "):
+    for mark in ("ssh: ", "fatal: ", "Fehler: "):  # "Fehler: " melden die eigenen Einrichter
         for line in lines:
             if mark in line:
                 return line[:300]
@@ -720,6 +720,17 @@ def _newest_script(name: str) -> "Path | None":
     return script if script.is_file() else None
 
 
+def _set_up(script: Path, timeout: float) -> str:
+    """`<script> einrichten`; "" bei Erfolg, sonst die Fehlerzeile.
+
+    Mit den Ordnern aus _bin_dirs() im PATH: über SSH gestartet fehlt dort ~/.local/bin und
+    damit `herdr-app` (#1792)."""
+    env = dict(os.environ, PATH=os.pathsep.join(dict.fromkeys(_bin_dirs())))
+    proc = _call([sys.executable, str(script), "einrichten"], timeout=timeout,
+                 cwd=str(_home()), env=env)
+    return "" if proc is not None and proc.returncode == 0 else _error_line(proc)
+
+
 def sync_leitstand() -> bool:
     """Leitstand-Vorlage und Agent-JSON aus der neuesten Installation neu erzeugen (#1368).
 
@@ -727,10 +738,9 @@ def sync_leitstand() -> bool:
     script = _newest_script("herdr_app_leitstand.py")
     if script is None:
         return False
-    proc = _call([sys.executable, str(script), "einrichten"], timeout=90, cwd=str(_home()))
-    ok = proc is not None and proc.returncode == 0
-    _log("Leitstand-Vorlage " + ("erneuert" if ok else "nicht erneuert"))
-    return ok
+    error = _set_up(script, 90)
+    _log("Leitstand-Vorlage " + (f"nicht erneuert: {error}" if error else "erneuert"))
+    return not error
 
 
 def sync_cockpit() -> bool:
@@ -744,10 +754,9 @@ def sync_cockpit() -> bool:
         script = _newest_script("herdr_app_cockpit.py")
         if script is None:
             return False
-        proc = _call([sys.executable, str(script), "einrichten"], timeout=120, cwd=str(_home()))
-        ok = proc is not None and proc.returncode == 0
-        _log("Cockpit " + ("neu eingerichtet" if ok else "nicht neu eingerichtet"))
-        return ok
+        error = _set_up(script, 120)
+        _log("Cockpit " + (f"nicht neu eingerichtet: {error}" if error else "neu eingerichtet"))
+        return not error
     except Exception:
         return False
 

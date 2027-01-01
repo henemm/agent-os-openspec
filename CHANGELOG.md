@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.150.2] - 2027-01-01
+
+### Fixed — Cockpit wird auch über SSH neu eingerichtet (#1792)
+- Startet die Plugin-Aktualisierung über SSH, finden die Einrichter von Cockpit und Leitstand-Vorlage jetzt `herdr-app`; bisher fehlte `~/.local/bin` im `PATH`, und das Cockpit blieb auf altem Stand.
+- Scheitert das Einrichten, steht der Grund im Protokoll.
+
 ## [4.150.1] - 2027-01-01
 
 ### Fixed — Neue Plugin-Fassung erreicht alle Hauptordner und Rechner (#1775)
