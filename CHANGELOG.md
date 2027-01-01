@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.148.0] - 2027-01-01
+
+### Added — Offenes zieht zur Nachfolgerin um (#1781)
+
+- „Für dich“: Übergibt eine Sitzung an eine Nachfolgerin auf demselben Rechner, ziehen offene Fragen und Antworten in deren Liste um, sobald die alte Sitzung geschlossen ist. Auf der Karte steht „Aus der vorigen Sitzung“. Abgehaktes bleibt zurück, nichts steht doppelt.
+- Der Startauftrag der Nachfolgerin hakt Übernommenes nicht ab.
+
 ## [4.147.1] - 2027-01-01
 
 ### Fixed — Meldung einer anderen Sitzung hakt keine Frage an dich mehr ab (#1786)
