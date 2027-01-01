@@ -998,6 +998,7 @@ export default class OpenspecCockpit extends View {
         .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(farbe))
         .child(v_flex().w_full().pl(14).pr(12).py(10).gap(5)
           .child(h_flex().w_full().gap(8).text_size(12).child(div().flex_1().font_semibold().text_color(farbe).child(k.art)).child(div().flex_none().text_color(t.dim).child(k.um)))
+          .children(k.vorig ? [this.still(t, "Aus der vorigen Sitzung")] : []) // Nachfolgerin übernahm es (#1781)
           .children(k.du ? [this.still(t, `Du: ${k.du}`).w_full().when(!ganz, el => el.truncate())] : [])
           .child(ganz ? this.mdText(t, `f-text-${e.id}`, k.ganz) : div().w_full().text_size(13.5).line_height("20px").text_color(t.foreground).child(k.kurz))
           .children(this.ablagen[s.address].fehler === e.id ? [this.still(t, `${e.abgehakt ? "Zurückholen" : "Abhaken"} hat gerade nicht geklappt.`)] : [])

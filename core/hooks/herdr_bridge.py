@@ -767,18 +767,30 @@ def _hc_marker_for(prev: str) -> bool:
     return False
 
 
-def _hc_close(binary: str, prev: str, me: "str | None") -> None:
+def _hc_close(binary: str, prev: str, me: "str | None") -> bool:
     """Neue App (#1116): nur das Terminal der Vorgaengerin per `hc kill` beenden, nie das
-    eigene; bei Erfolg ihre Auftragsdatei mit Uebergabe-Vermerk weg. Ohne `hc` (#1386)
+    eigene; bei Erfolg (True) ihre Auftragsdatei mit Uebergabe-Vermerk weg. Ohne `hc` (#1386)
     nichts schliessen, nur eine Log-Zeile."""
     app = _app_modul(binary)
     if app is None:
         _pp_log(f"handoff-cleanup: kein hc, {prev} nicht geschlossen")
-        return
-    ok = prev != me and app.beenden(binary, prev)
+        return False
+    ok = prev != me and bool(app.beenden(binary, prev))
     _pp_log(f"handoff-cleanup: hc kill {prev} {'OK' if ok else 'fehlgeschlagen'}")
     if ok:
         _app_drop_auftrag(prev)
+    return ok
+
+
+def _offenes_uebernehmen(binary: str, prev: str, me: str) -> None:
+    """„Für dich“ (#1781): Offenes der beendeten Vorgaengerin zieht in die eigene Liste. Fail-open."""
+    try:
+        _hooks_on_path()
+        import fuer_dich
+        import herdr_needs_you
+        fuer_dich.uebernehmen(prev, me, herdr_needs_you.terminal_name(binary, me))
+    except Exception as exc:
+        _pp_log(f"handoff-cleanup: Offenes von {prev} nicht uebernommen (Fehler {type(exc).__name__})")
 
 
 def _app_drop_auftrag(prev: str) -> None:
@@ -817,7 +829,12 @@ def run_handoff_cleanup(argv) -> int:
             return 0
         lock = path
         if _hc_watch(binary, prev, me, timeout_ms, grace, retry):
-            _hc_close(binary, prev, me)
+            weg = _hc_close(binary, prev, me)
+        else:  # schloss sie sich selbst, uebernimmt nur eine Nachfolgerin, die es noch gibt
+            weg = (_hc_state(binary, prev) == "gone"
+                   and _hc_state(binary, me) not in ("gone", "unreadable"))
+        if weg:
+            _offenes_uebernehmen(binary, prev, me)
     except BaseException as exc:
         _pp_log(f"handoff-cleanup: ABBRUCH: Fehler {type(exc).__name__}")
     finally:
@@ -858,7 +875,8 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
         deadline = time.monotonic() + timeout_ms / 1000.0
         state = _hc_state(binary, prev)
         # schon weg zaehlt ohne Beleg: das Aufraeumen loescht den Auftrag mit dem Vermerk
-        if state != "gone" and not fertig and not _hc_marker_for(prev):
+        beleg = not fertig and _hc_marker_for(prev)  # vor dem Schliessen, es loescht den Vermerk
+        if state != "gone" and not fertig and not beleg:
             return False, f"kein Beleg, dass {prev} übergeben hat"
         while state != "gone":
             if state in HC_REST:
@@ -872,6 +890,8 @@ def close_predecessor(prev: str, timeout_ms: int, grace: float,
                 return False, f"{prev} nicht geschlossen, Frist um, Zustand {state}"
             time.sleep(min(max(0.05, retry), left))
             state = _hc_state(binary, prev)
+        if me and beleg:  # nur die Nachfolgerin; wer bloss aufraeumt (auch `fertig`), ist keine
+            _offenes_uebernehmen(binary, prev, me)
         return True, f"{prev} ist weg"
     except Exception as exc:
         return False, f"Fehler {type(exc).__name__}"
