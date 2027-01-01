@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.4] - 2027-01-01
+
+### Fixed — Meldung an den iMac unter seinem Rechnernamen kommt an (#1702)
+- `workflow.py melden imacm4/<t>` schickt an den hc-Namen `imac/<t>`, statt mit `machine_unknown` zu scheitern.
+
 ## [4.151.3] - 2027-01-01
 
 ### Fixed — Auslieferung meldet Erfolg erst, wenn sie wirklich draußen ist (#1806)
