@@ -284,7 +284,8 @@ def test_laufender_rebase_bleibt(repo):
 
 @pytest.mark.parametrize("grund", [
     "claude session x (pid 1 start 7)",
-    f"aufheben (pid {TOT} start 7)", "bewusst", ""], ids=["lebt", "fremd", "text", "leer"])
+    f"aufheben (pid {TOT} start 7)", f"claude session x (pid {TOT} start 7) behalten (wichtig)",
+    "bewusst", ""], ids=["lebt", "fremd", "anhang", "text", "leer"])
 def test_gesperrte_bleibt(repo, grund):
     p = kopie(repo)
     git(repo, "worktree", "lock", "--reason", grund, str(p))

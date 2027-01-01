@@ -249,7 +249,7 @@ def _pruefe_inhalt(main: Path, felder: dict, std: str) -> None:
 
 def _sperre_verwaist(grund: str) -> bool:
     """Sperre von Claude Code, deren Sitzung nicht mehr laeuft (abgestuerzt, hart beendet)."""
-    treffer = re.fullmatch(r"claude (?:session|agent) .*\(pid (\d+) start .*\)", grund)
+    treffer = re.fullmatch(r"claude (?:session|agent) .*\(pid (\d+) start [^()]*\)", grund)
     return treffer is not None and not _lebt(int(treffer.group(1)))
 
 
