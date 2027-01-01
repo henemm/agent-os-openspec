@@ -9,7 +9,8 @@ Unterbefehle:
   reload              in jede ruhende Sitzung der Herdr-App (`hc`) mit leerer Eingabezeile genau einmal
                       `/reload-plugins --force` senden (lokal auf diesem Rechner)
   run [--local-only]  update + reload, danach (ohne --local-only) dasselbe auf jedem
-                      verbundenen Rechner aus `hc machine ls` per ssh starten (ohne Plugin: übersprungen)
+                      verbundenen Rechner aus `hc machine ls` per ssh starten (ohne Plugin: übersprungen);
+                      ist die Liste leer, auf den SSH-Zielen aus KNOWN_HOSTS (#1775)
   hook                Claude-Code-Hook (SessionStart, Stop, UserPromptSubmit), liest das
                       Ereignis als JSON von stdin
 
@@ -39,6 +40,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -56,6 +58,8 @@ CONFIG_NAMES = ("openspec.yaml", "config.yaml", ".openspec.yaml")
 DEFAULTS = {"enabled": True, "prune_stale": True, "check_interval_minutes": 60,
             "retry_minutes": 30}
 DEFAULT_BIN_DIRS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin")
+KNOWN_HOSTS = ("mbp", "mba", "imac", "henemm")  # SSH-Ziele, wenn `hc machine ls` leer ist
+RETRY_WINDOW_S = 900        # so lange nach Beginn gibt es zweite Versuche (#1775)
 MAX_NOTICES = 200
 LOCK_EMPTY_GRACE_S = 10     # leere/unlesbare Sperre gilt erst nach so vielen Sekunden als verwaist
 TRUE_WORDS = ("true", "yes", "on", "ja", "1")
@@ -517,25 +521,190 @@ def prune_stale(original: bytes) -> None:
         return
     for k in keys:
         data["plugins"][k] = [e for e in data["plugins"][k] if not _is_stale(e)]
-    path = _installed_path()
+    _replace_installed(original, data)
+
+
+def _replace_installed(original: bytes, data: dict) -> None:
+    """installed_plugins.json atomar ersetzen, mit Sicherungskopie; nicht, wenn sie sich seit
+    dem Lesen von `original` geändert hat. Verweis und Dateirechte bleiben erhalten."""
     try:
-        current = path.read_bytes()
-    except Exception:
-        return
-    if hashlib.sha256(current).digest() != hashlib.sha256(original).digest():
-        return
-    try:
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        backup = path.with_name(f"{path.name}.bak-{stamp}-{os.getpid()}")
+        path = _installed_path().resolve()
+        if path.read_bytes() != original:
+            return
+        base = f"{path.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+        backup, n = path.with_name(base), 1
+        while backup.exists():  # zweite Änderung in derselben Sekunde
+            backup, n = path.with_name(f"{base}-{n}"), n + 1
         backup.write_bytes(original)
         tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
         tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        if hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(original).digest():
+        tmp.chmod(path.stat().st_mode & 0o777)
+        if path.read_bytes() != original:
             tmp.unlink()
             return
         os.replace(tmp, path)
     except Exception:
         pass
+
+
+def _read_installed() -> "tuple[bytes, dict]":
+    """(Rohinhalt, Daten); (b"", {}) bei fehlender oder ungültiger Datei."""
+    try:
+        raw = _installed_path().read_bytes()
+        data = json.loads(raw.decode("utf-8"))
+    except Exception:
+        return b"", {}
+    return (raw, data) if isinstance(data, dict) else (b"", {})
+
+
+def _target_of(entry) -> "tuple[str | None, str] | None":
+    """(Projekt-Wurzel oder None für Nutzer, Scope) eines Eintrags; None, wenn unbrauchbar."""
+    scope = entry.get("scope") if isinstance(entry, dict) else None
+    if not isinstance(scope, str) or not scope or scope.startswith("-"):
+        return None
+    path = entry.get("projectPath")
+    if isinstance(path, str) and path:
+        return _project_root(path), scope
+    return (None, scope) if scope == "user" else None
+
+
+def _group(data: dict, key: str, target: tuple) -> list:
+    """Positionen aller Einträge eines Ziels in Dateireihenfolge."""
+    entries = (data.get("plugins") or {}).get(key) or []
+    return [i for i, e in enumerate(entries) if _target_of(e) == target]
+
+
+def _targets(data: dict, key: str) -> list:
+    """Ziele, deren Ordner es noch gibt, je einmal in Dateireihenfolge."""
+    out = []
+    for entry in (data.get("plugins") or {}).get(key) or []:
+        target = _target_of(entry)
+        if target is None or target in out or _is_stale(entry):
+            continue
+        if target[0] is None or os.path.isdir(target[0]):
+            out.append(target)
+    return out
+
+
+def _main_first(key: str) -> None:
+    """Den Eintrag des Hauptordners vor die seiner Arbeitskopien stellen (#1775).
+
+    `claude plugin update` aktualisiert nur den ersten Eintrag desselben Repos und Scopes
+    (anthropics/claude-code#92121). Getauscht wird nur innerhalb dieser Gruppe."""
+    raw, data = _read_installed()
+    if key not in _plugin_keys(data):
+        return
+    entries = data["plugins"][key]
+    before = list(entries)
+    for target in _targets(data, key):
+        places = _group(data, key, target)
+        ordered = sorted((before[i] for i in places),
+                         key=lambda e: e.get("projectPath") not in (None, target[0]))
+        for i, entry in zip(places, ordered):
+            entries[i] = entry
+    if entries != before:
+        _replace_installed(raw, data)
+
+
+def _version_of(data: dict, key: str, target: tuple) -> str:
+    """Eingetragene Version des Ziels: Hauptordner, sonst der erste Eintrag der Gruppe."""
+    entries = [data["plugins"][key][i] for i in _group(data, key, target)]
+    if not entries:
+        return ""
+    best = min(entries, key=lambda e: e.get("projectPath") not in (None, target[0]))
+    return str(best.get("version") or "")
+
+
+def _cause(text) -> str:
+    """Die Zeile mit der Ursache: git schließt mit Hinweisen, der Grund steht davor."""
+    lines = [ln.strip() for ln in _ESC_RE.sub("", str(text or "")).splitlines() if ln.strip()]
+    for mark in ("ssh: ", "fatal: "):
+        for line in lines:
+            if mark in line:
+                return line[:300]
+    return lines[-1][:300] if lines else ""
+
+
+def _error_line(proc) -> str:
+    """Fehlerzeile eines gescheiterten Aufrufs fürs Protokoll."""
+    if proc is None:
+        return "keine Antwort (Zeitgrenze oder Startfehler)"
+    stderr = (proc.stderr or b"").decode("utf-8", errors="replace")
+    return _cause(stderr) or _cause(_text(proc)) or f"Exit {proc.returncode}"
+
+
+class _Updater:
+    """Aufrufe von `claude plugin …` mit Auswertung (#1775).
+
+    Scheitert einer, folgt genau ein zweiter Versuch über den anderen Weg zu GitHub (SSH bzw.
+    HTTPS); was geklappt hat, gilt für den Rest des Laufs. Nach RETRY_WINDOW_S gibt es keine
+    zweiten Versuche mehr, damit ein hängendes Netz die Sperre nicht stundenlang hält."""
+
+    def __init__(self, claude: str):
+        self.claude = claude
+        self.https = False
+        self.retry_until = time.monotonic() + RETRY_WINDOW_S
+
+    def may_retry(self) -> bool:
+        return time.monotonic() < self.retry_until
+
+    def _try(self, args: list, timeout: float, cwd: str) -> "tuple[dict, str]":
+        env = dict(os.environ)
+        if self.https:
+            env["CLAUDE_CODE_PLUGIN_PREFER_HTTPS"] = "1"
+        proc = _call([self.claude, "plugin", *args], timeout=timeout, cwd=cwd, env=env)
+        result = _parse_json_output(_text(proc))
+        result = result if isinstance(result, dict) else {}
+        if proc is not None and proc.returncode == 0 and result.get("outcome") != "failed":
+            return result, ""
+        return {}, _cause(result.get("message")) or _error_line(proc)
+
+    def call(self, args: list, timeout: float, cwd: str) -> "tuple[dict, str]":
+        """(Ergebnis, "") oder ({}, Fehlerzeile)."""
+        result, error = self._try(args, timeout, cwd)
+        if error and self.may_retry():
+            self.https = not self.https
+            result, error = self._try(args, timeout, cwd)
+            if error:
+                self.https = not self.https
+        return result, error
+
+
+def _update_key(updater: _Updater, key: str) -> "tuple[list, list]":
+    """Alle Ziele eines Plugin-Schlüssels aktualisieren und an der Datei nachprüfen.
+
+    Was danach noch alt ist, bekommt eine zweite Runde; der Rest steht im Protokoll.
+    Ergebnis: (von claude gemeldete Versionen, eingetragene Versionen)."""
+    home = str(_home())
+    market = key.split("@", 1)[1]
+    before = _targets(_read_installed()[1], key)
+    _result, error = updater.call(["marketplace", "update", market], 120, home)
+    if error:
+        _log(f"Marktplatz {market} nicht aktualisiert: {error}")
+    # Datei gerade unlesbar (halb geschrieben): der Stand von davor gilt.
+    targets = pending = _targets(_read_installed()[1], key) or before
+    reported, errors, newest = [], {}, ""
+    for _ in range(2):
+        _main_first(key)
+        for root, scope in pending:
+            result, errors[root, scope] = updater.call(
+                ["update", key, "--scope", scope, "--json"], 180, root or home)
+            if result.get("newVersion"):
+                reported.append(str(result["newVersion"]))
+        newest = max(reported, key=_version_tuple, default="")
+        data = _read_installed()[1]
+        current = {t: _version_of(data, key, t) for t in targets}
+        pending = [t for t in pending if errors[t]
+                   or _version_tuple(current[t]) < _version_tuple(newest)]
+        # Ohne einen Erfolg bringt Wiederholen nichts.
+        if not pending or not reported or not updater.may_retry():
+            break
+    for root, scope in pending:
+        wanted = f" statt {newest}" if newest else ""
+        _log(f"nicht aktualisiert: {root or 'Nutzer'} ({scope}) "
+             f"{current[root, scope] or 'unbekannt'}{wanted}: "
+             f"{errors[root, scope] or 'Eintrag unverändert'}")
+    return reported, [v for v in current.values() if v]
 
 
 def _newest_script(name: str) -> "Path | None":
@@ -587,44 +756,18 @@ def do_update(settings: dict, clock: Clock) -> None:
     claude = find_binary("claude")
     if not claude:
         return
-    try:
-        original = _installed_path().read_bytes()
-        data = json.loads(original.decode("utf-8"))
-    except Exception:
+    data = _read_installed()[1]
+    if not data:
         return
-    home = str(_home())
-    versions = []
+    updater = _Updater(claude)
+    versions, installed = [], []
     for key in _plugin_keys(data):
         marketplace = key.split("@", 1)[1]
         if not marketplace or marketplace.startswith("-"):
             continue
-        _call([claude, "plugin", "marketplace", "update", marketplace], timeout=120, cwd=home)
-        seen = set()
-        for entry in data["plugins"][key]:
-            if not isinstance(entry, dict):
-                continue
-            scope = entry.get("scope")
-            if not isinstance(scope, str) or not scope or scope.startswith("-"):
-                continue
-            path = entry.get("projectPath")
-            if isinstance(path, str) and path:
-                if not os.path.exists(path):
-                    continue
-                root = _project_root(path)
-                if not os.path.isdir(root):
-                    continue
-            elif scope == "user":
-                root = None
-            else:
-                continue
-            if (root, scope) in seen:
-                continue
-            seen.add((root, scope))
-            proc = _call([claude, "plugin", "update", key, "--scope", scope, "--json"],
-                         timeout=180, cwd=root or home)
-            result = _parse_json_output(_text(proc))
-            if isinstance(result, dict) and result.get("newVersion"):
-                versions.append(str(result["newVersion"]))
+        reported, current = _update_key(updater, key)
+        versions += reported
+        installed += current
     if settings.get("prune_stale") is not False:
         # #751: nach den Updates frisch lesen, sonst entfällt das Aufräumen, sobald
         # `claude` die Datei neu geschrieben hat.
@@ -636,7 +779,8 @@ def do_update(settings: dict, clock: Clock) -> None:
             prune_stale(fresh)
     sync_leitstand()
     sync_cockpit()
-    _log("installiert: " + (", ".join(sorted(set(versions))) or "keine Meldung"))
+    # Eingetragene Stände, nicht die Meldung von `claude` (die auch eine Arbeitskopie meinen kann).
+    _log("installiert: " + (", ".join(sorted(set(installed))) if versions else "keine Meldung"))
     if versions:
         target = max(versions, key=_version_tuple)
         state = load_state()
@@ -985,6 +1129,39 @@ def _newest_module() -> Path:
     return Path(__file__).resolve()
 
 
+def _own_address(host: str) -> bool:
+    """True, wenn `host` dieser Rechner ist: nur eigene Adressen lassen sich binden."""
+    try:
+        infos = socket.getaddrinfo(host, 0, type=socket.SOCK_STREAM)
+    except Exception:
+        return False
+    for family, kind, proto, _name, addr in infos:
+        try:
+            with socket.socket(family, kind, proto) as sock:
+                sock.bind(addr)
+            return True
+        except Exception:
+            continue
+    return False
+
+
+def _ssh_known(ssh: str, alias: str) -> bool:
+    """Kennt die SSH-Konfiguration den Namen (eigener HostName) und ist es ein anderer Rechner?"""
+    found = re.search(r"^hostname (\S+)$", _text(_call([ssh, "-G", alias])), re.M)
+    return bool(found) and found.group(1) != alias and not _own_address(found.group(1))
+
+
+def _hosts(herdr: Herdr, ssh: str) -> list:
+    """Verbundene Rechner laut `hc machine ls`; ist die Liste leer, die bekannten SSH-Ziele
+    (#1775: auf iMac und Server kennt hc keine anderen Rechner)."""
+    machines = herdr.machines()
+    if not machines:
+        return [alias for alias in KNOWN_HOSTS if _ssh_known(ssh, alias)]
+    hosts = [m.get("target") or m.get("label") for m in machines if m.get("state") == "connected"]
+    return [h for h in hosts if isinstance(h, str) and h and not h.startswith("-")
+            and not any(c.isspace() for c in h)]
+
+
 def spread_to_machines(herdr: Herdr) -> None:
     ssh = _ssh_binary()
     if not ssh:
@@ -996,13 +1173,7 @@ def spread_to_machines(herdr: Herdr) -> None:
     # ClearAllForwardings: belegte Weiterleitungen aus der SSH-Konfiguration brechen sonst ab (#1403)
     opts = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
             "-o", "ClearAllForwardings=yes"]
-    for machine in herdr.machines():
-        if machine.get("state") != "connected":
-            continue
-        host = machine.get("target") or machine.get("label")
-        if not isinstance(host, str) or not host or host.startswith("-") or any(
-                c.isspace() for c in host):
-            continue
+    for host in _hosts(herdr, ssh):
         copy = _call([ssh, *opts, host,
                       "mkdir -p ~/.claude/openspec && "
                       "cat > ~/.claude/openspec/plugin_refresh.py.tmp && "
@@ -1010,7 +1181,7 @@ def spread_to_machines(herdr: Herdr) -> None:
                       "~/.claude/openspec/plugin_refresh.py"],
                      timeout=60, stdin_bytes=source)
         if copy is None or copy.returncode != 0:
-            _log(f"verteilen nach {host}: Kopie fehlgeschlagen")
+            _log(f"verteilen nach {host}: Kopie fehlgeschlagen: {_error_line(copy)}")
             continue
         _log(f"verteilen nach {host}: kopiert, starte Lauf")
         _call([ssh, *opts, host,
