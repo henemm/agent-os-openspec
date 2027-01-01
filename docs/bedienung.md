@@ -219,6 +219,7 @@ Ein hartes Ende (SIGKILL, Rechner aus) räumt nichts ab und gilt als Ausfall.
 | `BLOCKED: Stop-lock active` | Der Not-Aus ist an. Er gilt je Arbeitskopie; im Hauptordner für alle Sitzungen dort. | `weiter` in jeder betroffenen Sitzung. |
 | Ständiger Fehlalarm beim Not-Aus | Ein Stop-Wort gehört zu deiner Fachsprache. | Siehe Einstellung `stop_lock` unten. |
 | `BLOCKIERT — Alle Sessions müssen im Worktree laufen!` | Die Sitzung steht im Hauptordner. | Claude wechselt selbst in eine Arbeitskopie. Im Notfall `override`. |
+| `Die Arbeitskopie … gibt es nicht mehr` | Claude wollte in eine schon gelöschte Arbeitskopie zurück, meist nach dem Leeren bei fertigem Ticket. Früher blieb die Sitzung hier an einer Rückfrage stehen (#1749). | Claude prüft am Issue, ob noch etwas offen ist, und legt bei Bedarf eine neue an. |
 | `Usage limit reached` | Das Nutzungslimit deines Claude-Kontos ist erreicht. | Nach der genannten Uhrzeit `weiter`. |
 | Neue Herdr-App: Fenster ging verloren (App-Zentrale oder Rechner neu gestartet) | Das Fenster startet Claude selbst wieder, mit demselben Gespräch. Ist nur Claude abgestürzt und darunter noch eine Eingabezeile da, startet die App nichts neu. | Meist nichts; in der Eingabezeile `claude --continue`. |
 | Aufgabe soll nicht mehr gebaut werden | – | Sag es Claude; er schließt das Issue mit Begründung. |
