@@ -281,7 +281,7 @@ def test_einrichten_findet_herdr_app_ohne_local_bin_im_path(tmp_path, monkeypatc
 
 
 def test_gescheitertes_einrichten_nennt_den_grund(tmp_path, monkeypatch):
-    pr, log = _einrichter(tmp_path, monkeypatch, "raise SystemExit('Fehler: Layout kaputt')\n")
+    pr, log = _einrichter(tmp_path, monkeypatch, "raise SystemExit('Fehler: Layout kaputt\\n  x = {\\n  }')\n")
     assert pr.sync_cockpit() is False and pr.sync_leitstand() is False
     text = log.read_text(encoding="utf-8")
     assert "Cockpit nicht neu eingerichtet: Fehler: Layout kaputt\n" in text

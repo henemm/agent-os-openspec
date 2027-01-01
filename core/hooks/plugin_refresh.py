@@ -618,7 +618,7 @@ def _version_of(data: dict, key: str, target: tuple) -> str:
 def _cause(text) -> str:
     """Die Zeile mit der Ursache: git schließt mit Hinweisen, der Grund steht davor."""
     lines = [ln.strip() for ln in _ESC_RE.sub("", str(text or "")).splitlines() if ln.strip()]
-    for mark in ("ssh: ", "fatal: "):
+    for mark in ("ssh: ", "fatal: ", "Fehler: "):  # "Fehler: " melden die eigenen Einrichter
         for line in lines:
             if mark in line:
                 return line[:300]
