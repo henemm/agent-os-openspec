@@ -101,6 +101,11 @@ einzelner Rechner standen. Stand: PO-Vorgaben Hennings bis 2026-11-08.
   ohne Zwang auf `main`, setzt Tag und Release und löscht den Hilfszweig. Ist `main` inzwischen weiter,
   nimmt der nächste Lauf alle Notizen zusammen. Ein PR nach altem Muster mit eigenem Bump wird weiter
   wie bisher veröffentlicht (Rückweg).
+- **`RELEASE=yes` heißt ausgeliefert (#1806):** `ship.py` meldet es erst, wenn Versionsstand, Release und
+  `plugin-dist` stehen, und verteilt erst danach. Jeder Lauf von `release.yml` legt ein fehlendes Release an
+  (bis zu vier Versuche) und zieht `plugin-dist` nach. Bei `RELEASE=pending` den letzten Lauf ansehen und,
+  wenn er rot ist, erneut starten (`gh run rerun <id>`); das ist gefahrlos. Danach
+  `python3 core/hooks/plugin_refresh.py run` starten, sonst holt erst eine neue Sitzung die Version ab.
 - **Release gehört zum Ausliefern** (Henning, 2026-11-21: „Warum muss ich dich daran erinnern?“): Ein
   Auftrag gilt erst als erledigt, wenn die neue Version veröffentlicht ist, ohne Rückfrage. Bei
   Einzel-Auslieferung geschieht das mit dem Merge des Fix- oder Feature-PRs selbst; nur wenn mehrere

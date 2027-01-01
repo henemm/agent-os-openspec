@@ -17,6 +17,8 @@ Ausgabe: `BRANCH=`, `PR=<url>`, `CI=green|red|none|pending|timeout|skipped`,
 auf den Stand der Basis brachte und die CI erneut abwartete, #1426),
 `MERGED=yes|no|skipped`, bei PR mit Notizdatei
 `RELEASE=yes|pending|none` (#1326, Exit-Code haengt nur am Merge), dazu Hinweise auf stderr.
+`yes` heisst im Plugin-Repo: Version auf dem Hauptstand, Release und Auslieferungszweig
+plugin-dist stehen (#1806); erst dann werden die Plugin-Staende aktualisiert.
 Exit 0 = gepusht, PR vorhanden, CI gruen oder ohne Checks und, falls verlangt, gemergt.
 Exit 1 = CI rot/Timeout, Merge nicht moeglich. Exit 2 = Vorbedingung verletzt (Default-
 Branch ohne --branch, detached HEAD, gh fehlt oder nicht angemeldet). Exit 3 = Push
@@ -411,20 +413,53 @@ def pr_note_files(base: str) -> "list[str]":
             if line.strip().endswith(".md") and Path(line.strip()).name != "README.md"]
 
 
+def _shown_json(ref_path: str) -> dict:
+    """JSON-Datei `<ref>:<pfad>` lesen; {} wenn sie fehlt oder unlesbar ist."""
+    try:
+        data = json.loads(_git("show", ref_path).stdout or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _version_key(version: str) -> "tuple[int, ...]":
+    return tuple(int(part) for part in re.findall(r"\d+", version))
+
+
+def is_delivered(version: str) -> bool:
+    """#1806: Liefert plugin-dist `version` (oder neuer) aus und steht das Release dazu?"""
+    ref = "refs/remotes/origin/plugin-dist"
+    if _git("fetch", "--quiet", "origin", f"+refs/heads/plugin-dist:{ref}").returncode != 0:
+        return False
+    manifest = _shown_json(f"{ref}:.claude-plugin/plugin.json")
+    delivered = str(manifest.get("version") or "")
+    if not delivered or _version_key(delivered) < _version_key(version):
+        return False
+    res = _gh("release", "view", f"{manifest.get('name')}--v{delivered}", "--json", "isDraft")
+    return res.returncode == 0 and '"isDraft":false' in res.stdout.replace(" ", "")
+
+
 def wait_for_release(notes: "list[str]", timeout_s: int = RELEASE_WAIT_S,
                      interval_s: int = RELEASE_INTERVAL_S, branch: str = "main") -> bool:
-    """True, sobald keine der Notizen mehr auf origin/<branch> liegt (#1326).
+    """True, sobald die Notizen veroeffentlicht sind (#1326). False bei Ablauf.
 
-    `release.yml` fuehrt Notizen zu einer Version zusammen und loescht sie; ihr
-    Verschwinden auf dem Hauptstand heisst: veroeffentlicht. False bei Ablauf.
+    `release.yml` fuehrt Notizen zu einer Version zusammen und loescht sie vom
+    Hauptstand. Liefert das Projekt ueber plugin-dist aus, muss diese Version
+    zusaetzlich als Release und auf plugin-dist stehen (#1806).
     """
     deadline = time.monotonic() + max(0, timeout_s)
+    ref = f"refs/remotes/origin/{branch}"
+    version = None  # Version, in der die Notizen aufgegangen sind
     while True:
-        if _git("fetch", "--quiet", "origin", branch).returncode == 0:
-            ref = f"refs/remotes/origin/{branch}"
+        if version is None and _git("fetch", "--quiet", "origin", branch).returncode == 0:
             if _git("rev-parse", "-q", "--verify", ref).returncode == 0 and not any(
                     _git("cat-file", "-e", f"{ref}:{note}").returncode == 0 for note in notes):
-                return True
+                market = _git("show", f"{ref}:.claude-plugin/marketplace.json").stdout
+                if '"plugin-dist"' not in market:
+                    return True
+                version = _shown_json(f"{ref}:.claude-plugin/plugin.json").get("version")
+        if version and is_delivered(str(version)):
+            return True
         if time.monotonic() >= deadline:
             return False
         time.sleep(max(0, interval_s))
@@ -638,6 +673,7 @@ def main(argv: "list[str] | None" = None) -> int:
         merged = merge_pr(number, args.merge, is_draft)
     print(f"MERGED={'yes' if merged else 'no'}")
     if merged:
+        released = True
         if base and default and base != default:  # #876: Release laeuft nur auf dem Hauptzweig
             _note(f"Basis {base} ist nicht der Default-Branch {default}: "
                   "kein Warten auf eine Veroeffentlichung")
@@ -654,7 +690,12 @@ def main(argv: "list[str] | None" = None) -> int:
                 released = False
             print(f"RELEASE={'yes' if released else 'pending'}")
         sync_main_folder()  # #1069: vor start_plugin_refresh
-        start_plugin_refresh(True)
+        if released:
+            start_plugin_refresh(True)
+        else:  # #1806: sonst verteilt der Lauf die alte Version
+            _note("Noch nicht ausgeliefert, Plugin-Staende bleiben. Der naechste oder ein erneuter "
+                  "Lauf von release.yml traegt Fehlendes nach; im Plugin-Repo danach "
+                  "`python3 core/hooks/plugin_refresh.py run` starten")
     return 0 if merged else 1
 
 

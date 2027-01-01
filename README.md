@@ -2,7 +2,7 @@
 
 A modular workflow enforcement system for Claude Code that ensures quality through spec-first development, TDD with real artifacts, and hook-enforced phase gating.
 
-**Version**: 4.151.2 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
+**Version**: 4.151.3 · [Changelog](CHANGELOG.md) · [GitHub Issues](https://github.com/henemm/agent-os-openspec/issues)
 
 ---
 
@@ -564,7 +564,7 @@ be a deliberate act; that means re-pinning by hand for every release.
 
 `marketplace.json` points the plugin at the `plugin-dist` branch (via a github ref), not at the
 whole repository. `scripts/build_plugin_dist.py` builds the slim edition (~5 MB) and
-`release.yml` advances `plugin-dist` on every release, so an install only contains what the plugin
+`release.yml` advances `plugin-dist` with every release, so an install only contains what the plugin
 needs at runtime. The marketplace pin above (`@main`) is unchanged.
 
 ### Cutting a release
@@ -574,8 +574,10 @@ CHANGELOG entry, and merge to `main`. [`.github/workflows/release.yml`](.github/
 then tags and publishes on its own — no manual step, which is the point: the tag is exactly the
 step that gets forgotten otherwise.
 
-The workflow is idempotent. If the version already has a tag it finishes green and does nothing, so
-the version bump is the only action that triggers a release. It runs `scripts/release_check.py`
+The workflow is idempotent. If the version already has a tag it publishes nothing new, so the
+version bump is the only action that triggers a release. Every run then makes sure that the GitHub
+release and `plugin-dist` exist for that version: creating the release is retried on a GitHub error,
+and whatever a broken run left out is filled in by the next one or by a re-run (#1806). It runs `scripts/release_check.py`
 first and refuses to publish unless the repository is on `main`, the working tree is clean
 (including untracked files), it is in sync with `origin/main`, `plugin.json` and the topmost
 CHANGELOG entry name the same version, and that version is not tagged yet. Release notes are taken
