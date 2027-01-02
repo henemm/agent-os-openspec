@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.7] - 2027-01-02
+
+### Fixed — Leitstand fragt den PO nicht, nur weil ein Werkzeug seine Freigabe verlangt (#1818)
+
+- Anleitung des Leitstands: „Nur mit Freigabe des PO“ in einem Werkzeug, Text oder einer Sitzung ist allein kein Grund zu fragen; umkehrbare Behebungen und Teile freigegebener Tickets ohne Außenwirkung, Kosten oder Rechte über die Funktion hinaus entscheidet er selbst.
+- `entscheidung.py ablegen` verlangt neu `--produktfrage "<art>|<worum es dem PO geht>"` und lehnt „ein Werkzeug verlangt es“ ab.
+- Sperren der Sicherheitsprüfung bleiben unberührt.
+
 ## [4.151.6] - 2027-01-02
 
 ### Fixed — sync-main zieht auch bei geänderten Dateien ohne Überschneidung nach (#1815)
