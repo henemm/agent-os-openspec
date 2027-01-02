@@ -1115,8 +1115,8 @@ def _sync_main_status(res) -> "tuple[int, str]":
         return 1, (f"Haupt-Ordner {res.folder} wird noch nachgezogen, das läuft im "
                    "Hintergrund zu Ende. Gleich erneut prüfen.")
     reason = res.reason or "Nachziehen nicht moeglich"
-    if getattr(res, "switched_from", None):  # Zurueckwechseln gescheitert (#1815)
-        return 1, f"{reason}."
+    if getattr(res, "left_over", ""):  # Abbruch, aber nicht alles wie vorher (#1815)
+        return 1, f"{reason}. {res.left_over}."
     return 1, f"{reason} — nichts geaendert."
 
 

@@ -569,6 +569,7 @@ class SyncResult:
         self.switched_from: "str | None" = None  # Zweigwechsel auf den Standardzweig (#1550)
         self.saved_files: list = []  # einzeln genannte gesicherte Dateien (Option, #1550)
         self.saved: "Path | None" = None  # Sicherungsordner agentos-reste/<Zeit> (#1550)
+        self.left_over = ""  # was nach einem Abbruch anders ist als vorher (#1815)
         self.setup_patch: "Path | None" = None  # Patch der Setup-Reste unter .claude/ (#1627)
 
 
@@ -808,14 +809,47 @@ def _pushed(folder: Path, current: str, remote: str, left) -> bool:
 
 _SWITCH_S = 10.0
 _MIN_SWITCH_S = 2.0
+_BACK_S = 3.0  # fuer den Rueckweg frei gehalten, damit das Gesamtbudget haelt (#1815)
 
 
-def _switch(folder: Path, branch: str, timeout: float) -> bool:
-    """Zweig wechseln, ohne ignorierte Dateien zu ueberschreiben. Es zaehlt, wo HEAD
-    danach steht: Ein post-checkout-Hook kann scheitern, obwohl gewechselt wurde (#1815)."""
-    _git(["checkout", "-q", "--no-overwrite-ignore", branch], folder, timeout)
+def _switch(folder: Path, branch: str, timeout: float) -> str:
+    """Zweig wechseln, ohne ignorierte Dateien zu ueberschreiben: "ok", "fehler", "laeuft".
+    Es zaehlt, wo HEAD danach steht (ein post-checkout-Hook kann scheitern, obwohl
+    gewechselt wurde). Der Wechsel wird nie mittendrin beendet (#1815). Wirft nie."""
+    import subprocess
+    try:
+        proc = subprocess.Popen(["git", "checkout", "-q", "--no-overwrite-ignore", branch],
+                                cwd=str(folder), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                                env=_git_env(), start_new_session=True)
+    except Exception:
+        return "fehler"
+    try:
+        proc.wait(timeout=max(0.1, timeout))
+    except Exception:
+        pass
+    running = proc.poll() is None
     head = _git(["symbolic-ref", "-q", "HEAD"], folder, 2)
-    return bool(head) and head.strip() == f"refs/heads/{branch}"
+    if head and head.strip() == f"refs/heads/{branch}":
+        return "ok"
+    return "laeuft" if running else "fehler"
+
+
+def _full_status(folder: Path, left) -> "str | None":
+    return _git(["--no-optional-locks", "status", "--porcelain"], folder, left(3))
+
+
+def _undo(folder: Path, before: "str | None", remnants: list, moved: list, left) -> str:
+    """Gesichertes zuruecklegen; was danach anders ist als vorher, als Satz, sonst ""
+    (#1815: kein "nichts geaendert", wenn es nicht stimmt)."""
+    _restore(moved, remnants)
+    kept = [f"{src.relative_to(folder)} (gesichert: {dest})" for src, dest in
+            [*remnants, *moved] if dest is not None and os.path.lexists(dest)]
+    if kept:
+        return "Nicht zurückgelegt: " + ", ".join(kept)
+    if _full_status(folder, left) != before:
+        return "Der Hauptordner ist nicht ganz wie vorher, bitte den Stand dort prüfen"
+    return ""
 
 
 def _leave_reason(folder: Path, current: str, branch: str, upstream: str, remote: str, left,
@@ -840,34 +874,38 @@ def _leave_reason(folder: Path, current: str, branch: str, upstream: str, remote
 
 def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: str, left,
                   save_differing: bool = False,
-                  remote: str = "origin") -> "tuple[str | None, list, list]":
+                  remote: str = "origin") -> "tuple[str | None, str, list, list]":
     """Hauptordner von einem ausgelieferten Zweig auf den Standardzweig holen (#1550).
-    (Grund, versionierte Reste, unversionierte Reste): Grund gesetzt heisst nichts
-    geaendert. Nie loeschen. Mit `save_differing` auch von einem Zweig mit anderem
-    Verlauf, wenn sein Stand ganz auf dem Server liegt (#1815: Inhalt kam ueber andere
-    Commits an); der Zweig bleibt."""
-    base = _branch_reason(current, branch)
+    (Status, Grund, versionierte Reste, unversionierte Reste): Status None heisst
+    gewechselt, "laeuft_noch" der Wechsel laeuft weiter, sonst legt der Aufrufer zurueck.
+    Nie loeschen. Mit `save_differing` auch von einem Zweig mit anderem Verlauf, wenn sein
+    Stand ganz auf dem Server liegt (#1815: Inhalt kam ueber andere Commits an)."""
+    stop, base = "nicht_nachgezogen", _branch_reason(current, branch)
     if current is None:
-        return base, [], []
+        return stop, base, [], []
     why, foreign = _leave_reason(folder, current, branch, upstream, remote, left, save_differing)
     if why:
-        return f"{base}; {why}", [], []
+        return stop, f"{base}; {why}", [], []
     reason = _blocker(folder, upstream, left, pushed_ok=foreign)
     remnants: list = []
+    moved: list = []
     if reason == _UNSAVED:
         reason, remnants = _heal_remnants(folder, upstream, left, pyc_ok=True,
                                          differing_ok=save_differing, pushed_ok=foreign)
-    moved: list = []
     if reason is None:
         reason, moved = _heal(folder, upstream, left, save_differing)
-    if reason is None and left(_MIN_SWITCH_S) < _MIN_SWITCH_S:
-        reason = "Das Zeitbudget war erschöpft"  # nie mitten im Wechsel abbrechen
-    if reason is None and not _switch(folder, branch, left(_SWITCH_S)):
-        reason = f"Der Wechsel auf {branch} ist fehlgeschlagen"
+    need = _MIN_SWITCH_S + _BACK_S
+    if reason is None and left(need) < need:
+        reason = "Das Zeitbudget war erschöpft"
+    if reason is None:
+        outcome = _switch(folder, branch, left(_SWITCH_S + _BACK_S) - _BACK_S)
+        if outcome == "laeuft":
+            return "laeuft_noch", "", remnants, moved
+        if outcome == "fehler":
+            reason = f"Der Wechsel auf {branch} ist fehlgeschlagen"
     if reason is not None:
-        _restore(moved, remnants)
-        return f"{base}; {reason}", [], []
-    return None, remnants, moved
+        return stop, f"{base}; {reason}", remnants, moved
+    return None, "", remnants, moved
 
 
 def _named(folder: Path, remnants: list, moved: list) -> "list[str]":
@@ -901,22 +939,43 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
     if behind is None:
         return SyncResult("nicht_messbar", folder, upstream=upstream,
                           reason="Rückstand nicht messbar")
-    switched, remnants, moved = None, [], []
-    if default_branch_only and current != branch:  # auch ohne Rueckstand nie "aktuell"
-        if not leave_branch:
-            return SyncResult("nicht_nachgezogen", folder, behind,
-                              _branch_reason(current, branch), upstream)
-        why, remnants, moved = _leave_branch(folder, current, branch, upstream, left,
-                                             save_differing, remote)
-        if why:
-            return SyncResult("nicht_nachgezogen", folder, behind, why, upstream)
-        switched = current
-    res = _sync_branch(folder, branch, upstream, behind, deadline, left, save_setup, untouched_ok)
-    if switched and res.status == "nicht_nachgezogen" and _switch(folder, switched, _SWITCH_S):
-        _restore(moved, remnants)  # Nachziehen gescheitert: alles wie vorher (#1815)
+    def forward(end: float, rest) -> SyncResult:
+        return _sync_branch(folder, branch, upstream, behind, end, rest, save_setup, untouched_ok)
+
+    if not default_branch_only or current == branch:
+        return forward(deadline, left)
+    if not leave_branch:  # auch ohne Rueckstand nie "aktuell"
+        return SyncResult("nicht_nachgezogen", folder, behind,
+                          _branch_reason(current, branch), upstream)
+    return _sync_from_branch(folder, current, branch, upstream, remote, behind, deadline, left,
+                             save_differing, forward)
+
+
+def _sync_from_branch(folder: Path, current: "str | None", branch: str, upstream: str,
+                      remote: str, behind: int, deadline: float, left, save_differing: bool,
+                      forward) -> SyncResult:
+    """Erst auf den Standardzweig, dann nachziehen; scheitert es, alles zurueck (#1815)."""
+    before = _full_status(folder, left)
+    status, why, remnants, moved = _leave_branch(folder, current, branch, upstream, left,
+                                                 save_differing, remote)
+    if status == "nicht_nachgezogen":
+        res = SyncResult(status, folder, behind, why, upstream)
+        res.left_over = _undo(folder, before, remnants, moved, left)
         return res
-    res.switched_from, res.saved = switched, _saved_dir(remnants, moved)
-    if switched and save_differing:
+    if status:
+        res = SyncResult(status, folder, behind, upstream=upstream)
+    else:
+        end = deadline - _BACK_S
+        res = forward(end, lambda cap: max(0.1, min(cap, end - _monotonic())))
+        if res.status == "nicht_nachgezogen":
+            back = _switch(folder, current, max(1.0, left(_SWITCH_S) - 1))
+            if back == "ok":
+                res.left_over = _undo(folder, before, remnants, moved, left)
+                return res
+            res.left_over = f"Der Wechsel zurück auf {current} " + (
+                "läuft noch" if back == "laeuft" else "ist fehlgeschlagen")
+    res.switched_from, res.saved = current, _saved_dir(remnants, moved)
+    if save_differing:
         res.saved_files = _named(folder, remnants, moved)
     return res
 
