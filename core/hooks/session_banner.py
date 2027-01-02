@@ -648,11 +648,13 @@ def _overlap(folder: Path, upstream: str, left) -> bool:
         return True
 
 
-def _blocker(folder: Path, upstream: str, left, untouched_ok: bool = False) -> "str | None":
+def _blocker(folder: Path, upstream: str, left, untouched_ok: bool = False,
+             pushed_ok: bool = False) -> "str | None":
     """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None.
 
     `untouched_ok` (nur `sync-main`, #1815): geaenderte Dateien, die der eingehende Stand
-    nicht beruehrt, blockieren nicht; `merge --ff-only` laesst sie stehen."""
+    nicht beruehrt, blockieren nicht; `merge --ff-only` laesst sie stehen.
+    `pushed_ok` (#1815): eigene Commits blockieren nicht, sie liegen schon auf dem Server."""
     for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
         marker = _git(["rev-parse", "--git-path", name], folder, left(1))
         if marker is None:
@@ -665,7 +667,8 @@ def _blocker(folder: Path, upstream: str, left, untouched_ok: bool = False) -> "
         return "Der Zustand des Hauptordners ist nicht lesbar"
     if status and not (untouched_ok and not _overlap(folder, upstream, left)):
         return _UNSAVED
-    if _git(["merge-base", "--is-ancestor", "HEAD", upstream], folder, left(1)) is None:
+    if not pushed_ok and _git(["merge-base", "--is-ancestor", "HEAD", upstream],
+                              folder, left(1)) is None:
         return ("Der Hauptordner enthält eigene Änderungen, die auf dem Server fehlen "
                 "(Historie abgewichen)")
     return None
@@ -714,7 +717,8 @@ def _heal(folder: Path, upstream: str, left, differing_ok: bool = False) -> "tup
 
 
 def _heal_remnants(folder: Path, upstream: str, left, pyc_ok: bool = False,
-                   differing_ok: bool = False) -> "tuple[str | None, list]":
+                   differing_ok: bool = False,
+                   pushed_ok: bool = False) -> "tuple[str | None, list]":
     """Reste eines abgebrochenen Nachziehens sichern und herstellen (#1141); wirft nie,
     jeder Fehler blockiert wie bisher."""
     try:
@@ -724,7 +728,7 @@ def _heal_remnants(folder: Path, upstream: str, left, pyc_ok: bool = False,
     except Exception:
         return _UNSAVED, []
     if reason is None:
-        reason = _blocker(folder, upstream, left)
+        reason = _blocker(folder, upstream, left, pushed_ok=pushed_ok)
     return reason, remnants
 
 
@@ -796,22 +800,37 @@ def _saved_dir(*moved: list) -> "Path | None":
     return None
 
 
+def _pushed(folder: Path, current: str, remote: str, left) -> bool:
+    """Liegt der ganze Stand des Zweigs auf dem Server (kein Commit nur lokal)?"""
+    return bool(_git(["for-each-ref", "--count=1", "--format=%(refname)", "--contains",
+                      f"refs/heads/{current}", f"refs/remotes/{remote}/"], folder, left(3)))
+
+
 def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: str,
                   deadline: float, left,
-                  save_differing: bool = False) -> "tuple[str | None, Path | None, list]":
+                  save_differing: bool = False,
+                  remote: str = "origin") -> "tuple[str | None, Path | None, list]":
     """Hauptordner von einem ausgelieferten Zweig auf den Standardzweig holen (#1550).
-    (Grund, Sicherungsordner): Grund gesetzt heisst nichts geaendert. Nie loeschen."""
+    (Grund, Sicherungsordner): Grund gesetzt heisst nichts geaendert. Nie loeschen.
+    Mit `save_differing` auch von einem Zweig mit anderem Verlauf, wenn sein Stand ganz
+    auf dem Server liegt (#1815: Inhalt kam ueber andere Commits an); der Zweig bleibt."""
     base = _branch_reason(current, branch)
     if current is None:
         return base, None, []
     if _git(["merge-base", "--is-ancestor", f"refs/heads/{current}", upstream],
             folder, left(2)) is None:
-        return f"{base}; er enthält Eigenes, das nicht in {upstream} steht", None, []
-    reason = _blocker(folder, upstream, left)
+        foreign = _pushed(folder, current, remote, left)
+        if not (foreign and save_differing):
+            hint = (" (liegt aber vollständig auf dem Server; zurückholen mit "
+                    "`sync-main --abweichende-sichern`)" if foreign else "")
+            return f"{base}; er enthält Eigenes, das nicht in {upstream} steht{hint}", None, []
+    else:
+        foreign = False
+    reason = _blocker(folder, upstream, left, pushed_ok=foreign)
     remnants: list = []
     if reason == _UNSAVED:
         reason, remnants = _heal_remnants(folder, upstream, left, pyc_ok=True,
-                                         differing_ok=save_differing)
+                                         differing_ok=save_differing, pushed_ok=foreign)
     moved: list = []
     if reason is None:
         reason, moved = _heal(folder, upstream, left, save_differing)
@@ -855,7 +874,7 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
             return SyncResult("nicht_nachgezogen", folder, behind,
                               _branch_reason(current, branch), upstream)
         why, saved, names = _leave_branch(folder, current, branch, upstream, deadline, left,
-                                          save_differing)
+                                          save_differing, remote)
         if why:
             return SyncResult("nicht_nachgezogen", folder, behind, why, upstream)
         switched = current

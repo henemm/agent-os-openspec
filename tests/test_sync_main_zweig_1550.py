@@ -192,3 +192,49 @@ def test_1559_ac4_versionierte_und_unversionierte_abweichende_zugleich(repo):
     assert reste.get("neu.md") == b"lokal anders\n"
     assert "x.txt" in _out(res) and "neu.md" in _out(res)
     assert _sauber(r)
+
+
+# --- #1815: Zweig mit anderem Verlauf, dessen Stand aber auf origin liegt ---------------
+
+def _gepushter_eigener_commit(r) -> str:
+    _auf_zweig(r, {"x.txt": "x1\n", "y.txt": "y1\n"}, {"x.txt": "x2\n", "neu.md": "neu\n"})
+    (r.main / "eigen.txt").write_text("eigen\n")
+    _g(r.main, "add", "eigen.txt")
+    _g(r.main, "commit", "-q", "-m", "ueber anderen Zweig ausgeliefert")
+    _g(r.main, "push", "-q", "origin", "feat")
+    return _head(r.main)
+
+
+def test_1815_option_verlaesst_gepushten_zweig_und_sichert_geaendertes(repo):
+    r = repo
+    spitze = _gepushter_eigener_commit(r)
+    _local(r, "x.txt", "lokal anders\n")
+    _local(r, "y.txt", "y lokal\n")  # vom eingehenden Stand nicht beruehrt
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main" and _head(r.main) == _origin_tip(r)
+    assert _sauber(r) and not (r.main / "eigen.txt").exists()
+    reste = _reste(r)
+    assert reste.get("x.txt") == b"lokal anders\n" and reste.get("y.txt") == b"y lokal\n"
+    assert _g(r.main, "rev-parse", "refs/heads/feat").strip() == spitze  # Zweig bleibt
+
+
+def test_1815_ohne_option_bleibt_gepushter_zweig_und_wird_erklaert(repo):
+    r = repo
+    spitze = _gepushter_eigener_commit(r)
+    _local(r, "x.txt", "lokal anders\n")
+    res = _sync_main(r.wt)
+    assert res.returncode == 1
+    assert _branch(r) == "feat" and _head(r.main) == spitze and _reste(r) == {}
+    assert "--abweichende-sichern" in _out(res)
+
+
+def test_1815_option_wirkt_nicht_wenn_ein_commit_nur_lokal_ist(repo):
+    r = repo
+    _gepushter_eigener_commit(r)
+    (r.main / "eigen.txt").write_text("nur lokal\n")
+    _g(r.main, "commit", "-q", "-am", "nur lokal")
+    before = _head(r.main)
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 1
+    assert _branch(r) == "feat" and _head(r.main) == before and _reste(r) == {}
