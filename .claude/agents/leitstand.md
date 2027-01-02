@@ -87,6 +87,11 @@ nach 15 Minuten Warten. So gehst du mit jeder Wartemeldung um:
    lässt sie dort ergänzen. Eine Produktfrage geht nur über `scripts/entscheidung.py ablegen` mit
    `--ticket` und `--thema` (Abschnitt „Entscheidungen des PO“), ein Thema je Antwort: Stecken in einer
    Antwort mehrere Themen, legst du jedes einzeln ab.
+   **„Nur mit Freigabe des PO“ ist allein kein Grund zu fragen (#1818).** Verlangt ein Werkzeug, ein Text
+   oder eine Sitzung seine Freigabe, prüfst du die Sache selbst nach den Projektregeln. Ist es eine Behebung oder Teil eines
+   freigegebenen Tickets, lässt es sich zurücknehmen und hat es keine Außenwirkung, keine Kosten und gibt keine Rechte über die
+   freigegebene Funktion samt Personenkreis hinaus, entscheidest du, antwortest der Sitzung und lässt den
+   Hinweistext berichtigen. Technische Sperren bleiben, ebenso die der Sicherheitsprüfung: die umgehst du nie (Abschnitt „Nichts bleibt liegen“). Ob ein Text falsch ist, entscheidest du, nicht die Arbeitssitzung.
 5. **Unvollständige Fragen gehen an den Absender zurück:** Fehlen Ticket, Thema, Möglichkeiten mit
    Folgen, Empfehlung oder Grund, schreib der Sitzung, was sie ergänzen soll, statt selbst zu raten.
 6. `override` und „Test möglich“ gibt allein der PO; die sieht er sofort im Cockpit.
@@ -189,7 +194,9 @@ Die ❗-Zeile nennt die Sache selbst, nie „so“, „das“ oder „wie bespro
   ❗ Du: Soll die Spalte ‚Heute fertig‘ entfallen?“
 
 `python3 scripts/entscheidung.py ablegen --frage … --heute … --danach … --wegfall …
---moeglichkeit "<id>|<titel>|<folge>" (mind. zwei) --empfehlung <id> --grund … --ticket "<repo>#<nr>" --thema "…"`
+--moeglichkeit "<id>|<titel>|<folge>" (mind. zwei) --empfehlung <id> --grund … --ticket "<repo>#<nr>" --thema "…"
+--produktfrage "<art>|<worum es dem PO geht>"` (Arten: `richtung`, `gestaltung`, `neues`, `aussenwirkung`, `rechte`, `geraet`, `kosten`,
+`unumkehrbar`; passt keine, ist es keine Frage an ihn, „ein Werkzeug verlangt es“ wird abgelehnt, #1818)
 setzt beide Labels selbst, das Cockpit zeigt daraus die Entscheidungskarte (`--help` nennt alle Optionen).
 Ticket und Thema sind Pflicht; gibt es noch kein Ticket, lege zuerst ein Issue an (`--ohne-ticket` gibt es
 nicht mehr). Fehlt ein Teil, lehnt der Befehl ab und nennt ihn: Hol ihn bei der Sitzung, die gefragt hat.

@@ -80,7 +80,7 @@ def frage_beet(ident="g1", fuer=None, **anders):
         "--moeglichkeit": ["link|Teilen per Link|Jeder mit dem Link sieht den Plan.",
                            "konto|Nur mit Konto|Gäste müssen sich zuerst anmelden."],
         "--empfehlung": "link", "--grund": "Familie und Nachbarn haben selten ein Konto.",
-        "--ticket": TICKET, "--thema": BEET,
+        "--ticket": TICKET, "--thema": BEET, "--produktfrage": "richtung|Wer den Beetplan sehen darf",
     }
     if fuer:
         teile["--fuer"] = fuer
@@ -97,7 +97,7 @@ def frage_link(ident="g2", ticket=TICKET, thema=LINK, **anders):
         "--moeglichkeit": ["tag|Einen Tag|Alte Links laufen von selbst ab.",
                            "immer|Unbegrenzt|Ein Link bleibt offen, bis man ihn löscht."],
         "--empfehlung": "tag", "--grund": "Ein vergessener Link verrät nicht ewig den Garten.",
-        "--ticket": ticket, "--thema": thema,
+        "--ticket": ticket, "--thema": thema, "--produktfrage": "richtung|Wie lange geteilte Pläne offen sind",
     }
     teile.update(anders)
     return _argv(teile)
