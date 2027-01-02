@@ -22,7 +22,7 @@ import stat
 import subprocess
 import time
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 _CHUNK = 200
 _MAX_NAMED = 5
@@ -319,6 +319,11 @@ def _remnant_reason(paths: "list[str]") -> str:
     return _reason(paths, _REMNANT_REASON)
 
 
+def _with_parents(paths: "set[str]") -> "set[str]":
+    """Die Pfade samt aller Ordner darueber."""
+    return paths | {str(p) for rel in paths for p in PurePosixPath(rel).parents if str(p) != "."}
+
+
 def changes_overlap(folder, upstream: str, timeout: float) -> bool:
     """True, wenn eine geaenderte versionierte Datei (auch vorgemerkt) auch im eingehenden
     Stand geaendert ist (#1815). Ohne Ueberschneidung laesst `merge --ff-only` sie
@@ -329,7 +334,9 @@ def changes_overlap(folder, upstream: str, timeout: float) -> bool:
         names = ["diff", "--name-only", "-z", "--no-renames"]
         local = {*_split(_run([*names, "HEAD"], folder, deadline)),
                  *_split(_run([*names, "--cached"], folder, deadline))}
-        return bool(local & set(_split(_run([*names, "HEAD", upstream], folder, deadline))))
+        incoming = set(_split(_run([*names, "HEAD", upstream], folder, deadline)))
+        # Auch Ordner gegen Datei: wird aus `d/` eine Datei `d`, loeschte git Vorgemerktes in `d/`.
+        return bool(local & _with_parents(incoming) or incoming & _with_parents(local))
     except Exception:
         return True
 
