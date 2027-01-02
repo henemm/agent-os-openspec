@@ -88,7 +88,7 @@ def voll(**ohne):
              "--danach": [GRUNDLAGE["danach"]], "--wegfall": [GRUNDLAGE["wegfall"]],
              "--moeglichkeit": [f"{m['id']}|{m['titel']}|{m['folge']}" for m in GRUNDLAGE["moeglichkeiten"]],
              "--empfehlung": ["nein"], "--grund": [GRUNDLAGE["empfehlung"]["grund"]], "--ticket": ["shop#7"],
-             "--thema": ["Gutscheine im Sale"]}  # #1378: Thema Pflicht
+             "--produktfrage": ["richtung|Ob Gutscheine auch im Sale gelten"], "--thema": ["Gutscheine im Sale"]}  # #1378: Thema Pflicht
     for k, v in ohne.items():
         teile["--" + k] = v
     return [x for k, werte in teile.items() for w in werte for x in (k, w)]
@@ -137,7 +137,7 @@ class TestAblegen:
 
     @pytest.mark.parametrize("weg, worte", [
         ("frage", ("frage",)), ("heute", ("heute",)), ("danach", ("danach",)), ("wegfall", ("wegf",)),
-        ("empfehlung", ("empfehlung",)), ("grund", ("grund",)), ("ticket", ("ticket",)), ("thema", ("thema",)),
+        ("empfehlung", ("empfehlung",)), ("grund", ("grund",)), ("ticket", ("ticket",)), ("thema", ("thema",)), ("produktfrage", ("produktfrage",)),
     ])
     def test_fehlender_teil_wird_genannt_ohne_datei_und_label(self, ablegen, weg, worte):  # AC-2
         r, aufrufe, dateien = ablegen(*voll(**{weg: []}))

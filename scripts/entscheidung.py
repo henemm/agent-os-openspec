@@ -4,10 +4,13 @@
 Aufruf:
   python3 scripts/entscheidung.py ablegen --frage "…?" --heute "…" --danach "…" --wegfall "…" \
       --moeglichkeit "<id>|<titel>|<folge>" --moeglichkeit "…" --empfehlung <id> --grund "…" \
-      --ticket "<repo>#<nr>" … --thema "…" [--art frage|gestaltung] [--bild "<titel>|<url>" …] [--id <id>]
+      --ticket "<repo>#<nr>" … --thema "…" --produktfrage <art>|"<worum es dem PO geht>" [--art frage|gestaltung] [--bild "<titel>|<url>" …] [--id <id>]
 
 Ticket und Thema sind Pflicht (#1378); `--ohne-ticket` (#1297) gibt es nicht mehr: wer ohne
 Ticket fragen will, legt zuerst ein Issue an. Fehlt etwas, geht die Frage an den Leitstand zurück.
+
+`--produktfrage` (#1818) nennt, welche Produktfrage es ist (Arten in PRODUKTFRAGEN). „Ein Werkzeug,
+Text oder eine Sitzung verlangt die Freigabe“ ist keine: das entscheidet der Leitstand.
 
 Prüft die Pflichtteile, schreibt <Ordner>/<id>.json (Ordner aus OPENSPEC_ENTSCHEIDUNGEN_DIR,
 Standard ~/.openspec/entscheidungen), setzt am eigenen Terminal (HC_TERMINAL_ID) per `hc`
@@ -42,6 +45,15 @@ from pathlib import Path
 
 AUFBEWAHREN = 30 * 86400
 ID = re.compile(r"[A-Za-z0-9_-]+")
+# #1818: nur diese Fragen gehen an den PO (core/agents/leitstand.md, Wartemeldungen Punkt 4)
+PRODUKTFRAGEN = {"richtung": "Richtung oder Umfang", "gestaltung": "Auswahl eines Entwurfs", "neues": "Neues für Nutzer",
+                 "aussenwirkung": "Nachricht oder Schreiben nach außen", "rechte": "mehr Rechte als vorgesehen",
+                 "geraet": "Arbeit auf Geräten", "kosten": "Kosten", "unumkehrbar": "Unumkehrbares"}
+_QUELLE = r"(?:werkzeug|tool|skript|script|befehl|programm|hinweistext|text|meldung|sitzung|session|regel|--echt)\w*"
+_FREIGABE = r"(?:freigabe|freigeben|zustimmung|bestätigung|hennings ja|ja (?:des po|von henning)|\bok\b)"
+_FORDERT = r"(?:verlang|forder|brauch|benötig|sagt|nennt|steht|will|möchte|wartet|nur mit)"
+VERLANGT = re.compile(rf"\b{_QUELLE}\b[^.;]*{_FORDERT}[^.;]*{_FREIGABE}|{_QUELLE}\b[^.;]*\b(?:verlangt|fordert) (?:es|das|sie|ihn)\b"
+                      rf"|{_FREIGABE}[^.;]*{_FORDERT}[^.;]*\b{_QUELLE}|nur mit --echt", re.IGNORECASE)
 WEB = re.compile(r"https?://\S+", re.IGNORECASE)
 SCHLUESSEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MARKE = re.compile(r"\s*\[Thema ([A-Za-z0-9][A-Za-z0-9._-]*)\]\s*")  # Eingabe aus dem Cockpit (#1394)
@@ -68,6 +80,21 @@ def zerlege(werte, teile):
         if len(stuecke) == teile and all(stuecke):
             erg.append(stuecke)
     return erg
+
+
+def produktfrage(wert) -> tuple[dict, list[str]]:
+    """'<art>|<worum es dem PO geht>' (#1818) → ({art, text}, was fehlt)."""
+    art, _, text = (wert or "").partition("|")
+    art, text = art.strip().lower(), " ".join(text.split())
+    p = {"art": art, "text": text}
+    if art not in PRODUKTFRAGEN or not text:
+        arten = ", ".join(f"{k} ({v})" for k, v in PRODUKTFRAGEN.items())
+        return p, [f"Produktfrage (--produktfrage \"<art>|<worum es dem PO geht>\"; Arten: {arten}). Passt keine, entscheidest du selbst"]
+    if VERLANGT.search(text):
+        return p, ["Produktfrage: Dass ein Werkzeug, ein Text oder eine Sitzung die Freigabe verlangt, ist kein Grund, den PO zu fragen. "
+                   "Behebung oder Teil eines freigegebenen Tickets ohne Außenwirkung, Kosten, Unumkehrbares entscheidest du selbst und "
+                   "lässt den Text berichtigen; sonst nenne den Grund in der Sache. Eine Sperre der Sicherheitsprüfung umgehst du nie"]
+    return p, []
 
 
 def grundlage(a) -> tuple[dict, list[str]]:
@@ -101,6 +128,8 @@ def grundlage(a) -> tuple[dict, list[str]]:
         fehlt.append("Ticket (--ticket \"<repo>#<nr>\"; ohne Ticket zuerst ein Issue anlegen)")
     if not (a.thema or "").strip():
         fehlt.append("Thema (--thema \"<worum es geht>\", ein Thema je Frage)")
+    frage_art, mangel = produktfrage(a.produktfrage)
+    fehlt += mangel
     bilder = [{"titel": t, "url": u} for t, u in zerlege(a.bild, 2)]
     for b in bilder:
         if not WEB.fullmatch(b["url"]):
@@ -117,7 +146,7 @@ def grundlage(a) -> tuple[dict, list[str]]:
     g = {"version": 1, "id": a.id or f"{int(time.time())}-{secrets.token_hex(3)}", "art": a.art, "frage": (a.frage or "").strip(),
          "heute": (a.heute or "").strip(), "danach": (a.danach or "").strip(), "wegfall": (a.wegfall or "").strip(),
          "moeglichkeiten": ms, "empfehlung": {"id": a.empfehlung, "grund": (a.grund or "").strip()},
-         "tickets": tickets, "thema": (a.thema or "").strip(), "bilder": bilder}
+         "tickets": tickets, "thema": (a.thema or "").strip(), "produktfrage": frage_art, "bilder": bilder}
     return g, fehlt
 
 
@@ -616,7 +645,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Grundlage einer Entscheidung ablegen (#1297)")
     sub = p.add_subparsers(dest="befehl", required=True)
     a = sub.add_parser("ablegen")
-    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "thema", "id", "fuer"):
+    for name in ("frage", "heute", "danach", "wegfall", "empfehlung", "grund", "thema", "produktfrage", "id", "fuer"):
         a.add_argument(f"--{name}")
     for name in ("moeglichkeit", "ticket", "bild"):
         a.add_argument(f"--{name}", action="append")
