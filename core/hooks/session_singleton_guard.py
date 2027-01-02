@@ -1131,7 +1131,9 @@ def _do_sync_main(save_differing: bool = False) -> None:
     die byteweise gleich den eingehenden sind, werden vor dem Merge nach
     `<git-dir>/agentos-reste/` verschoben (nie geloescht) und bei endgueltig
     gescheitertem Merge zurueckgeschoben; abweichende werden genannt und nicht
-    angefasst. Exit 0 bei aktuell, nachgezogen und lokal voraus; jeder Abbruch
+    angefasst. Geaenderte versionierte Dateien, die der eingehende Stand nicht beruehrt,
+    halten nicht an und bleiben, wie sie sind (#1815).
+    Exit 0 bei aktuell, nachgezogen und lokal voraus; jeder Abbruch
     laesst den Ordner unveraendert (Exit 1, Meldung). Laeuft der Merge nach der
     Wartezeit noch, wird er nicht beendet (Exit 1, Status `laeuft_noch`).
     Der Schalter `main_folder.auto_sync` gilt hier nicht (bewusst getippt).
@@ -1152,7 +1154,8 @@ def _do_sync_main(save_differing: bool = False) -> None:
             main or Path(cwd), fetch_timeout=_SYNC_MAIN_FETCH_TIMEOUT_S,
             deadline=time.monotonic() + _SYNC_MAIN_BUDGET_S,
             default_branch_only=main is not None, heal_lock=True,
-            leave_branch=main is not None, save_differing=save_differing, save_setup=True)
+            leave_branch=main is not None, save_differing=save_differing, save_setup=True,
+            untouched_ok=True)
         code, msg = _sync_main_message(res)
     except SystemExit:
         raise
