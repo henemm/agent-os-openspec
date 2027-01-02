@@ -390,16 +390,22 @@ def _classify_remnants_rest(folder: Path, upstream: str, deadline: float,
     return None, changed
 
 
-def restore_remnants(moved: "list[tuple[Path, Path]]") -> None:
+def restore_remnants(moved: "list[tuple[Path, Path | None]]") -> None:
     """Gesicherte Reste zurueck, aber nur ueber das, was `checkout` dort hinlegte
-    (Pfad fehlt oder gleich HEAD). Wirft nie."""
+    (Pfad fehlt oder gleich HEAD). Ziel None: die Datei war geloescht und wird es wieder
+    (#1815). Wirft nie."""
     for src, dest in reversed(moved or []):
         try:
+            if dest is None and not os.path.lexists(src):
+                continue
             if os.path.lexists(src):
                 subprocess.run(["git", "--literal-pathspecs", "diff", "--quiet", "HEAD", "--",
                                 src.name], cwd=str(src.parent), env=_env(),
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, timeout=10, check=True)
+            if dest is None:
+                os.unlink(src)
+                continue
             os.replace(dest, src)
             _prune(dest)
         except Exception:
@@ -410,8 +416,8 @@ def heal_remnants(folder, upstream: str, timeout: float,
                   pyc_ok: bool = False, differing_ok: bool = False) -> "tuple[str | None, list[tuple[Path, Path]]]":
     """(Grund, gesicherte Dateien) fuer geaenderte versionierte Dateien (#1141): sind alle
     nachweislich Reste (voll gleich oder Anfang des upstream-Blobs), werden sie nach
-    `agentos-reste` verschoben und per `checkout HEAD` hergestellt. Wirft nie; jeder
-    Fehler blockiert wie bisher."""
+    `agentos-reste` verschoben und per `checkout HEAD` hergestellt. Lokal Geloeschtes
+    steht mit Ziel None in der Liste (#1815). Wirft nie; jeder Fehler blockiert wie bisher."""
     moved: "list[tuple[Path, Path]]" = []
     try:
         folder = Path(folder)
@@ -425,6 +431,7 @@ def heal_remnants(folder, upstream: str, timeout: float,
         moved = _move_aside(folder, present, gitdir) if present else []
         if moved is None:
             return _REMNANT_MOVE_REASON, []
+        moved += [(folder / rel, None) for rel in paths if rel not in present]
         _run(["--literal-pathspecs", "checkout", "HEAD", "--", *paths], folder, deadline)
         return None, moved
     except Exception:

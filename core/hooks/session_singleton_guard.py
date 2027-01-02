@@ -1114,7 +1114,10 @@ def _sync_main_status(res) -> "tuple[int, str]":
     if res.status == "laeuft_noch":
         return 1, (f"Haupt-Ordner {res.folder} wird noch nachgezogen, das läuft im "
                    "Hintergrund zu Ende. Gleich erneut prüfen.")
-    return 1, f"{res.reason or 'Nachziehen nicht moeglich'} — nichts geaendert."
+    reason = res.reason or "Nachziehen nicht moeglich"
+    if getattr(res, "switched_from", None):  # Zurueckwechseln gescheitert (#1815)
+        return 1, f"{reason}."
+    return 1, f"{reason} — nichts geaendert."
 
 
 def _do_sync_main(save_differing: bool = False) -> None:

@@ -18,6 +18,7 @@ from test_main_folder_sync_1069 import (  # noqa: E402,F401
 )
 from test_reste_nachziehen_1141 import _local, _prepare, _push, _reste, _snapshot  # noqa: E402
 
+import pytest  # noqa: E402
 import session_banner  # noqa: E402
 
 PYC = "__pycache__/mod.cpython-312.pyc"
@@ -238,3 +239,123 @@ def test_1815_option_wirkt_nicht_wenn_ein_commit_nur_lokal_ist(repo):
     res = _sync_main_opt(r.wt)
     assert res.returncode == 1
     assert _branch(r) == "feat" and _head(r.main) == before and _reste(r) == {}
+
+
+# --- #1815: Befunde der Gegenpruefung ----------------------------------------------------
+
+def _hook(r, name: str, text: str) -> None:
+    p = Path(_g(r.main, "rev-parse", "--absolute-git-dir").strip()) / "hooks" / name
+    p.parent.mkdir(exist_ok=True)
+    p.write_text("#!/bin/sh\n" + text)
+    p.chmod(0o755)
+
+
+@pytest.mark.parametrize("eigener_commit", [False, True])
+def test_1815_ignorierte_datei_wird_beim_wechsel_nicht_ueberschrieben(repo, eigener_commit):
+    """Der lokale Standardzweig kennt local.cfg noch, der Zweig ignoriert sie schon."""
+    r = repo
+    _push(r, {"local.cfg": "alt\n"}, "v1")
+    _g(r.main, "pull", "-q", "--ff-only")
+    _g(r.main, "checkout", "-q", "-b", "feat")
+    _g(r.main, "rm", "-q", "local.cfg")
+    (r.main / ".gitignore").write_text("local.cfg\n")
+    _g(r.main, "add", ".gitignore")
+    _g(r.main, "commit", "-q", "-m", "ignorieren")
+    _g(r.main, "push", "-q", "-u", "origin", "feat")
+    if not eigener_commit:
+        _g(r.main, "push", "-q", "origin", "feat:main")
+    (r.main / "local.cfg").write_text("MEIN WERT\n")
+    res = _sync_main_opt(r.wt)
+    inhalt = [b for b in [*_reste(r).values()] if b == b"MEIN WERT\n"]
+    da = r.main / "local.cfg"
+    assert inhalt or (da.exists() and da.read_text() == "MEIN WERT\n"), _out(res)
+
+
+def test_1815_abgewichener_standardzweig_aendert_nichts(repo):
+    r = repo
+    _push(r, {"x.txt": "x1\n"}, "v1")
+    _g(r.main, "pull", "-q", "--ff-only")
+    _g(r.main, "branch", "feat")
+    (r.main / "lokal.txt").write_text("nur lokal\n")
+    _g(r.main, "add", "lokal.txt")
+    _g(r.main, "commit", "-q", "-m", "nur lokal")
+    _g(r.main, "checkout", "-q", "feat")
+    _push(r, {"x.txt": "x2\n"}, "v2")
+    _local(r, "x.txt", "lokal anders\n")
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 1 and "nichts geaendert" in _out(res)
+    assert _branch(r) == "feat" and _reste(r) == {}
+    assert (r.main / "x.txt").read_text() == "lokal anders\n"
+
+
+def _merge_scheitert(monkeypatch) -> None:
+    monkeypatch.setattr(session_banner, "_ff_merge", lambda *a, **k: "fehler")
+
+
+def _kern(r):
+    return session_banner.sync_folder(r.main, default_branch_only=True, leave_branch=True,
+                                      save_differing=True, untouched_ok=True)
+
+
+def test_1815_scheitert_das_nachziehen_ist_alles_wie_vorher(repo, monkeypatch):
+    r = repo
+    spitze = _gepushter_eigener_commit(r)
+    _local(r, "x.txt", "lokal anders\n")
+    (r.main / "y.txt").unlink()
+    (r.main / "neu.md").write_text("meins\n")
+    vorher = _g(r.main, "status", "--porcelain")
+    _merge_scheitert(monkeypatch)
+    res = _kern(r)
+    assert res.status == "nicht_nachgezogen" and res.switched_from is None
+    assert _branch(r) == "feat" and _head(r.main) == spitze
+    assert _g(r.main, "status", "--porcelain") == vorher and _reste(r) == {}
+    assert (r.main / "x.txt").read_text() == "lokal anders\n"
+    assert (r.main / "neu.md").read_text() == "meins\n"
+
+
+def test_1815_scheitert_auch_das_zurueckwechseln_sagt_die_meldung_es(repo, monkeypatch):
+    import session_singleton_guard as guard
+    r = repo
+    _gepushter_eigener_commit(r)
+    _local(r, "x.txt", "lokal anders\n")
+    _merge_scheitert(monkeypatch)
+    echt = session_banner._switch
+    monkeypatch.setattr(session_banner, "_switch",
+                        lambda f, b, t: b == "main" and echt(f, b, t))
+    res = _kern(r)
+    code, msg = guard._sync_main_message(res)
+    assert code == 1 and _branch(r) == "main"
+    assert "nichts geaendert" not in msg and "agentos-reste" in msg and "x.txt" in msg
+    assert _reste(r).get("x.txt") == b"lokal anders\n"
+
+
+def test_1815_geloeschte_datei_bleibt_bei_abbruch_geloescht(repo):
+    r = repo
+    _gepushter_eigener_commit(r)
+    _g(r.main, "worktree", "add", "-q", str(r.main.parent / "wt-main"), "main")
+    (r.main / "y.txt").unlink()
+    _local(r, "x.txt", "lokal anders\n")
+    vorher = _g(r.main, "status", "--porcelain")
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 1 and _branch(r) == "feat"
+    assert _g(r.main, "status", "--porcelain") == vorher and _reste(r) == {}
+
+
+def test_1815_geloeschte_datei_wird_genannt(repo):
+    r = repo
+    _gepushter_eigener_commit(r)
+    (r.main / "y.txt").unlink()
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0 and _sauber(r)
+    assert "y.txt (war gelöscht)" in _out(res)
+
+
+def test_1815_scheiternder_hook_nach_dem_wechsel_zaehlt_nicht(repo):
+    r = repo
+    _gepushter_eigener_commit(r)
+    _local(r, "x.txt", "lokal anders\n")
+    _hook(r, "post-checkout", "[ \"$3\" = 0 ]\n")  # nur beim Zweigwechsel
+    res = _sync_main_opt(r.wt)
+    assert res.returncode == 0, _out(res)
+    assert _branch(r) == "main" and _head(r.main) == _origin_tip(r)
+    assert _reste(r).get("x.txt") == b"lokal anders\n"

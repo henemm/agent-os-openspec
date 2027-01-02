@@ -793,7 +793,7 @@ def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline
 
 
 def _saved_dir(*moved: list) -> "Path | None":
-    for item in (m for group in moved for m in group):
+    for item in (m for group in moved for m in group if m[1] is not None):
         parts = item[1].parts
         if "agentos-reste" in parts:
             return Path(*parts[:parts.index("agentos-reste") + 2])
@@ -806,26 +806,52 @@ def _pushed(folder: Path, current: str, remote: str, left) -> bool:
                       f"refs/heads/{current}", f"refs/remotes/{remote}/"], folder, left(3)))
 
 
-def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: str,
-                  deadline: float, left,
+_SWITCH_S = 10.0
+_MIN_SWITCH_S = 2.0
+
+
+def _switch(folder: Path, branch: str, timeout: float) -> bool:
+    """Zweig wechseln, ohne ignorierte Dateien zu ueberschreiben. Es zaehlt, wo HEAD
+    danach steht: Ein post-checkout-Hook kann scheitern, obwohl gewechselt wurde (#1815)."""
+    _git(["checkout", "-q", "--no-overwrite-ignore", branch], folder, timeout)
+    head = _git(["symbolic-ref", "-q", "HEAD"], folder, 2)
+    return bool(head) and head.strip() == f"refs/heads/{branch}"
+
+
+def _leave_reason(folder: Path, current: str, branch: str, upstream: str, remote: str, left,
+                  save_differing: bool) -> "tuple[str | None, bool]":
+    """(Grund gegen das Verlassen des Zweigs, hat er einen anderen Verlauf?)"""
+    def ancestor(name: str) -> bool:
+        return _git(["merge-base", "--is-ancestor", f"refs/heads/{name}", upstream],
+                    folder, left(2)) is not None
+
+    foreign = not ancestor(current)
+    if foreign:
+        pushed = _pushed(folder, current, remote, left)
+        if not (pushed and save_differing):
+            hint = (" (liegt aber vollständig auf dem Server; zurückholen mit "
+                    "`sync-main --abweichende-sichern`)" if pushed else "")
+            return f"er enthält Eigenes, das nicht in {upstream} steht{hint}", True
+    if not ancestor(branch) and _count(folder, f"refs/heads/{branch}..{upstream}", left) != 0:
+        return (f"der Standardzweig {branch} enthält eigene Änderungen, die auf dem Server "
+                "fehlen (Historie abgewichen)"), foreign
+    return None, foreign
+
+
+def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: str, left,
                   save_differing: bool = False,
-                  remote: str = "origin") -> "tuple[str | None, Path | None, list]":
+                  remote: str = "origin") -> "tuple[str | None, list, list]":
     """Hauptordner von einem ausgelieferten Zweig auf den Standardzweig holen (#1550).
-    (Grund, Sicherungsordner): Grund gesetzt heisst nichts geaendert. Nie loeschen.
-    Mit `save_differing` auch von einem Zweig mit anderem Verlauf, wenn sein Stand ganz
-    auf dem Server liegt (#1815: Inhalt kam ueber andere Commits an); der Zweig bleibt."""
+    (Grund, versionierte Reste, unversionierte Reste): Grund gesetzt heisst nichts
+    geaendert. Nie loeschen. Mit `save_differing` auch von einem Zweig mit anderem
+    Verlauf, wenn sein Stand ganz auf dem Server liegt (#1815: Inhalt kam ueber andere
+    Commits an); der Zweig bleibt."""
     base = _branch_reason(current, branch)
     if current is None:
-        return base, None, []
-    if _git(["merge-base", "--is-ancestor", f"refs/heads/{current}", upstream],
-            folder, left(2)) is None:
-        foreign = _pushed(folder, current, remote, left)
-        if not (foreign and save_differing):
-            hint = (" (liegt aber vollständig auf dem Server; zurückholen mit "
-                    "`sync-main --abweichende-sichern`)" if foreign else "")
-            return f"{base}; er enthält Eigenes, das nicht in {upstream} steht{hint}", None, []
-    else:
-        foreign = False
+        return base, [], []
+    why, foreign = _leave_reason(folder, current, branch, upstream, remote, left, save_differing)
+    if why:
+        return f"{base}; {why}", [], []
     reason = _blocker(folder, upstream, left, pushed_ok=foreign)
     remnants: list = []
     if reason == _UNSAVED:
@@ -834,13 +860,20 @@ def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: st
     moved: list = []
     if reason is None:
         reason, moved = _heal(folder, upstream, left, save_differing)
-    if reason is None and _git(["checkout", "-q", branch], folder, left(10)) is None:
+    if reason is None and left(_MIN_SWITCH_S) < _MIN_SWITCH_S:
+        reason = "Das Zeitbudget war erschöpft"  # nie mitten im Wechsel abbrechen
+    if reason is None and not _switch(folder, branch, left(_SWITCH_S)):
         reason = f"Der Wechsel auf {branch} ist fehlgeschlagen"
     if reason is not None:
         _restore(moved, remnants)
-        return f"{base}; {reason}", None, []
-    names = sorted(str(src.relative_to(folder)) for src, _d in [*remnants, *moved]) if save_differing else []
-    return None, _saved_dir(remnants, moved), names
+        return f"{base}; {reason}", [], []
+    return None, remnants, moved
+
+
+def _named(folder: Path, remnants: list, moved: list) -> "list[str]":
+    """Gesicherte Dateien einzeln; lokal Geloeschtes hat keine Sicherung (#1815)."""
+    return sorted(str(src.relative_to(folder)) + ("" if dest else " (war gelöscht)")
+                  for src, dest in [*remnants, *moved])
 
 
 def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
@@ -868,24 +901,23 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
     if behind is None:
         return SyncResult("nicht_messbar", folder, upstream=upstream,
                           reason="Rückstand nicht messbar")
-    switched = saved = None
+    switched, remnants, moved = None, [], []
     if default_branch_only and current != branch:  # auch ohne Rueckstand nie "aktuell"
         if not leave_branch:
             return SyncResult("nicht_nachgezogen", folder, behind,
                               _branch_reason(current, branch), upstream)
-        why, saved, names = _leave_branch(folder, current, branch, upstream, deadline, left,
-                                          save_differing, remote)
+        why, remnants, moved = _leave_branch(folder, current, branch, upstream, left,
+                                             save_differing, remote)
         if why:
             return SyncResult("nicht_nachgezogen", folder, behind, why, upstream)
         switched = current
-        behind = _count(folder, f"refs/heads/{branch}..{upstream}", left)
-        if behind is None:
-            return SyncResult("nicht_messbar", folder, upstream=upstream,
-                              reason="Rückstand nicht messbar")
     res = _sync_branch(folder, branch, upstream, behind, deadline, left, save_setup, untouched_ok)
-    res.switched_from, res.saved = switched, saved
-    if switched:
-        res.saved_files = names
+    if switched and res.status == "nicht_nachgezogen" and _switch(folder, switched, _SWITCH_S):
+        _restore(moved, remnants)  # Nachziehen gescheitert: alles wie vorher (#1815)
+        return res
+    res.switched_from, res.saved = switched, _saved_dir(remnants, moved)
+    if switched and save_differing:
+        res.saved_files = _named(folder, remnants, moved)
     return res
 
 
