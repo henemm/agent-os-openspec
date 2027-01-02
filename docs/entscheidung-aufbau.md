@@ -27,6 +27,12 @@ weiter sichtbar ist. ❗ Du: Soll die Spalte ‚Heute fertig‘ entfallen?“
 höchstens 130 Wörter, zusätzlich zu den 150 der übrigen Abschnitte); ohne sichtbare Änderung bleibt das
 Briefing so kurz wie bisher. Alte Briefings ohne diesen Abschnitt bleiben gültig.
 
+## Welche Produktfrage ist es? (#1818)
+
+`entscheidung.py ablegen` verlangt `--produktfrage "<art>|<worum es dem PO geht>"`. Dass ein Werkzeug, ein Text oder eine
+Sitzung seine Freigabe verlangt, ist keine Produktfrage und wird abgelehnt: Eine umkehrbare Behebung oder einen Teil eines
+freigegebenen Tickets ohne Außenwirkung, Kosten oder Rechte über die Funktion hinaus entscheidet der Leitstand. Sperren der Sicherheitsprüfung bleiben.
+
 ## Nur Anforderungen, keine Architektur (#1531)
 
 Der PO bekommt keine Entscheidung über Bauteile, Steuerwege, Werkzeuge, Abbau oder die „Freigabe“ einer
