@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent / "core" / "hooks"))
 from test_main_folder_sync_1069 import (  # noqa: E402,F401
     _g, _head, _origin_tip, _sync_main, env, repo,
 )
-from test_reste_nachziehen_1141 import _local, _prepare, _reste  # noqa: E402
+from test_reste_nachziehen_1141 import _local, _prepare, _push, _reste  # noqa: E402
 
 import main_folder_heal  # noqa: E402
 
@@ -84,3 +84,24 @@ def test_nur_vorgemerkte_ueberschneidung_haelt_an(repo):
 
 def test_nicht_messbar_gilt_als_ueberschneidung(tmp_path):
     assert main_folder_heal.changes_overlap(tmp_path, "origin/main", 5) is True
+
+
+@pytest.mark.parametrize("lokal, alt, neu, weg", [
+    ("d/y.txt", {"x.txt": "x1\n"}, {"d": "jetzt Datei\n"}, None),
+    ("d/y.txt", {"d/alt.txt": "a\n"}, {"d": "jetzt Datei\n"}, "d/alt.txt"),
+    ("k", {"x.txt": "x1\n"}, {"k/innen.txt": "i\n"}, None),
+])
+def test_ordner_gegen_datei_gilt_als_ueberschneidung(repo, lokal, alt, neu, weg):
+    """Git loeschte hier sonst die vorgemerkte neue Datei ohne Sicherung."""
+    r = repo
+    _prepare(r, alt, {"z.txt": "z\n"})
+    if weg:
+        _g(r.pusher, "rm", "-q", weg)
+    _push(r, neu)
+    eigen = r.main / lokal
+    eigen.parent.mkdir(exist_ok=True)
+    eigen.write_text("eigene Arbeit\n")
+    _g(r.main, "add", lokal)
+    before = _head(r.main)
+    _unberuehrt(r, _sync_main(r.wt), before)
+    assert eigen.read_text() == "eigene Arbeit\n"
