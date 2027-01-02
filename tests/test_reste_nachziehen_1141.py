@@ -257,7 +257,7 @@ def test_merge_scheitert_sicherung_zurueck(repo, monkeypatch):
     _local(r, "kurz.txt", "neu\n")
     monkeypatch.setattr(session_banner, "_ff_merge", lambda *a, **k: "fehler")
     monkeypatch.setattr(session_banner, "_retry_after_failed_merge",
-                        lambda folder, branch, upstream, deadline, left:
+                        lambda folder, branch, upstream, deadline, left, *_a:
                         session_banner.SyncResult("nicht_nachgezogen", folder,
                                                   reason="Merge gescheitert", upstream=upstream))
     before = _head(r.main)

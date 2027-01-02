@@ -501,7 +501,8 @@ def _ff_merge(folder: Path, upstream: str, timeout: float) -> str:
     try:
         proc = subprocess.Popen(
             ["sh", "-c", _MERGE_SH, "sh", "git", "-c", "maintenance.auto=false",
-             "-c", "gc.auto=0", "merge", "--ff-only", "--no-overwrite-ignore", "--quiet",
+             "-c", "gc.auto=0", "-c", "merge.autoStash=false", "merge", "--ff-only",
+             "--no-overwrite-ignore", "--quiet",
              upstream],
             cwd=str(folder), stdout=log or subprocess.DEVNULL, stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL, env=_git_env(), start_new_session=True)
@@ -638,8 +639,20 @@ def _status(folder: Path, left) -> "str | None":
     return status
 
 
-def _blocker(folder: Path, upstream: str, left) -> "str | None":
-    """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None."""
+def _overlap(folder: Path, upstream: str, left) -> bool:
+    """Beruehrt der eingehende Stand lokal geaenderte Dateien (#1815)? Im Zweifel ja."""
+    try:
+        import main_folder_heal
+        return main_folder_heal.changes_overlap(folder, upstream, left(3))
+    except Exception:
+        return True
+
+
+def _blocker(folder: Path, upstream: str, left, untouched_ok: bool = False) -> "str | None":
+    """Grund in Alltagssprache, warum nicht nachgezogen werden darf, sonst None.
+
+    `untouched_ok` (nur `sync-main`, #1815): geaenderte Dateien, die der eingehende Stand
+    nicht beruehrt, blockieren nicht; `merge --ff-only` laesst sie stehen."""
     for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply"):
         marker = _git(["rev-parse", "--git-path", name], folder, left(1))
         if marker is None:
@@ -650,7 +663,7 @@ def _blocker(folder: Path, upstream: str, left) -> "str | None":
     status = _status(folder, left)
     if status is None:
         return "Der Zustand des Hauptordners ist nicht lesbar"
-    if status:
+    if status and not (untouched_ok and not _overlap(folder, upstream, left)):
         return _UNSAVED
     if _git(["merge-base", "--is-ancestor", "HEAD", upstream], folder, left(1)) is None:
         return ("Der Hauptordner enthält eigene Änderungen, die auf dem Server fehlen "
@@ -666,7 +679,7 @@ def _branch_reason(current: "str | None", default: str) -> str:
 
 
 def _retry_after_failed_merge(folder: Path, branch: str, upstream: str, deadline: float,
-                              left) -> SyncResult:
+                              left, untouched_ok: bool = False) -> SyncResult:
     """Nach gescheitertem Fast-Forward (`index.lock`) neu messen; 0 gilt als erledigt."""
     import time
     lock = _git(["rev-parse", "--git-path", "index.lock"], folder, left(1))
@@ -676,7 +689,7 @@ def _retry_after_failed_merge(folder: Path, branch: str, upstream: str, deadline
     behind = _count(folder, f"refs/heads/{branch}..{upstream}", left)
     if behind == 0:
         return SyncResult("aktuell", folder, upstream=upstream)
-    if (behind and _blocker(folder, upstream, left) is None
+    if (behind and _blocker(folder, upstream, left, untouched_ok) is None
             and deadline - _monotonic() >= _MIN_MERGE_S):
         outcome = _ff_merge(folder, upstream, min(_MERGE_TIMEOUT_S, deadline - _monotonic()))
         if outcome == "ok":
@@ -743,9 +756,9 @@ def _restore(moved: list, remnants: "list | None" = None, folder: "Path | None" 
 
 
 def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline: float,
-                  left, save_setup: bool = False) -> SyncResult:
+                  left, save_setup: bool = False, untouched_ok: bool = False) -> SyncResult:
     """Haupt-Ordner fast-forward nachziehen oder den Grund nennen."""
-    reason = _blocker(folder, upstream, left)
+    reason = _blocker(folder, upstream, left, untouched_ok)
     moved: list = []
     remnants: list = []
     patch: "Path | None" = None
@@ -767,7 +780,7 @@ def _pull_forward(folder: Path, branch: str, upstream: str, count: int, deadline
         res = SyncResult("nachgezogen" if outcome == "ok" else "laeuft_noch", folder, count,
                          upstream=upstream)
     else:
-        res = _retry_after_failed_merge(folder, branch, upstream, deadline, left)
+        res = _retry_after_failed_merge(folder, branch, upstream, deadline, left, untouched_ok)
         if res.status == "nicht_nachgezogen":
             _restore(moved, remnants, folder, patch)
     if patch and res.status in ("nachgezogen", "laeuft_noch"):
@@ -813,7 +826,8 @@ def _leave_branch(folder: Path, current: "str | None", branch: str, upstream: st
 
 def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
                  default_branch_only: bool, leave_branch: bool = False,
-                 save_differing: bool = False, save_setup: bool = False) -> SyncResult:
+                 save_differing: bool = False, save_setup: bool = False,
+                 untouched_ok: bool = False) -> SyncResult:
     def left(cap: float) -> float:
         return max(0.1, min(cap, deadline - _monotonic()))
 
@@ -849,7 +863,7 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
         if behind is None:
             return SyncResult("nicht_messbar", folder, upstream=upstream,
                               reason="Rückstand nicht messbar")
-    res = _sync_branch(folder, branch, upstream, behind, deadline, left, save_setup)
+    res = _sync_branch(folder, branch, upstream, behind, deadline, left, save_setup, untouched_ok)
     res.switched_from, res.saved = switched, saved
     if switched:
         res.saved_files = names
@@ -857,11 +871,12 @@ def _sync_folder(folder: Path, fetch_timeout: float, deadline: float,
 
 
 def _sync_branch(folder: Path, branch: str, upstream: str, behind: int, deadline: float,
-                 left, save_setup: bool = False) -> SyncResult:
+                 left, save_setup: bool = False, untouched_ok: bool = False) -> SyncResult:
     if behind == 0:
         ahead = _count(folder, f"{upstream}..refs/heads/{branch}", left)
         return SyncResult("lokal_voraus" if ahead else "aktuell", folder, upstream=upstream)
-    return _pull_forward(folder, branch, upstream, behind, deadline, left, save_setup)
+    return _pull_forward(folder, branch, upstream, behind, deadline, left, save_setup,
+                         untouched_ok)
 
 
 def _heal_lock(folder: Path, end: float) -> "Path | None":
@@ -876,16 +891,18 @@ def sync_folder(folder, *, fetch_timeout: float = _FETCH_TIMEOUT_S,
                 deadline: "float | None" = None,
                 default_branch_only: bool = False, heal_lock: bool = False,
                 leave_branch: bool = False, save_differing: bool = False,
-                save_setup: bool = False) -> SyncResult:
+                save_setup: bool = False, untouched_ok: bool = False) -> SyncResult:
     """Gemeinsamer Kern (#1069): Fetch, Rueckstand, Ausschlussgruende, `merge --ff-only`;
     `default_branch_only` (Ausloeser aus einem Worktree) nur der Standardzweig;
     `heal_lock` (nur `sync-main`, #1141) sichert eine verwaiste `index.lock`;
-    `leave_branch` (nur `sync-main`, #1550) holt von einem ausgelieferten Zweig zurueck. Wirft nie."""
+    `leave_branch` (nur `sync-main`, #1550) holt von einem ausgelieferten Zweig zurueck;
+    `untouched_ok` (nur `sync-main`, #1815) laesst geaenderte Dateien ohne Ueberschneidung stehen.
+    Wirft nie."""
     try:
         end = deadline if deadline is not None else _monotonic() + _TOTAL_BUDGET_S
         lock = _heal_lock(Path(folder), end) if heal_lock else None
         res = _sync_folder(Path(folder), fetch_timeout, end, default_branch_only, leave_branch,
-                           save_differing, save_setup)
+                           save_differing, save_setup, untouched_ok)
         res.lock_moved = lock
         return res
     except Exception as exc:
