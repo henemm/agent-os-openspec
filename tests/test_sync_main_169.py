@@ -140,7 +140,10 @@ def test_sync_already_up_to_date(clones, monkeypatch):
 
 
 def test_sync_aborts_on_modified_tracked_file(clones, monkeypatch):
+    """Nur bei Ueberschneidung (#1815): der eingehende Stand aendert dieselbe Datei."""
     main, pusher = clones
+    (pusher / "a.txt").write_text("vom Server\n")
+    _git(pusher, "add", "a.txt")
     _push_new_commit(pusher)
     (main / "a.txt").write_text("lokal geaendert\n")
     code, out = _sync(main, monkeypatch)

@@ -319,6 +319,21 @@ def _remnant_reason(paths: "list[str]") -> str:
     return _reason(paths, _REMNANT_REASON)
 
 
+def changes_overlap(folder, upstream: str, timeout: float) -> bool:
+    """True, wenn eine geaenderte versionierte Datei (auch vorgemerkt) auch im eingehenden
+    Stand geaendert ist (#1815). Ohne Ueberschneidung laesst `merge --ff-only` sie
+    unberuehrt. Wirft nie; nicht messbar gilt als Ueberschneidung."""
+    try:
+        folder = Path(folder)
+        deadline = time.monotonic() + timeout
+        names = ["diff", "--name-only", "-z", "--no-renames"]
+        local = {*_split(_run([*names, "HEAD"], folder, deadline)),
+                 *_split(_run([*names, "--cached"], folder, deadline))}
+        return bool(local & set(_split(_run([*names, "HEAD", upstream], folder, deadline))))
+    except Exception:
+        return True
+
+
 def _is_pyc(rel: str) -> bool:
     return rel.endswith(".pyc") and "__pycache__" in rel.split("/")
 
