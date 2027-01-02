@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.151.6] - 2027-01-02
+
+### Fixed — sync-main zieht auch bei geänderten Dateien ohne Überschneidung nach (#1815)
+
+- Geänderte versionierte Dateien im Hauptordner halten `sync-main` nur noch auf, wenn der eingehende Stand dieselben Dateien ändert; sonst zieht es nach und lässt sie unverändert liegen.
+- Das automatische Nachziehen (Sitzungsstart, nach Übernahme) verlangt weiter einen sauberen Ordner.
+
 ## [4.151.5] - 2027-01-01
 
 ### Fixed — Leitstand mit mehreren Repos sieht die startbaren Teile aller Repos (#1703)
